@@ -3,7 +3,7 @@ version: '3'
 vars:
   CONTAINER_RUNTIME:
     sh: command -v podman 2>/dev/null || command -v docker 2>/dev/null || echo ""
-  GOLANGCI_VERSION: "v2.14.0"
+  GOLANGCI_VERSION: "v2.15.0"
   TRIVY_IMAGE: "docker.io/aquasec/trivy@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa"
   # Stufe der Design-System-Migration. 1 = Token-Vertrag, 2 = kompiliertes CSS,
   # 3 = alte Klassen und JS-Farben, 6 = Spec-Sheets. Wird pro PR erhöht.

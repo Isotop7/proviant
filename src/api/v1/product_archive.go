@@ -61,23 +61,17 @@ func writeBulkActionResult(ctx *gin.Context, appCtx *AppContext, ids, failed []u
 	switch {
 	case allFailed:
 		ctx.JSON(http.StatusNotFound, api.BulkActionResponse{
-			APIResponse: api.APIResponse{
-				Message: fmt.Sprintf("Products with ID '%s' were not %s (not found or not owned)", formatProductIDs(failed), verb),
-			},
+			Message:   fmt.Sprintf("Products with ID '%s' were not %s (not found or not owned)", formatProductIDs(failed), verb),
 			FailedIDs: failed,
 		})
 	case len(failed) > 0:
 		ctx.JSON(http.StatusOK, api.BulkActionResponse{
-			APIResponse: api.APIResponse{
-				Message: fmt.Sprintf("Products with ID '%s' were %s, except '%s'", formatProductIDs(ids), verb, formatProductIDs(failed)),
-			},
+			Message:   fmt.Sprintf("Products with ID '%s' were %s, except '%s'", formatProductIDs(ids), verb, formatProductIDs(failed)),
 			FailedIDs: failed,
 		})
 	default:
 		ctx.JSON(http.StatusOK, api.BulkActionResponse{
-			APIResponse: api.APIResponse{
-				Message: fmt.Sprintf("Products with ID '%s' were %s", formatProductIDs(ids), verb),
-			},
+			Message: fmt.Sprintf("Products with ID '%s' were %s", formatProductIDs(ids), verb),
 		})
 	}
 }

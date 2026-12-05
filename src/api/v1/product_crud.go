@@ -194,7 +194,7 @@ func CreateProduct(ctx *gin.Context, appCtx *AppContext) {
 			// than fall through to an insert that would fail.
 			logger.Warn().Msg("clientSyncId collides with another member's private product")
 			ctx.JSON(http.StatusConflict, api.ProductConflictResponse{
-				APIResponse: api.APIResponse{Message: errors.ErrClientSyncIDConflict.Error()},
+				Message: errors.ErrClientSyncIDConflict.Error(),
 			})
 			return
 		case !stderrors.Is(syncErr, gorm.ErrRecordNotFound):
@@ -292,10 +292,8 @@ func CreateProduct(ctx *gin.Context, appCtx *AppContext) {
 			logger.Info().Msgf("Product create for barcode '%s' duplicates product #%d", product.Barcode, duplicate.ID)
 			matched := apiModel.NewProductResponse(&duplicate)
 			ctx.JSON(http.StatusConflict, api.ProductConflictResponse{
-				APIResponse: api.APIResponse{
-					Message: errors.ErrDuplicateProduct.Error(),
-					Action:  "Add a pack to the existing product, create a separate one, or cancel",
-				},
+				Message:   errors.ErrDuplicateProduct.Error(),
+				Action:    "Add a pack to the existing product, create a separate one, or cancel",
 				Duplicate: &matched,
 			})
 			return
@@ -324,7 +322,7 @@ func CreateProduct(ctx *gin.Context, appCtx *AppContext) {
 			if lookupErr == nil && !syncIDVisibleTo(&existing, userID) {
 				logger.Warn().Msg("clientSyncId collides with another member's private product")
 				ctx.JSON(http.StatusConflict, api.ProductConflictResponse{
-					APIResponse: api.APIResponse{Message: errors.ErrClientSyncIDConflict.Error()},
+					Message: errors.ErrClientSyncIDConflict.Error(),
 				})
 				return
 			}

@@ -1,6 +1,7 @@
 package database
 
 import (
+	"slices"
 	"testing"
 
 	dbModel "github.com/Isotop7/proviant/models/database"
@@ -58,8 +59,8 @@ func TestCategoryResolverLongestMatchingKeyWins(t *testing.T) {
 func TestCategoryResolverIsIndependentOfRowOrder(t *testing.T) {
 	rows := canonicalPriceRows()
 	reversed := make([]dbModel.ProductCategoryPrice, 0, len(rows))
-	for i := len(rows) - 1; i >= 0; i-- {
-		reversed = append(reversed, rows[i])
+	for _, row := range slices.Backward(rows) {
+		reversed = append(reversed, row)
 	}
 
 	forward := NewCategoryResolver(rows)

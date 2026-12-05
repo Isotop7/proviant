@@ -18,7 +18,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/rs/zerolog"
 	gomail "gopkg.in/mail.v2"
-	"gorm.io/gorm"
 )
 
 // familyValue returns the summed value of every series of a metric family, or
@@ -225,7 +224,7 @@ func TestGenerateNotificationsRetriesAfterAFailedDelivery(t *testing.T) {
 	}
 	nc.Providers = []NotificationProvider{&failingNtfyProvider{}}
 
-	products := []dbModel.Product{{Model: gorm.Model{ID: 7}, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
+	products := []dbModel.Product{{ID: 7, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
 	nc.generateNotifications(&products)
 
 	if len(repo.notified) != 0 {
@@ -257,7 +256,7 @@ func TestGenerateNotificationsMarksAfterADelivery(t *testing.T) {
 	emailSendFunc = func(*gomail.Dialer, *gomail.Message) error { return nil }
 	defer func() { emailSendFunc = originalSend }()
 
-	products := []dbModel.Product{{Model: gorm.Model{ID: 8}, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
+	products := []dbModel.Product{{ID: 8, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
 	nc.generateNotifications(&products)
 
 	if len(repo.notified) != 1 || repo.notified[0] != products[0].ID {
@@ -283,7 +282,7 @@ func TestGenerateNotificationsClearsProductsNobodyWants(t *testing.T) {
 		&EmailNotificationProvider{Configuration: configuration.SMTPConfiguration{Host: "smtp.example.com", Port: 587}},
 	}
 
-	products := []dbModel.Product{{Model: gorm.Model{ID: 9}, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
+	products := []dbModel.Product{{ID: 9, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
 	nc.generateNotifications(&products)
 
 	if len(repo.notified) != 1 || repo.notified[0] != products[0].ID {
@@ -310,7 +309,7 @@ func TestGenerateNotificationsKeepsProductPendingForOneMember(t *testing.T) {
 	}
 	nc.Providers = []NotificationProvider{&failingNtfyProvider{}}
 
-	products := []dbModel.Product{{Model: gorm.Model{ID: 10}, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
+	products := []dbModel.Product{{ID: 10, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
 	nc.generateNotifications(&products)
 
 	if len(repo.notified) != 0 {
@@ -331,7 +330,7 @@ func TestGenerateNotificationsReportsAPartialFailure(t *testing.T) {
 		ProductRepo:      mockRepos.ProductDigest,
 	}
 
-	products := []dbModel.Product{{Model: gorm.Model{ID: 11}, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
+	products := []dbModel.Product{{ID: 11, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
 	if nc.generateNotifications(&products) {
 		t.Error("generateNotifications() = true, want false: the preferences lookup failed")
 	}
@@ -352,7 +351,7 @@ func TestGenerateNotificationsReportsSuccess(t *testing.T) {
 	}
 	nc.Providers = []NotificationProvider{&failingNtfyProvider{}}
 
-	products := []dbModel.Product{{Model: gorm.Model{ID: 12}, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
+	products := []dbModel.Product{{ID: 12, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}}
 	if !nc.generateNotifications(&products) {
 		t.Error("generateNotifications() = false, want true: the sweep completed")
 	}

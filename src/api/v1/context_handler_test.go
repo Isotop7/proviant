@@ -386,8 +386,7 @@ func TestAuthorizeHouseholdAdmin(t *testing.T) {
 	t.Run("admin gets household id", func(t *testing.T) {
 		m := repomocks.NewMockRepositoryContainer()
 		m.Users.User = authentication.User{HouseholdID: 2}
-		household := dbModel.Household{AdminID: 1}
-		household.ID = 2
+		household := dbModel.Household{AdminID: 1, ID: 2}
 		m.Users.Household = household
 		ctx, _ := repomocks.SetupGinContextWithMocks(m)
 		id, ok := authorizeHouseholdAdmin(ctx, m.ToRepositoryContainer(), &logger, 1)

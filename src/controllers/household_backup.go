@@ -445,8 +445,8 @@ func restoreProductFromRow(
 		DaysAfterOpening:     row.DaysAfterOpening,
 		HouseholdID:          householdID,
 		UserID:               resolveBackupOwnerID(memberIDs, row.OwnerUsername, adminUserID),
+		CreatedAt:            row.CreatedAt,
 	}
-	product.CreatedAt = row.CreatedAt
 	if row.StorageLocation != nil {
 		locationName := strings.ToLower(strings.TrimSpace(row.StorageLocation.Name))
 		if locationID, ok := locationIDs[locationName]; ok {

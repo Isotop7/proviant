@@ -23,7 +23,9 @@
 //   6. Bootstrap stays excluded from the automated npm updates (alpha policy).
 //   7. The Go toolchain version is the same in both Dockerfiles and in both
 //      workflows — a base-image bump that skips the workflows builds the
-//      image with a different compiler than CI tests with.
+//      image with a different compiler than CI tests with — and src/go.mod
+//      declares the minor floor of that version, never its patch: the
+//      directive is the minimum Go the module asks for.
 //   8. Both Dockerfiles run on the same alpine base image.
 //   9. The Node major is the same in the manifest, in .nvmrc, in the workflows,
 //      in the Dockerfiles and in the interpreter that runs this script — an
@@ -630,6 +632,29 @@ function checkGoToolchain() {
   if (versions.size > 1) {
     const detail = [...sources].map(([source, set]) => `${source}: ${[...set].join('/')}`).join(', ');
     fail('go-toolchain', `the Go toolchain version is not the same everywhere — ${detail}`);
+  }
+
+  // The module's `go` directive is the minimum Go the module asks for, so it
+  // names the minor floor of the pinned toolchain and never its patch: a patch
+  // there forces every contributor onto that exact patch, and a minor below it
+  // locks out an API the code uses. golangci-lint compares language versions
+  // only — a build with go1.27.0 accepts `go 1.27.4` — so it is not what holds
+  // this. `go mod tidy` raises the directive on its own when a dependency asks
+  // for a newer Go.
+  if (versions.size === 1) {
+    const [major, minor] = [...versions][0].split('.');
+    const floor = `${major}.${minor}`;
+    const goMod = readOptional('src/go.mod');
+    if (goMod === null) {
+      fail('go-directive', 'src/go.mod is missing');
+    } else {
+      const directive = goMod.match(/^go[ \t]+(\d+(?:\.\d+)*)[ \t]*(?:\/\/.*)?\r?$/m)?.[1];
+      if (directive === undefined) {
+        fail('go-directive', 'src/go.mod declares no go directive');
+      } else if (directive !== floor && directive !== `${floor}.0`) {
+        fail('go-directive', `src/go.mod must declare "go ${floor}.0" — the patch lives in GO_VERSION alone, got "go ${directive}"`);
+      }
+    }
   }
 
   // The runtime base image is the other half of the image: the production and

@@ -164,6 +164,7 @@ func RespondErrorWithReason(ctx *gin.Context, status int, err error, reason stri
 // before the sign-in can succeed.
 type TwoFactorRequiredResponse struct {
 	APIResponse
+	// Reason shadows the embedded APIResponse.Reason, so the embedded one never reaches the JSON.
 	Reason string `json:"reason"`
 }
 
@@ -172,6 +173,7 @@ type TwoFactorRequiredResponse struct {
 // the member set one up without holding a session.
 type TwoFactorSetupRequiredResponse struct {
 	APIResponse
+	// Reason shadows the embedded APIResponse.Reason, so the embedded one never reaches the JSON.
 	Reason string `json:"reason"`
 	QR     string `json:"qr"`
 }

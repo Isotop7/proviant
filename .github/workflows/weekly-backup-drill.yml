@@ -1,7 +1,7 @@
 name: Weekly Backup Drill
 
 env:
-  GO_VERSION: 1.26.10
+  GO_VERSION: 1.27.4
   NODE_VERSION: '24'
 
 on:

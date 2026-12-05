@@ -123,8 +123,8 @@ func TestRespondError(t *testing.T) {
 func TestBulkActionResponseJSON(t *testing.T) {
 	t.Run("failed ids serialized", func(t *testing.T) {
 		resp := BulkActionResponse{
-			APIResponse: APIResponse{Message: "some failed"},
-			FailedIDs:   []uint{1, 2, 3},
+			Message:   "some failed",
+			FailedIDs: []uint{1, 2, 3},
 		}
 
 		data, err := json.Marshal(resp)
@@ -145,7 +145,7 @@ func TestBulkActionResponseJSON(t *testing.T) {
 	})
 
 	t.Run("failed ids omitted when empty", func(t *testing.T) {
-		resp := BulkActionResponse{APIResponse: APIResponse{Message: "ok"}}
+		resp := BulkActionResponse{Message: "ok"}
 
 		data, err := json.Marshal(resp)
 		if err != nil {
@@ -159,4 +159,52 @@ func TestBulkActionResponseJSON(t *testing.T) {
 			t.Errorf("failedIds should be omitted, got %v", decoded["failedIds"])
 		}
 	})
+}
+
+// The response types fill the embedded APIResponse through its promoted
+// fields, so a field the outer struct declares shadows the embedded one. The
+// JSON below pins which of the two wins.
+func TestResponseJSONShapes(t *testing.T) {
+	tests := []struct {
+		name string
+		body any
+		want string
+	}{
+		{
+			name: "product action",
+			body: ProductActionResponse{Message: "consume recorded", Removed: 2},
+			want: `{"message":"consume recorded","removed":2}`,
+		},
+		{
+			name: "product conflict",
+			body: ProductConflictResponse{Message: "duplicate", Action: "add a pack"},
+			want: `{"message":"duplicate","action":"add a pack"}`,
+		},
+		{
+			name: "two factor required",
+			body: TwoFactorRequiredResponse{Message: "second factor needed", Reason: ReasonTwoFactorRequired},
+			want: `{"message":"second factor needed","reason":"TWO_FACTOR_REQUIRED"}`,
+		},
+		{
+			name: "two factor setup required",
+			body: TwoFactorSetupRequiredResponse{
+				Message: "second factor needed",
+				Reason:  ReasonTwoFactorSetupRequired,
+				QR:      "data:image/png;base64,AAA",
+			},
+			want: `{"message":"second factor needed","reason":"TWO_FACTOR_SETUP_REQUIRED","qr":"data:image/png;base64,AAA"}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data, err := json.Marshal(tt.body)
+			if err != nil {
+				t.Fatalf("marshal error: %v", err)
+			}
+			if string(data) != tt.want {
+				t.Errorf("json = %s, want %s", data, tt.want)
+			}
+		})
+	}
 }

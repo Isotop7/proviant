@@ -13,10 +13,11 @@ import (
 // TestExportProductResponse_DropsGORMInternals covers what the raw
 // database.Product shipped into the export file that the DTO must not.
 func TestExportProductResponse_DropsGORMInternals(t *testing.T) {
-	product := dbModel.Product{ProductName: "Oat Milk", Barcode: "4006381333931"}
-	product.ID = 7
-	product.CreatedAt = time.Date(2026, 3, 4, 9, 0, 0, 0, time.UTC)
-	product.StorageLocation = &dbModel.StorageLocation{Name: "Fridge", Icon: "🧊", SortOrder: 2}
+	product := dbModel.Product{ProductName: "Oat Milk", Barcode: "4006381333931",
+		ID:              7,
+		CreatedAt:       time.Date(2026, 3, 4, 9, 0, 0, 0, time.UTC),
+		StorageLocation: &dbModel.StorageLocation{Name: "Fridge", Icon: "🧊", SortOrder: 2},
+	}
 	product.StorageLocation.ID = 3
 	product.StorageLocation.HouseholdID = 42
 
@@ -91,9 +92,10 @@ func TestExportProductResponse_StorageLocationOmitsHouseholdID(t *testing.T) {
 // product must not carry the field at all.
 func TestExportProductResponse_ArchivedAt(t *testing.T) {
 	archivedAt := time.Date(2026, 5, 6, 7, 8, 9, 0, time.UTC)
-	product := dbModel.Product{ProductName: "Old Milk"}
-	product.ID = 9
-	product.DeletedAt = gorm.DeletedAt{Time: archivedAt, Valid: true}
+	product := dbModel.Product{ProductName: "Old Milk",
+		ID:        9,
+		DeletedAt: gorm.DeletedAt{Time: archivedAt, Valid: true},
+	}
 
 	resp := NewExportProductResponse(&product)
 	if resp.ArchivedAt == nil {

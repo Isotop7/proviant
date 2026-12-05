@@ -268,7 +268,7 @@ func TestGetAvailableHouseholds(t *testing.T) {
 	t.Run("returns households", func(t *testing.T) {
 		m := repomocks.NewMockRepositoryContainer()
 		m.Households.Households = []dbModel.HouseholdWithMemberCount{
-			{Household: dbModel.Household{Model: gorm.Model{ID: 1}, Name: "Household 1"}, MemberCount: 2},
+			{ID: 1, Name: "Household 1", MemberCount: 2},
 		}
 		ctx, w := repomocks.SetupGinContextWithMocks(m)
 		testutil.MockJWTClaimsWithKey(ctx, 1, testutil.TokenIdentityKey)

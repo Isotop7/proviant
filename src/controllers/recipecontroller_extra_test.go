@@ -15,7 +15,6 @@ import (
 	"github.com/Isotop7/proviant/util"
 
 	"github.com/rs/zerolog"
-	"gorm.io/gorm"
 )
 
 func TestRecipeSuggestionToAPIResponse(t *testing.T) {
@@ -323,7 +322,7 @@ func TestGetSuggestionsExtraPaths(t *testing.T) {
 		}
 	}
 	expiring := []dbModel.Product{
-		{Model: gorm.Model{ID: 1}, ProductName: "Chicken", Categories: "meat", ExpireAt: time.Now().AddDate(0, 0, 2)},
+		{ID: 1, ProductName: "Chicken", Categories: "meat", ExpireAt: time.Now().AddDate(0, 0, 2)},
 	}
 
 	t.Run("product source error propagates", func(t *testing.T) {
@@ -346,7 +345,7 @@ func TestGetSuggestionsExtraPaths(t *testing.T) {
 			Config:   configuration.RecipeAPIConfiguration{Provider: util.RecipeProviderThemealDB},
 			Provider: &failingRecipeProvider{},
 		}
-		source := newSource([]dbModel.Product{{Model: gorm.Model{ID: 1}, ProductName: "Chicken"}}, nil, "fp", nil)
+		source := newSource([]dbModel.Product{{ID: 1, ProductName: "Chicken"}}, nil, "fp", nil)
 		_, err := ctrl.GetSuggestions(expiring, source, 5, false)
 		if !errors.Is(err, proviantErrors.ErrRecipeAPIUnavailable) {
 			t.Errorf("GetSuggestions() = %v, want ErrRecipeAPIUnavailable", err)
@@ -365,7 +364,7 @@ func TestGetSuggestionsExtraPaths(t *testing.T) {
 		}
 		// An unverifiable fingerprint must not read the cache, but the fresh
 		// path still serves suggestions; and the unreachable key is never written.
-		source := newSource([]dbModel.Product{{Model: gorm.Model{ID: 1}, ProductName: "Chicken", Categories: "meat"}}, nil, "", errors.New("fp down"))
+		source := newSource([]dbModel.Product{{ID: 1, ProductName: "Chicken", Categories: "meat"}}, nil, "", errors.New("fp down"))
 		suggestions, err := ctrl.GetSuggestions(expiring, source, 5, false)
 		if err != nil {
 			t.Fatalf("GetSuggestions() = %v", err)
@@ -414,7 +413,7 @@ func TestGetSuggestionsExtraPaths(t *testing.T) {
 			RecipeRepo: repo,
 			Provider:   provider,
 		}
-		source := newSource([]dbModel.Product{{Model: gorm.Model{ID: 1}, ProductName: "Chicken", Categories: "meat"}}, nil, "fp", nil)
+		source := newSource([]dbModel.Product{{ID: 1, ProductName: "Chicken", Categories: "meat"}}, nil, "fp", nil)
 		suggestions, err := ctrl.GetSuggestions(expiring, source, 5, true)
 		if err != nil {
 			t.Fatalf("GetSuggestions() = %v", err)

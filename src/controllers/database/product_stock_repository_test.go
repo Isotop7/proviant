@@ -203,8 +203,7 @@ func TestProductRepository_ConsumeProductPartial(t *testing.T) {
 	t.Run("not found", func(t *testing.T) {
 		_, stockRepo, _ := setup(t)
 
-		missing := dbModel.Product{Quantity: 1}
-		missing.ID = 9999
+		missing := dbModel.Product{Quantity: 1, ID: 9999}
 		consumed, _, _, err := stockRepo.ConsumeProductPartial(&missing, 1, nil)
 		if err != gorm.ErrRecordNotFound {
 			t.Errorf("ConsumeProductPartial() error = %v, want %v", err, gorm.ErrRecordNotFound)

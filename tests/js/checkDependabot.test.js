@@ -13,7 +13,7 @@ if (!HAS_NODE_MODULES) {
   console.warn("checkDependabot: skipped — the npm dependencies are missing, run 'task init' first");
 }
 
-const ROOT_FILES = ["package.json", "Taskfile.yml", "Dockerfile", "Dockerfile.demo", ".nvmrc"];
+const COPIED_FILES = ["package.json", "Taskfile.yml", "Dockerfile", "Dockerfile.demo", ".nvmrc", "src/go.mod"];
 
 function repoFile(file) {
   return fs.readFileSync(path.join(REPO, file), "utf8");
@@ -39,7 +39,7 @@ function buildTree(overrides) {
 
     copyTree(path.join(REPO, ".github"), path.join(root, ".github"));
     copyTree(path.join(REPO, "scripts"), path.join(root, "scripts"));
-    for (const file of ROOT_FILES) {
+    for (const file of COPIED_FILES) {
       const target = path.join(root, file);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.copyFileSync(path.join(REPO, file), target);
@@ -89,6 +89,10 @@ function checkoutReference() {
 
 function goVersion() {
   return repoFile("Dockerfile").match(/golang:([0-9]+(?:\.[0-9]+)*)/)?.[1];
+}
+
+function workflowGoVersion() {
+  return repoFile(".github/workflows/ci.yml").match(/GO_VERSION:\s*"?([0-9]+(?:\.[0-9]+)*)"?/)?.[1];
 }
 
 function bumpPatch(version) {
@@ -377,10 +381,28 @@ describe.skipIf(!HAS_NODE_MODULES)("check-dependabot gate", () => {
   });
 
   it("rejects a workflow that names a second Go version", () => {
-    const workflow = repoFile(".github/workflows/ci.yml").replace("GO_VERSION: 1.26.10", "GO_VERSION: 1.26.11");
+    const version = workflowGoVersion();
+    expect(version).toBeDefined();
+    const workflow = repoFile(".github/workflows/ci.yml").replace(/GO_VERSION:\s*"?[0-9.]+"?/, `GO_VERSION: ${bumpPatch(version)}`);
     const result = runCheck({ ".github/workflows/ci.yml": workflow });
     expect(result.status).toBe(1);
     expect(result.output).toMatch(/go-toolchain/);
+  });
+
+  it("rejects a go directive that carries the toolchain patch", () => {
+    const [major, minor] = goVersion().split(".");
+    const goMod = repoFile("src/go.mod").replace(/^go .*$/m, `go ${major}.${minor}.1`);
+    const result = runCheck({ "src/go.mod": goMod });
+    expect(result.status).toBe(1);
+    expect(result.output).toMatch(/go-directive/);
+  });
+
+  it("rejects a go directive below the toolchain minor", () => {
+    const [major, minor] = goVersion().split(".");
+    const goMod = repoFile("src/go.mod").replace(/^go .*$/m, `go ${major}.${Number(minor) - 1}.0`);
+    const result = runCheck({ "src/go.mod": goMod });
+    expect(result.status).toBe(1);
+    expect(result.output).toMatch(/go-directive/);
   });
 
   it("rejects a manifest the Node loader refuses", () => {

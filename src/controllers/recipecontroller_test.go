@@ -9,7 +9,6 @@ import (
 	repomocks "github.com/Isotop7/proviant/testutil/mocks"
 	"github.com/Isotop7/proviant/util"
 	"github.com/rs/zerolog"
-	"gorm.io/gorm"
 )
 
 func newTestRecipeController() *RecipeController {
@@ -371,8 +370,8 @@ func TestMatchRecipesToProducts_ExpiryRanking(t *testing.T) {
 		{ID: "later", Title: "Uses Later Product", Ingredients: []string{"rice"}},
 	}
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 101}, ProductName: "Chicken", ExpireAt: now.AddDate(0, 0, 1)},
-		{Model: gorm.Model{ID: 102}, ProductName: "Rice", ExpireAt: now.AddDate(0, 0, 6)},
+		{ID: 101, ProductName: "Chicken", ExpireAt: now.AddDate(0, 0, 1)},
+		{ID: 102, ProductName: "Rice", ExpireAt: now.AddDate(0, 0, 6)},
 	}
 	expiring := []dbModel.Product{products[0], products[1]}
 
@@ -406,8 +405,8 @@ func TestMatchRecipesToProducts_ExpiryRankingCountsNonExactMatches(t *testing.T)
 		{ID: "exact", Title: "Exact Match On Distant Product", Ingredients: []string{"rice"}},
 	}
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 301}, ProductName: "Garlic", ExpireAt: now.AddDate(0, 0, 1)},
-		{Model: gorm.Model{ID: 302}, ProductName: "Rice", ExpireAt: now.AddDate(0, 0, 6)},
+		{ID: 301, ProductName: "Garlic", ExpireAt: now.AddDate(0, 0, 1)},
+		{ID: 302, ProductName: "Rice", ExpireAt: now.AddDate(0, 0, 6)},
 	}
 	expiring := []dbModel.Product{products[0], products[1]}
 
@@ -441,7 +440,7 @@ func TestMatchRecipesToProducts_ExpiryTieBrokenByMatchPercent(t *testing.T) {
 		{ID: "full", Title: "Full Match", Ingredients: []string{"chicken"}},
 	}
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 201}, ProductName: "Chicken", ExpireAt: now.AddDate(0, 0, 1)},
+		{ID: 201, ProductName: "Chicken", ExpireAt: now.AddDate(0, 0, 1)},
 	}
 	expiring := []dbModel.Product{products[0]}
 
@@ -464,8 +463,8 @@ func TestMatchRecipesToProducts_MatchedProductIDs(t *testing.T) {
 	// Both chicken ingredients match the same product → one deduplicated ID.
 	// Product 301 carries an expiry date so it is in the expiring set.
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 301}, ProductName: "Chicken", Categories: "poultry", ExpireAt: time.Now().AddDate(0, 0, 2)},
-		{Model: gorm.Model{ID: 302}, ProductName: "Garlic"},
+		{ID: 301, ProductName: "Chicken", Categories: "poultry", ExpireAt: time.Now().AddDate(0, 0, 2)},
+		{ID: 302, ProductName: "Garlic"},
 	}
 	expiring := []dbModel.Product{products[0]}
 
@@ -504,7 +503,7 @@ func TestMatchRecipesToProducts_SearchTermAnchorsTheExpiringProduct(t *testing.T
 		{ID: "1", Title: "Oatmeal", Ingredients: []string{"Oats", "Water"}, SearchTerm: "quaker oats"},
 	}
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 401}, ProductName: "Quaker Oats", ExpireAt: time.Now().AddDate(0, 0, 2)},
+		{ID: 401, ProductName: "Quaker Oats", ExpireAt: time.Now().AddDate(0, 0, 2)},
 	}
 	expiring := []dbModel.Product{products[0]}
 
@@ -528,7 +527,7 @@ func TestMatchRecipesToProducts_AnchorDoesNotEnableTheCookAction(t *testing.T) {
 		{ID: "1", Title: "Oatmeal", Ingredients: []string{"Oats"}, SearchTerm: "quaker oats"},
 	}
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 401}, ProductName: "Quaker Oats", ExpireAt: time.Now().AddDate(0, 0, 2)},
+		{ID: 401, ProductName: "Quaker Oats", ExpireAt: time.Now().AddDate(0, 0, 2)},
 	}
 	expiring := []dbModel.Product{products[0]}
 
@@ -552,7 +551,7 @@ func TestMatchRecipesToProducts_SearchTermOfAnotherHouseholdKeepsTheRecipeOut(t 
 		{ID: "1", Title: "Miso", Ingredients: []string{"Miso"}, SearchTerm: "miso paste"},
 	}
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 401}, ProductName: "Rolled Oats"},
+		{ID: 401, ProductName: "Rolled Oats"},
 	}
 
 	suggestions := ctrl.matchRecipesToProducts(recipes, products, nil)
@@ -595,7 +594,7 @@ func TestGetSuggestions_DisabledFeatureReturnsEmpty(t *testing.T) {
 	// must short-circuit before any provider call so the endpoint stays a cheap
 	// 200 instead of a 500 repeating a doomed outbound fan-out.
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 1}, ProductName: "Milk", ExpireAt: time.Now().AddDate(0, 0, 1)},
+		{ID: 1, ProductName: "Milk", ExpireAt: time.Now().AddDate(0, 0, 1)},
 	}
 	called := false
 	source := ProductSource{
@@ -657,8 +656,8 @@ func TestMatchRecipesToProducts_QuantityBearingIngredientMatchesExactly(t *testi
 		{ID: "1", Title: "Garlic Chicken", Ingredients: []string{"500 g chicken breast", "2 cloves garlic"}},
 	}
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 501}, ProductName: "Chicken Breast", ExpireAt: time.Now().AddDate(0, 0, 1)},
-		{Model: gorm.Model{ID: 502}, ProductName: "Garlic"},
+		{ID: 501, ProductName: "Chicken Breast", ExpireAt: time.Now().AddDate(0, 0, 1)},
+		{ID: 502, ProductName: "Garlic"},
 	}
 
 	suggestions := ctrl.matchRecipesToProducts(recipes, products, products)
@@ -686,7 +685,7 @@ func TestMatchRecipesToProducts_QuantityOnlyIngredientMatchesNothing(t *testing.
 		{ID: "1", Title: "Water", Ingredients: []string{"500 g"}},
 	}
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 601}, ProductName: "Milk", ExpireAt: time.Now().AddDate(0, 0, 1)},
+		{ID: 601, ProductName: "Milk", ExpireAt: time.Now().AddDate(0, 0, 1)},
 	}
 
 	if suggestions := ctrl.matchRecipesToProducts(recipes, products, products); len(suggestions) != 0 {
@@ -698,9 +697,9 @@ func TestBuildExpiryPoints_ClampedToSevenDays(t *testing.T) {
 	now := time.Now()
 
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 1}, ExpireAt: now.Add(-48 * time.Hour)}, // already expired → clamped to 0 days left
-		{Model: gorm.Model{ID: 2}, ExpireAt: now.AddDate(0, 0, 30)},    // far out → clamped to 7 days left
-		{Model: gorm.Model{ID: 3}, ExpireAt: time.Time{}},              // no date → no entry
+		{ID: 1, ExpireAt: now.Add(-48 * time.Hour)}, // already expired → clamped to 0 days left
+		{ID: 2, ExpireAt: now.AddDate(0, 0, 30)},    // far out → clamped to 7 days left
+		{ID: 3, ExpireAt: time.Time{}},              // no date → no entry
 	}
 
 	points := buildExpiryPoints(products)
@@ -725,8 +724,8 @@ func TestMatchRecipesToProducts_UnnamedProductMatchesNothing(t *testing.T) {
 	// A blank product name normalizes to "" and must never match any
 	// ingredient, and must never be archived via the cook action.
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 401}, ProductName: "   "},
-		{Model: gorm.Model{ID: 402}, ProductName: "Milk"},
+		{ID: 401, ProductName: "   "},
+		{ID: 402, ProductName: "Milk"},
 	}
 
 	suggestions := ctrl.matchRecipesToProducts(recipes, products, nil)
@@ -755,7 +754,7 @@ func TestMatchRecipesToProducts_LooseSubstringDoesNotArchive(t *testing.T) {
 	// product must stay display-matched but must not be selected for the
 	// destructive cook action.
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 501}, ProductName: "Coconut"},
+		{ID: 501, ProductName: "Coconut"},
 	}
 
 	suggestions := ctrl.matchRecipesToProducts(recipes, products, nil)
@@ -781,8 +780,8 @@ func TestMatchRecipesToProducts_WholeWordMatchDoesNotCook(t *testing.T) {
 	// neither product is the milk the recipe names. Both stay display-matched;
 	// neither may be selected for the irreversible cook action.
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 701}, ProductName: "Coconut Milk"},
-		{Model: gorm.Model{ID: 702}, ProductName: "Milk Chocolate"},
+		{ID: 701, ProductName: "Coconut Milk"},
+		{ID: 702, ProductName: "Milk Chocolate"},
 	}
 
 	suggestions := ctrl.matchRecipesToProducts(recipes, products, nil)
@@ -808,7 +807,7 @@ func TestMatchRecipesToProducts_CategoryMatchDoesNotCook(t *testing.T) {
 	// ingredient against "beef" must not let the cook action consume an
 	// arbitrarily chosen product of that category.
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 801}, ProductName: "Steak", Categories: "beef"},
+		{ID: 801, ProductName: "Steak", Categories: "beef"},
 	}
 
 	suggestions := ctrl.matchRecipesToProducts(recipes, products, nil)
@@ -830,8 +829,8 @@ func TestMatchRecipesToProducts_MostSpecificProductWins(t *testing.T) {
 	// "oat milk" appears before "milk" in the unordered product list; the
 	// exact name match must win over the earlier whole-word hit.
 	products := []dbModel.Product{
-		{Model: gorm.Model{ID: 601}, ProductName: "Oat Milk"},
-		{Model: gorm.Model{ID: 602}, ProductName: "Milk"},
+		{ID: 601, ProductName: "Oat Milk"},
+		{ID: 602, ProductName: "Milk"},
 	}
 
 	suggestions := ctrl.matchRecipesToProducts(recipes, products, nil)
@@ -879,11 +878,11 @@ func newCachingRecipeController(provider RecipeProvider, populatedCache bool) (*
 
 func cachingTestProducts() ([]dbModel.Product, ProductSource) {
 	expiring := []dbModel.Product{
-		{Model: gorm.Model{ID: 1}, ProductName: "Chicken", Categories: "meat", ExpireAt: time.Now().AddDate(0, 0, 2)},
+		{ID: 1, ProductName: "Chicken", Categories: "meat", ExpireAt: time.Now().AddDate(0, 0, 2)},
 	}
 	all := []dbModel.Product{
-		{Model: gorm.Model{ID: 1}, ProductName: "Chicken", Categories: "meat", ExpireAt: time.Now().AddDate(0, 0, 2)},
-		{Model: gorm.Model{ID: 2}, ProductName: "Rice", Categories: "grain"},
+		{ID: 1, ProductName: "Chicken", Categories: "meat", ExpireAt: time.Now().AddDate(0, 0, 2)},
+		{ID: 2, ProductName: "Rice", Categories: "grain"},
 	}
 	source := ProductSource{
 		All:         func() ([]dbModel.Product, error) { return all, nil },

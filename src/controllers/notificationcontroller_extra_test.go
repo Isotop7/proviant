@@ -333,9 +333,9 @@ func TestProcessMonthlyWasteReports(t *testing.T) {
 	})
 
 	t.Run("email and telegram fan-out", func(t *testing.T) {
-		var telegramHits int32
+		var telegramHits atomic.Int32
 		telegramServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			atomic.AddInt32(&telegramHits, 1)
+			telegramHits.Add(1)
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer telegramServer.Close()
@@ -363,7 +363,7 @@ func TestProcessMonthlyWasteReports(t *testing.T) {
 		if emails != 1 {
 			t.Errorf("emails sent = %d, want 1", emails)
 		}
-		if got := atomic.LoadInt32(&telegramHits); got != 1 {
+		if got := telegramHits.Load(); got != 1 {
 			t.Errorf("telegram hits = %d, want 1", got)
 		}
 	})
@@ -412,10 +412,10 @@ func TestSendMonthlyWasteReportToTelegramRecipients(t *testing.T) {
 	stats := &models.WasteStats{MonthLabel: "September 2026", HouseholdName: "Home"}
 
 	t.Run("success and failure", func(t *testing.T) {
-		var hits int32
+		var hits atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == "/botOK/sendMessage" {
-				atomic.AddInt32(&hits, 1)
+				hits.Add(1)
 				w.WriteHeader(http.StatusOK)
 				return
 			}
@@ -429,7 +429,7 @@ func TestSendMonthlyWasteReportToTelegramRecipients(t *testing.T) {
 
 		recipients := []models.TelegramRecipient{{ChatID: "1", BotToken: "OK"}, {ChatID: "2", BotToken: "BAD"}}
 		nc.sendMonthlyWasteReportToTelegramRecipients(recipients, stats, 9, "")
-		if got := atomic.LoadInt32(&hits); got != 1 {
+		if got := hits.Load(); got != 1 {
 			t.Errorf("telegram hits = %d, want 1 (only the OK bot succeeds)", got)
 		}
 	})
@@ -536,8 +536,8 @@ func TestProcessStreakUpdates(t *testing.T) {
 		now := time.Now()
 		wasted := now
 		mockRepos.Streaks.Streaks = []dbModel.WasteStreak{
-			{Model: gorm.Model{ID: 1}, HouseholdID: 1, CurrentStreak: 6, LongestStreak: 6, LastCheckedDate: yesterday},
-			{Model: gorm.Model{ID: 2}, HouseholdID: 2, CurrentStreak: 3, LastCheckedDate: yesterday, LastWastedDate: &wasted},
+			{ID: 1, HouseholdID: 1, CurrentStreak: 6, LongestStreak: 6, LastCheckedDate: yesterday},
+			{ID: 2, HouseholdID: 2, CurrentStreak: 3, LastCheckedDate: yesterday, LastWastedDate: &wasted},
 		}
 		nc := newExtraNotificationController(mockRepos, &configuration.NotificationConfiguration{})
 		nc.StreakRepo = mockRepos.Streaks
@@ -691,14 +691,14 @@ func TestSendStreakResetNotifications(t *testing.T) {
 	})
 
 	t.Run("email, ntfy and telegram fan-out", func(t *testing.T) {
-		var ntfyHits, telegramHits int32
+		var ntfyHits, telegramHits atomic.Int32
 		ntfyServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			atomic.AddInt32(&ntfyHits, 1)
+			ntfyHits.Add(1)
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer ntfyServer.Close()
 		telegramServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			atomic.AddInt32(&telegramHits, 1)
+			telegramHits.Add(1)
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer telegramServer.Close()
@@ -726,10 +726,10 @@ func TestSendStreakResetNotifications(t *testing.T) {
 		if emails != 1 {
 			t.Errorf("emails = %d, want 1", emails)
 		}
-		if got := atomic.LoadInt32(&ntfyHits); got != 1 {
+		if got := ntfyHits.Load(); got != 1 {
 			t.Errorf("ntfy hits = %d, want 1", got)
 		}
-		if got := atomic.LoadInt32(&telegramHits); got != 1 {
+		if got := telegramHits.Load(); got != 1 {
 			t.Errorf("telegram hits = %d, want 1", got)
 		}
 	})
@@ -821,9 +821,9 @@ func TestSendStreakResetNtfyIfEnabled(t *testing.T) {
 	}
 
 	t.Run("enabled sends", func(t *testing.T) {
-		var hits int32
+		var hits atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			atomic.AddInt32(&hits, 1)
+			hits.Add(1)
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
@@ -832,7 +832,7 @@ func TestSendStreakResetNtfyIfEnabled(t *testing.T) {
 		nc := newExtraNotificationController(mockRepos, &configuration.NotificationConfiguration{})
 		pref := &models.NotificationRecipientInfo{NtfyEnabled: true}
 		nc.sendStreakResetNtfyIfEnabled(3, pref, newNtfy(server), "")
-		if got := atomic.LoadInt32(&hits); got != 1 {
+		if got := hits.Load(); got != 1 {
 			t.Errorf("ntfy hits = %d, want 1", got)
 		}
 	})
@@ -851,9 +851,9 @@ func TestSendStreakResetNtfyIfEnabled(t *testing.T) {
 
 func TestSendStreakResetTelegramIfEnabled(t *testing.T) {
 	t.Run("enabled sends", func(t *testing.T) {
-		var hits int32
+		var hits atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			atomic.AddInt32(&hits, 1)
+			hits.Add(1)
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
@@ -863,7 +863,7 @@ func TestSendStreakResetTelegramIfEnabled(t *testing.T) {
 		nc.telegramClient = redirectClient(server)
 		pref := &models.NotificationRecipientInfo{TelegramEnabled: true, TelegramChatID: "77", TelegramBotToken: "BT"}
 		nc.sendStreakResetTelegramIfEnabled(3, pref, "")
-		if got := atomic.LoadInt32(&hits); got != 1 {
+		if got := hits.Load(); got != 1 {
 			t.Errorf("telegram hits = %d, want 1", got)
 		}
 	})
@@ -882,9 +882,9 @@ func TestSendStreakResetTelegramIfEnabled(t *testing.T) {
 }
 
 func TestSendStreakNtfyIfEnabled(t *testing.T) {
-	var hits int32
+	var hits atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&hits, 1)
+		hits.Add(1)
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
@@ -899,7 +899,7 @@ func TestSendStreakNtfyIfEnabled(t *testing.T) {
 	nc := newExtraNotificationController(mockRepos, &configuration.NotificationConfiguration{})
 	pref := &models.NotificationRecipientInfo{NtfyEnabled: true}
 	nc.sendStreakNtfyIfEnabled(7, pref, provider, "")
-	if got := atomic.LoadInt32(&hits); got != 1 {
+	if got := hits.Load(); got != 1 {
 		t.Errorf("ntfy hits = %d, want 1", got)
 	}
 }
@@ -1410,7 +1410,7 @@ func TestResolveTelegramBotUsername(t *testing.T) {
 func TestProcessPendingInvitations(t *testing.T) {
 	smtpConfig := &configuration.NotificationConfiguration{Interval: 24, SMTP: configuration.SMTPConfiguration{Host: "smtp.example.com", Port: 587}}
 	invitation := dbModel.HouseholdInvitation{
-		Model: gorm.Model{ID: 1}, Email: "invitee@example.com", HouseholdID: 2, InviterID: 8,
+		ID: 1, Email: "invitee@example.com", HouseholdID: 2, InviterID: 8,
 		Token: "tok", ExpiresAt: time.Now().Add(24 * time.Hour),
 	}
 
@@ -1525,7 +1525,7 @@ func TestResolveHouseholdName(t *testing.T) {
 
 func TestDispatchPendingInvitation(t *testing.T) {
 	invitation := &dbModel.HouseholdInvitation{
-		Model: gorm.Model{ID: 1}, Email: "invitee@example.com", HouseholdID: 2, InviterID: 8,
+		ID: 1, Email: "invitee@example.com", HouseholdID: 2, InviterID: 8,
 		Token: "tok", ExpiresAt: time.Now().Add(24 * time.Hour),
 	}
 	configured := &EmailNotificationProvider{Configuration: configuration.SMTPConfiguration{Host: "h", Port: 587}}
@@ -1576,7 +1576,7 @@ func TestDispatchPendingInvitation(t *testing.T) {
 
 func TestSendTelegram(t *testing.T) {
 	product := &dbModel.Product{
-		Model:       gorm.Model{ID: 1},
+		ID:          1,
 		ProductName: "Milk",
 		ExpireAt:    time.Now().Add(48 * time.Hour),
 	}
@@ -1590,9 +1590,9 @@ func TestSendTelegram(t *testing.T) {
 	})
 
 	t.Run("send success returns true", func(t *testing.T) {
-		var hits int32
+		var hits atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			atomic.AddInt32(&hits, 1)
+			hits.Add(1)
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
@@ -1604,7 +1604,7 @@ func TestSendTelegram(t *testing.T) {
 		if !nc.sendTelegram(product, pref, "") {
 			t.Error("sendTelegram() = false, want true")
 		}
-		if got := atomic.LoadInt32(&hits); got != 1 {
+		if got := hits.Load(); got != 1 {
 			t.Errorf("telegram hits = %d, want 1", got)
 		}
 	})
@@ -1627,7 +1627,7 @@ func TestSendTelegram(t *testing.T) {
 
 func TestSendWebPush(t *testing.T) {
 	product := &dbModel.Product{
-		Model:       gorm.Model{ID: 1},
+		ID:          1,
 		ProductName: "Milk",
 		ExpireAt:    time.Now().Add(48 * time.Hour),
 	}
@@ -1650,9 +1650,9 @@ func TestSendWebPush(t *testing.T) {
 	})
 
 	t.Run("send success returns true", func(t *testing.T) {
-		var hits int32
+		var hits atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			atomic.AddInt32(&hits, 1)
+			hits.Add(1)
 			w.WriteHeader(http.StatusCreated)
 		}))
 		defer server.Close()
@@ -1665,7 +1665,7 @@ func TestSendWebPush(t *testing.T) {
 		if !nc.sendWebPush(product, pref, "") {
 			t.Error("sendWebPush() = false, want true")
 		}
-		if got := atomic.LoadInt32(&hits); got != 1 {
+		if got := hits.Load(); got != 1 {
 			t.Errorf("push endpoint hits = %d, want 1", got)
 		}
 	})
@@ -1691,7 +1691,7 @@ func TestMarkNotified(t *testing.T) {
 }
 
 func TestSendViaProvider(t *testing.T) {
-	product := &dbModel.Product{Model: gorm.Model{ID: 1}, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}
+	product := &dbModel.Product{ID: 1, ProductName: "Milk", ExpireAt: time.Now().Add(-time.Hour)}
 
 	t.Run("email disabled skips the send", func(t *testing.T) {
 		mockRepos := repomocks.NewMockRepositoryContainer()

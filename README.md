@@ -1,6 +1,6 @@
 ![Proviant](./res/icons/proviant_hero.png)
 
-![Golang version](https://img.shields.io/badge/Go-1.26.10-green)
+![Golang version](https://img.shields.io/badge/Go-1.27.4-green)
 ![CI status](https://github.com/Isotop7/proviant/actions/workflows/ci.yml/badge.svg?branch=main)
 ![Release state](https://img.shields.io/github/v/release/Isotop7/proviant)
 ![Open issues](https://img.shields.io/github/issues/Isotop7/proviant)
@@ -90,7 +90,7 @@ Then open http://localhost:5114
 
 ## Requirements
 
-- **Go:** 1.26+
+- **Go:** 1.27+
 - **Node.js:** 24.15+ — the 24 series (for asset build). `npm` enforces the range, `.nvmrc` pins the major for nvm/fnm/asdf
 - **Database:** SQLite 3 or MariaDB 10.5+
 

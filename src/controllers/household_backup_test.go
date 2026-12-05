@@ -18,7 +18,6 @@ import (
 	"github.com/Isotop7/proviant/controllers/database"
 
 	"github.com/rs/zerolog"
-	"gorm.io/gorm"
 )
 
 // TestBuildFullExportStatsCarriesTheUseFirstList pins that the backup
@@ -27,13 +26,13 @@ import (
 // count of each.
 func TestBuildFullExportStatsCarriesTheUseFirstList(t *testing.T) {
 	now := time.Now()
-	location := dbModel.StorageLocation{Model: gorm.Model{ID: 7}, Name: "Fridge", Icon: "🧊"}
+	location := dbModel.StorageLocation{ID: 7, Name: "Fridge", Icon: "🧊"}
 
 	active := []dbModel.Product{
-		{Model: gorm.Model{ID: 1}, ProductName: "Later", Quantity: 1, ExpireAt: now.AddDate(0, 0, 20)},
-		{Model: gorm.Model{ID: 2}, ProductName: "Soon", Quantity: 3, PackSize: "250g", ExpireAt: now.AddDate(0, 0, 2),
+		{ID: 1, ProductName: "Later", Quantity: 1, ExpireAt: now.AddDate(0, 0, 20)},
+		{ID: 2, ProductName: "Soon", Quantity: 3, PackSize: "250g", ExpireAt: now.AddDate(0, 0, 2),
 			StorageLocation: &location, StorageLocationID: &location.ID},
-		{Model: gorm.Model{ID: 3}, ProductName: "Undated", Quantity: 1},
+		{ID: 3, ProductName: "Undated", Quantity: 1},
 	}
 
 	stats := buildFullExportStats(active, nil, 7, now)

@@ -116,7 +116,7 @@ func TestStatsQueriesMatchFullTableComputation(t *testing.T) {
 			wantCategories["Uncategorized"]++
 			continue
 		}
-		first := strings.SplitN(raw, ",", 2)[0]
+		first, _, _ := strings.Cut(raw, ",")
 		first = strings.TrimSpace(first)
 		if idx := strings.Index(first, ":"); idx != -1 {
 			first = strings.TrimSpace(first[idx+1:])

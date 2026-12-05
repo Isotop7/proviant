@@ -342,11 +342,11 @@ const (
 	// written that survives a copy of the backup directory, so the drill
 	// reads the age from it rather than from the file's modification time.
 	BackupDocumentTimestampLayout = "20060102T150405.000Z"
-	DefaultTodoistAPIBaseURL              = "https://api.todoist.com/rest/v2"
-	DefaultBringAPIBaseURL                = "https://api.getbring.com/rest/v2"
-	SyncRefStatusSynced                   = "synced"
-	SyncRefStatusPending                  = "pending"
-	SyncRefStatusOrphaned                 = "orphaned"
+	DefaultTodoistAPIBaseURL      = "https://api.todoist.com/rest/v2"
+	DefaultBringAPIBaseURL        = "https://api.getbring.com/rest/v2"
+	SyncRefStatusSynced           = "synced"
+	SyncRefStatusPending          = "pending"
+	SyncRefStatusOrphaned         = "orphaned"
 
 	// BackupRestoreMaxProducts and BackupRestoreMaxStorageLocations bound one
 	// restore. The upload cap already bounds bytes, but tiny rows can still fan

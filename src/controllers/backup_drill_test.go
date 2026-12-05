@@ -777,10 +777,10 @@ func TestBackupDrillIgnoresStalenessForAnExplicitDocument(t *testing.T) {
 
 	logger := zerolog.Nop()
 	drill := &BackupDrill{
-		Logger:          &logger,
-		BackupFile:      path,
-		ScratchRoot:     t.TempDir(),
-		MaxAge:          time.Hour,
+		Logger:      &logger,
+		BackupFile:  path,
+		ScratchRoot: t.TempDir(),
+		MaxAge:      time.Hour,
 	}
 	run, err := drill.Run(context.Background())
 	if err != nil {

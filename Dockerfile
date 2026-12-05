@@ -1,4 +1,4 @@
-FROM docker.io/golang:1.26.10-alpine AS buildenv
+FROM docker.io/golang:1.27.4-alpine AS buildenv
 WORKDIR /app
 
 RUN apk add --no-cache --update g++ gcc go nodejs=~24 npm
@@ -23,7 +23,7 @@ RUN npm ci --ignore-scripts && \
     cd src && \
     CGO_ENABLED=1 GOOS=linux CGO_CFLAGS="-D_LARGEFILE64_SOURCE" go build -v -o ../proviant
 
-FROM docker.io/alpine:3.23
+FROM docker.io/alpine:3.25
 WORKDIR /app
 
 COPY --from=buildenv /app/proviant /app/proviant

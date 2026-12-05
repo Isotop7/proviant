@@ -642,8 +642,8 @@ func fileSize(path string) (int64, error) {
 func expectedDumpSize(resp *http.Response, resumeFrom int64) int64 {
 	if resp.StatusCode == http.StatusPartialContent {
 		if contentRange := resp.Header.Get("Content-Range"); contentRange != "" {
-			if idx := strings.LastIndex(contentRange, "/"); idx >= 0 {
-				if total, parseErr := strconv.ParseInt(contentRange[idx+1:], 10, 64); parseErr == nil {
+			if _, after, found := strings.CutLast(contentRange, "/"); found {
+				if total, parseErr := strconv.ParseInt(after, 10, 64); parseErr == nil {
 					return total
 				}
 			}

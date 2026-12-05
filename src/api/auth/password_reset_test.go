@@ -151,7 +151,7 @@ func TestResetPassword_MissingToken(t *testing.T) {
 func TestResetPassword_WeakPassword(t *testing.T) {
 	m := repomocks.NewMockRepositoryContainer()
 	m.Users.PasswordReset = dbModel.PasswordReset{
-		Model:     gorm.Model{ID: 1},
+		ID:        1,
 		UserID:    42,
 		TokenHash: "valid-hash",
 		ExpiresAt: time.Now().Add(1 * time.Hour),
@@ -237,7 +237,7 @@ func TestResetPassword_Expired(t *testing.T) {
 func TestResetPassword_Success(t *testing.T) {
 	m := repomocks.NewMockRepositoryContainer()
 	m.Users.PasswordReset = dbModel.PasswordReset{
-		Model:     gorm.Model{ID: 1},
+		ID:        1,
 		UserID:    42,
 		TokenHash: "valid-hash",
 		ExpiresAt: time.Now().Add(1 * time.Hour),

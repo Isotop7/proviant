@@ -558,10 +558,8 @@ func PurchaseShoppingListItem(ctx *gin.Context, appCtx *AppContext) {
 			appCtx.Logger.Info().Msgf("Purchase of shopping list item %d duplicates product #%d", item.ID, duplicate.ID)
 			matched := apiModel.NewProductResponse(&duplicate)
 			ctx.JSON(http.StatusConflict, api.ProductConflictResponse{
-				APIResponse: api.APIResponse{
-					Message: errors.ErrDuplicateProduct.Error(),
-					Action:  "Add a pack to the existing product, create a separate one, or cancel",
-				},
+				Message:   errors.ErrDuplicateProduct.Error(),
+				Action:    "Add a pack to the existing product, create a separate one, or cancel",
 				Duplicate: &matched,
 			})
 			return

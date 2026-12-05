@@ -185,16 +185,16 @@ func UnauthorizedAPIFunc(ctx *gin.Context, code int, message string) {
 
 	if message == apperrors.ErrTwoFactorRequired.Error() {
 		ctx.JSON(http.StatusUnauthorized, api.TwoFactorRequiredResponse{
-			APIResponse: api.APIResponse{Message: apperrors.ErrTwoFactorRequired.Error()},
-			Reason:      api.ReasonTwoFactorRequired,
+			Message: apperrors.ErrTwoFactorRequired.Error(),
+			Reason:  api.ReasonTwoFactorRequired,
 		})
 		return
 	}
 
 	if message == apperrors.ErrTwoFactorSetupRequired.Error() {
 		response := api.TwoFactorSetupRequiredResponse{
-			APIResponse: api.APIResponse{Message: apperrors.ErrTwoFactorSetupRequired.Error()},
-			Reason:      api.ReasonTwoFactorSetupRequired,
+			Message: apperrors.ErrTwoFactorSetupRequired.Error(),
+			Reason:  api.ReasonTwoFactorSetupRequired,
 		}
 		if qr, ok := ctx.Get(contextKeyTwoFactorSetupQR); ok {
 			response.QR, _ = qr.(string)

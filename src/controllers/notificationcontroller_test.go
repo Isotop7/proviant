@@ -72,7 +72,7 @@ func TestGenerateNotifications(t *testing.T) {
 			ProductRepo:      mockRepos.ProductDigest,
 		}
 		products := []dbModel.Product{
-			{Model: gorm.Model{ID: 1}, ProductName: "Test", ExpireAt: time.Now().Add(-1 * time.Hour), HouseholdID: 1},
+			{ID: 1, ProductName: "Test", ExpireAt: time.Now().Add(-1 * time.Hour), HouseholdID: 1},
 		}
 		nc.generateNotifications(&products)
 	})
@@ -110,7 +110,7 @@ func TestSendNotificationsForRecipient(t *testing.T) {
 				}
 			}
 			product := &dbModel.Product{
-				Model:       gorm.Model{ID: 1},
+				ID:          1,
 				ProductName: "Test",
 				ExpireAt:    time.Now().Add(tt.expireOffset),
 			}
@@ -243,7 +243,7 @@ func TestSendInvitationEmail(t *testing.T) {
 	logger := zerolog.Nop()
 	mockRepos := repomocks.NewMockRepositoryContainer()
 	invitation := &dbModel.HouseholdInvitation{
-		Model:       gorm.Model{ID: 1},
+		ID:          1,
 		Email:       "test@example.com",
 		HouseholdID: 1,
 		InviterID:   1,
@@ -293,7 +293,7 @@ func TestSendVerificationEmail(t *testing.T) {
 	logger := zerolog.Nop()
 	mockRepos := repomocks.NewMockRepositoryContainer()
 	invitation := &dbModel.HouseholdInvitation{
-		Model:       gorm.Model{ID: 1},
+		ID:          1,
 		Email:       "test@example.com",
 		HouseholdID: 1,
 		InviterID:   1,

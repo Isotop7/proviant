@@ -22,7 +22,7 @@ func TestLabelledProductResponse_LabelStartsWithProductName(t *testing.T) {
 		t.Errorf("label = %q, want it to start with %q followed by ';'", label, product.ProductName)
 	}
 
-	firstSegment := strings.Split(label, ";")[0]
+	firstSegment, _, _ := strings.Cut(label, ";")
 	if strings.TrimSpace(firstSegment) != product.ProductName {
 		t.Errorf("segment 0 = %q, want %q", firstSegment, product.ProductName)
 	}
@@ -36,8 +36,8 @@ func TestLabelledProductResponse_LabelTimeFormat(t *testing.T) {
 		ProductName: "Oat Milk",
 		ExpireAt:    stamp,
 		NotifiedAt:  stamp,
+		CreatedAt:   stamp,
 	}
-	product.CreatedAt = stamp
 
 	label := NewLabelledProductResponse(&product).Label
 
@@ -52,8 +52,7 @@ func TestLabelledProductResponse_LabelTimeFormat(t *testing.T) {
 // TestProductResponse_OmitsGORMInternals covers what the raw database.Product
 // shipped that the DTO must not.
 func TestProductResponse_OmitsGORMInternals(t *testing.T) {
-	product := dbModel.Product{ProductName: "Oat Milk", Barcode: "4006381333931"}
-	product.ID = 7
+	product := dbModel.Product{ProductName: "Oat Milk", Barcode: "4006381333931", ID: 7}
 
 	data, err := json.Marshal(NewProductResponse(&product))
 	if err != nil {
@@ -211,8 +210,7 @@ func TestNotificationPreferencesResponse_OmitsSecrets(t *testing.T) {
 // TestStorageLocationResponse_OmitsGORMInternals covers what the raw
 // database.StorageLocation shipped.
 func TestStorageLocationResponse_OmitsGORMInternals(t *testing.T) {
-	location := dbModel.StorageLocation{Name: "Fridge", Icon: "🧊", SortOrder: 2}
-	location.ID = 4
+	location := dbModel.StorageLocation{Name: "Fridge", Icon: "🧊", SortOrder: 2, ID: 4}
 
 	data, err := json.Marshal(NewStorageLocationResponse(&location))
 	if err != nil {
@@ -237,8 +235,7 @@ func TestStorageLocationResponse_OmitsGORMInternals(t *testing.T) {
 // TestAuditLogResponse_OmitsGORMInternals covers what the raw database.AuditLog
 // shipped.
 func TestAuditLogResponse_OmitsGORMInternals(t *testing.T) {
-	log := dbModel.AuditLog{Action: "login_success", IPAddress: "127.0.0.1", Details: "ok", RequestID: "r1"}
-	log.ID = 9
+	log := dbModel.AuditLog{Action: "login_success", IPAddress: "127.0.0.1", Details: "ok", RequestID: "r1", ID: 9}
 
 	data, err := json.Marshal(NewAuditLogResponse(&log))
 	if err != nil {
@@ -272,8 +269,8 @@ func TestHouseholdIntegrationResponse_OmitsSecretsAndGORMInternals(t *testing.T)
 		AccountEmail: "admin@example.com",
 		ListID:       "proj-1",
 		ListName:     "Groceries",
+		ID:           12,
 	}
-	integration.ID = 12
 
 	data, err := json.Marshal(NewHouseholdIntegrationResponse(&integration))
 	if err != nil {
