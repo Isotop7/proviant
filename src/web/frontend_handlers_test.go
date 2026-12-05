@@ -172,6 +172,13 @@ func TestUserHandler(t *testing.T) {
 	requireStatus(t, w, http.StatusOK)
 }
 
+func TestLicensesHandler(t *testing.T) {
+	env := newHandlerEnv(t)
+	w := env.run(0, "/web/licenses", nil, env.frontend.Licenses)
+	requireStatus(t, w, http.StatusOK)
+	requireContains(t, w, "<h1")
+}
+
 func TestUserSettingsHandler(t *testing.T) {
 	env := newHandlerEnv(t)
 
@@ -213,6 +220,22 @@ func TestRecipesHandler(t *testing.T) {
 	t.Run("renders without household", func(t *testing.T) {
 		user := testutil.CreateTestUser(env.db, 0)
 		w := env.run(user.ID, "/web/recipes", nil, env.frontend.Recipes)
+		requireStatus(t, w, http.StatusOK)
+	})
+}
+
+func TestMealPlanHandler(t *testing.T) {
+	env := newHandlerEnv(t)
+
+	t.Run("renders with household", func(t *testing.T) {
+		_, user := seedHouseholdUser(t, env.db)
+		w := env.run(user.ID, "/web/mealplan", nil, env.frontend.MealPlan)
+		requireStatus(t, w, http.StatusOK)
+	})
+
+	t.Run("renders without household", func(t *testing.T) {
+		user := testutil.CreateTestUser(env.db, 0)
+		w := env.run(user.ID, "/web/mealplan", nil, env.frontend.MealPlan)
 		requireStatus(t, w, http.StatusOK)
 	})
 }
