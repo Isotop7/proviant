@@ -28,6 +28,9 @@ go.work
 # npm
 node_modules/
 
+# Playwright
+test-results/
+
 # assets
 src/assets/css/main.css*
 src/assets/css/fonts.css*

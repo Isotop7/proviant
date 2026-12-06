@@ -5,11 +5,12 @@
     "css-prefix": "postcss --replace src/assets/css/main.css --use autoprefixer --map",
     "css": "npm-run-all css-compile css-prefix",
     "lint-css": "stylelint \"src/templates/scss/**/*.scss\" \"design-system/**/*.scss\"",
-    "lint-js": "eslint src/assets/js/ tests/js/",
+    "lint-js": "eslint src/assets/js/ tests/js/ tests/e2e/",
     "lint-html": "htmlhint \"src/templates/web/**/*.tmpl\"",
     "test": "npm-run-all lint-css css",
     "test-js": "vitest run",
-    "test-js-watch": "vitest"
+    "test-js-watch": "vitest",
+    "test-e2e": "playwright test --config tests/e2e/playwright.config.mjs"
   },
   "dependencies": {
     "@fontsource-variable/jost": "^5.3.0",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65.2",
     "autoprefixer": "^10.6.1",
     "eslint": "^10.12.0",
     "fake-indexeddb": "^6.2.6",

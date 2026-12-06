@@ -29,6 +29,7 @@ Agent coding guidelines for Proviant codebase.
 | `task vet` / `task tidy` | Quick `go vet`; before Go commits (`go fmt` + `go mod tidy`). |
 | `task modernize` / `task modernize-fix` | Report/apply the Go modernizations `go fix` would make. |
 | `task test` / `task test-js` | Go suite `-race`; Vitest suite in `tests/js/`. |
+| `task test-e2e` / `task test-e2e-deps` | Playwright browser flows (Chromium) in `tests/e2e/`; `test-e2e-deps` downloads the browser once. |
 | `task test-perf` | Wall-clock budget test on a clean build (the race detector inflates it past usefulness). |
 | `task check` / `task check-changed` | Go lint via the golangci-lint container; only files changed vs `HEAD`. |
 | `task check-dependabot` | Dependency-pinning invariants (Dependabot config, SHA pins, trivy digest, Go toolchain, Node toolchain). |
@@ -197,6 +198,25 @@ Four constraints, each verified empirically (not assumed):
 - Delegation tests need their own file — each load adds a click listener, so N loads fire N times per click.
 
 `vitest.config.mjs` pins `TZ=UTC` (date assertions drift laptop↔CI otherwise). **No coverage task, by design** — injected scripts run outside the coverage inspector, so every file reports 0%.
+
+### Browser E2E Tests
+
+Playwright + headless Chromium, specs in `tests/e2e/specs/`, run via `task test-e2e` (wired into the `e2e` CI job). `task test-e2e-deps` downloads the browser once; CI caches `~/.cache/ms-playwright` keyed on `package-lock.json`. It is a **separate suite from `task test-js`** — vitest's `include` is `tests/js/**/*.test.js`, so the two never see each other.
+
+It drives the real server over HTTP, never Go internals. `tests/e2e/server.mjs` builds the Go binary and the seeder **once per run** in `globalSetup` (and seeds a template database there), and then **per test** copies that template into a fresh temp directory, picks a free ephemeral port, spawns `proviant` there and tears both down. So the sign-in flow runs against a database no other flow has touched, and `src/data/`, `src/config.yaml` and a running dev server are never touched. The build is deliberately not in a fixture: a cold Go build cache would otherwise eat the first test's timeout.
+
+Rules that must not regress:
+
+- **The config source is the tracked `src/config.yaml.sqlite.tmpl`, never `src/config.yaml`.** The gitignored local copy can enable TOTP, the multi-gigabyte Open Food Facts dump import or a real SMTP host, which would make a local run exercise a different server than CI.
+- **No outbound network.** The pack-size backfill looks every product without a pack size up against the live Open Food Facts API on boot, and `openfoodfacts.cacheEnabled: false` does *not* gate it — so every seeded product carries a non-empty `PackSize`, and `openfoodfacts.url` points at a dead loopback port. The Open Food Facts lookup and `GET /api/v1/recipes` are stubbed in the fixture. Sign-in's Have I Been Pwned check is switched off.
+- **`retries: 0`.** A flaky browser test in the default gate is worse than no test, and a retry hides exactly that.
+- **`serviceWorkers: 'block'`** — the service worker serves `/assets/css/main.css` cache-first, so a stale stylesheet would silently break a flow.
+- **Assertions that need a user-visible string read it from `window.proviantI18n`**, not from a hard-coded English literal.
+- **The `context` fixture is not overridden** — replacing it breaks `test.use({ viewport })` and the locale/timezone pinning. The fixture hands out absolute URLs instead.
+- **`tests/e2e/seed/main.go` is built by file path from `src/`** (it sits outside the module root, like the demo seeder), so `go test ./...`, `task vet`, `task check` and `task modernize` never see it. It migrates through `migrations.AutoMigrateAll`, not a private model list.
+- **Every `uses:` in the `e2e` job is SHA-pinned and `node-version` is `${{ env.NODE_VERSION }}`** — `tests/js/checkDependabot.test.js` runs the dependabot gate over the workflows, `scripts/`, `package.json` and `Taskfile.yml` inside `task test-js`.
+
+**Camera flows are excluded** and documented as such in `tests/e2e/README.md`: `/web/products/scan` needs a real `getUserMedia` device (a Chromium fake-media device yields a synthetic stream, not a decodable barcode — it would pass for the wrong reason), and `/web/products/scan-receipt` and `#btnScanExpiry` take a photo as their input. The `<dialog>` they open is covered indirectly by the add-product flow.
 
 ### Frontend / Assets
 

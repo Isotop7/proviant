@@ -33,11 +33,12 @@ const BROWSER_SCRIPT = path.join(SCRIPT_DIR, 'browser-capture.mjs');
 const PRESETS_MODULE = path.join(SCRIPT_DIR, 'presets.mjs');
 const IMAGE = 'mcr.microsoft.com/playwright';
 
-// playwright lives in the skill's own node_modules, not the repo's. As a repo
-// devDependency it was installed by every Docker build and every CI job for a
-// tool no build step invokes, and it dragged playwright-core's ~14 MB along.
-// .kilo/.gitignore keeps this directory out of git.
-const PLAYWRIGHT_VERSION = '1.63.0';
+// playwright lives in the skill's own node_modules so a capture works without
+// the repo's dependencies installed, and so the pin is the one that has to
+// match the container image tag rather than the repo's @playwright/test.
+// .kilo/.gitignore keeps this directory out of git. Bump it together with the
+// image tag in SKILL.md and with the repo's @playwright/test pin.
+const PLAYWRIGHT_VERSION = '1.65.2';
 const SKILL_MODULES = path.join(SKILL_DIR, 'node_modules');
 const PLAYWRIGHT_PKG = path.join(SKILL_MODULES, 'playwright', 'package.json');
 
@@ -238,9 +239,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // ── preflight ───────────────────────────────────────────────────────────────
 
 // playwright is a skill-local dependency, so the skill owns installing it.
-// --ignore-scripts matters: playwright's install hook downloads browser
-// binaries, and in container mode those live in the image at /ms-playwright.
-// Only the npm package is needed, and the image ships no browsers for the host.
+// --ignore-scripts is a guard, not a requirement: these Playwright versions
+// ship no install hook, so nothing downloads a browser — and in container mode
+// the browsers live in the image at /ms-playwright, so the host must not
+// acquire a second copy.
 function installPlaywright() {
   if (fsSync.existsSync(PLAYWRIGHT_PKG)) {
     const installed = JSON.parse(fsSync.readFileSync(PLAYWRIGHT_PKG, 'utf8')).version;

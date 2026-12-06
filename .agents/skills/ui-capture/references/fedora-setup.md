@@ -20,13 +20,14 @@ must equal that version exactly. The pin is `PLAYWRIGHT_VERSION` in
 `scripts/uicapture.mjs` (exact, no caret range) for the same reason.
 
 The runner installs it into `.agents/skills/ui-capture/node_modules` with
-`--ignore-scripts`, so no browser download happens — the image already has the
-browsers and the host must not acquire a second copy.
+`--ignore-scripts`; these versions ship no install hook, so no browser download
+happens — the image already has the browsers and the host must not acquire a
+second copy.
 
 One-time setup:
 
 ```bash
-podman pull mcr.microsoft.com/playwright:v1.63.0-noble
+podman pull mcr.microsoft.com/playwright:v1.65.2-noble
 ```
 
 `uicapture` never pulls implicitly — an unattended 2.5 GB download in the middle

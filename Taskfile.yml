@@ -76,6 +76,16 @@ tasks:
     cmds:
       - npm run test-js
 
+  test-e2e:
+    desc: Run the browser (playwright) end-to-end tests against Chromium
+    cmds:
+      - npx playwright test --config tests/e2e/playwright.config.mjs
+
+  test-e2e-deps:
+    desc: Download the Chromium build the browser end-to-end tests need (not its system libraries)
+    cmds:
+      - npx playwright install chromium
+
   test-published-passwords:
     desc: Check the published database passwords against the shipped files (uncached)
     dir: src

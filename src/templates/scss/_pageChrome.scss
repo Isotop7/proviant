@@ -333,11 +333,7 @@
   color: var(--meta);
 }
 
-// Add-product modal — dialog width + JS-toggled step/footer visibility
-#addProductModal .dialog {
-  max-width: 500px;
-}
-
+// Add-product modal — JS-toggled step/footer visibility
 #modalFooterScan {
   display: flex;
   gap: 8px;
