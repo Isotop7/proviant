@@ -68,9 +68,9 @@ func TestWasteAnalyticsRepository_Aggregations(t *testing.T) {
 		rec := dbModel.SavingsRecord{
 			HouseholdID: householdID, ProductID: productID, ProductName: name,
 			EventType: eventType, PriceEUR: eur, CO2Kg: co2, Amount: 1,
+			CreatedAt: at,
+			UpdatedAt: at,
 		}
-		rec.CreatedAt = at
-		rec.UpdatedAt = at
 		db.Create(&rec)
 	}
 
@@ -297,9 +297,9 @@ func TestWasteAnalyticsRepository_CauseBreakdown(t *testing.T) {
 			HouseholdID: household.ID, ProductID: productID, ProductName: name,
 			EventType: dbModel.SavingsEventTypeWasted, WasteCause: cause,
 			PriceEUR: eur, CO2Kg: 1, Amount: 1,
+			CreatedAt: at,
+			UpdatedAt: at,
 		}
-		record.CreatedAt = at
-		record.UpdatedAt = at
 		db.Create(&record)
 	}
 
@@ -370,8 +370,8 @@ func TestWasteAnalyticsRepository_CauseBreakdownWithoutOverbuying(t *testing.T) 
 		HouseholdID: household.ID, ProductID: 1, ProductName: "Yogurt",
 		EventType: dbModel.SavingsEventTypeWasted, WasteCause: dbModel.WasteCauseSpoiled,
 		PriceEUR: 1, CO2Kg: 1, Amount: 1,
+		CreatedAt: now,
 	}
-	record.CreatedAt = now
 	db.Create(&record)
 
 	breakdown, err := repo.GetWasteCauseBreakdown(household.ID, util.MonthShift(now, -1))

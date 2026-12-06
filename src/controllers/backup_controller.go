@@ -11,7 +11,9 @@ import (
 	"sync"
 	"time"
 
+	dbController "github.com/Isotop7/proviant/controllers/database"
 	"github.com/Isotop7/proviant/errors"
+	"github.com/Isotop7/proviant/metrics"
 	"github.com/Isotop7/proviant/models/configuration"
 	dbModel "github.com/Isotop7/proviant/models/database"
 	"github.com/Isotop7/proviant/util"
@@ -26,6 +28,7 @@ type BackupController struct {
 	Logger        *zerolog.Logger
 	Configuration *configuration.BackupConfiguration
 	DB            *gorm.DB
+	Repos         *dbController.RepositoryContainer
 	ctx           context.Context
 	cancel        context.CancelFunc
 	dispatchOnce  sync.Once
@@ -39,12 +42,14 @@ func NewBackupController(
 	logger *zerolog.Logger,
 	config *configuration.BackupConfiguration,
 	db *gorm.DB,
+	repos *dbController.RepositoryContainer,
 ) *BackupController {
 	ctx, cancel := context.WithCancel(context.Background())
 	return &BackupController{
 		Logger:        logger,
 		Configuration: config,
 		DB:            db,
+		Repos:         repos,
 		ctx:           ctx,
 		cancel:        cancel,
 	}
@@ -87,29 +92,38 @@ func (c *BackupController) RunOnce(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if c.Configuration == nil || !c.Configuration.Enabled || c.DB == nil {
+	if c.Configuration == nil || !c.Configuration.Enabled || c.DB == nil || c.Repos == nil {
 		return nil
 	}
+	metrics.RecordWorkerAttempt(util.WorkerBackup)
 	directory := strings.TrimSpace(c.Configuration.Directory)
 	if directory == "" {
+		metrics.RecordWorkerFailure(util.WorkerBackup)
 		return fmt.Errorf("%w: empty directory", errors.ErrBackupInvalidDirectory)
 	}
 	if err := os.MkdirAll(directory, 0o750); err != nil {
+		metrics.RecordWorkerFailure(util.WorkerBackup)
 		return fmt.Errorf("%w: %s", errors.ErrBackupInvalidDirectory, err)
 	}
 
 	var households []dbModel.Household
 	if err := c.DB.WithContext(ctx).Find(&households).Error; err != nil {
+		metrics.RecordWorkerFailure(util.WorkerBackup)
 		return err
 	}
+
+	// The export runs in the job's context, so a cancelled job stops at the
+	// database instead of at the next check between households.
+	repos := c.Repos.WithContext(ctx)
 
 	var firstErr error
 	for i := range households {
 		if err := ctx.Err(); err != nil {
+			metrics.RecordWorkerFailure(util.WorkerBackup)
 			return err
 		}
 		household := &households[i]
-		path, err := c.writeHouseholdBackup(ctx, directory, household)
+		path, err := c.writeHouseholdBackup(ctx, repos, directory, household)
 		if err != nil {
 			if c.Logger != nil {
 				c.Logger.Error().Msgf("Backup job: household %d failed: %s", household.ID, err)
@@ -123,11 +137,17 @@ func (c *BackupController) RunOnce(ctx context.Context) error {
 			c.Logger.Info().Msgf("Backup job: household %d written to %s", household.ID, path)
 		}
 		if err := ctx.Err(); err != nil {
+			metrics.RecordWorkerFailure(util.WorkerBackup)
 			return err
 		}
 		c.pruneHouseholdBackups(directory, household.ID)
 	}
-	return firstErr
+	if firstErr != nil {
+		metrics.RecordWorkerFailure(util.WorkerBackup)
+		return firstErr
+	}
+	metrics.RecordWorkerSuccess(util.WorkerBackup)
+	return nil
 }
 
 // writeHouseholdBackup builds and atomically writes one household document.
@@ -135,10 +155,11 @@ func (c *BackupController) RunOnce(ctx context.Context) error {
 // looks like a valid file to the restore endpoint.
 func (c *BackupController) writeHouseholdBackup(
 	ctx context.Context,
+	repos *dbController.RepositoryContainer,
 	directory string,
 	household *dbModel.Household,
 ) (string, error) {
-	document, err := BuildFullExport(c.DB.WithContext(ctx), c.Logger, household.ID, household.AdminID, true)
+	document, err := BuildFullExport(repos, c.Logger, household.ID, household.AdminID, true)
 	if err != nil {
 		return "", err
 	}
@@ -147,7 +168,7 @@ func (c *BackupController) writeHouseholdBackup(
 		return "", err
 	}
 
-	filename := fmt.Sprintf("%shousehold-%d-%s.json", util.BackupFilePrefix, household.ID, time.Now().UTC().Format("20060102T150405.000Z"))
+	filename := util.BackupDocumentName(household.ID, time.Now())
 	path := filepath.Join(directory, filename)
 	tempPath := path + ".tmp"
 	if err := writeBackupFile(ctx, tempPath, payload); err != nil {
@@ -162,6 +183,7 @@ func (c *BackupController) writeHouseholdBackup(
 		_ = os.Remove(tempPath)
 		return "", err
 	}
+	metrics.MarkBackupSuccess(time.Now())
 	return path, nil
 }
 
@@ -204,7 +226,7 @@ func (c *BackupController) pruneHouseholdBackups(directory string, householdID u
 	if retention <= 0 {
 		return
 	}
-	prefix := fmt.Sprintf("%shousehold-%d-", util.BackupFilePrefix, householdID)
+	prefix := util.BackupDocumentPrefix(householdID)
 	entries, err := os.ReadDir(directory)
 	if err != nil {
 		if c.Logger != nil {

@@ -216,9 +216,9 @@ func TestDeliverWebhookContextLive(t *testing.T) {
 }
 
 func TestDeliverWebhookContextCancelled(t *testing.T) {
-	var hits int32
+	var hits atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&hits, 1)
+		hits.Add(1)
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
@@ -232,7 +232,7 @@ func TestDeliverWebhookContextCancelled(t *testing.T) {
 	svc.deliverWebhook(ctx, &webhook, "product.expired", map[string]any{"id": 1})
 	// deliverWebhook is synchronous and short-circuits on the cancelled
 	// context before issuing any request.
-	if got := atomic.LoadInt32(&hits); got != 0 {
+	if got := hits.Load(); got != 0 {
 		t.Errorf("endpoint hits = %d, want 0 (cancelled context)", got)
 	}
 }
@@ -256,9 +256,9 @@ func TestDeliverWebhookSuccess(t *testing.T) {
 }
 
 func TestDeliverWebhookRetriesOnFailure(t *testing.T) {
-	var attempts int32
+	var attempts atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&attempts, 1)
+		attempts.Add(1)
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
@@ -268,7 +268,7 @@ func TestDeliverWebhookRetriesOnFailure(t *testing.T) {
 	webhook := seedWebhook(t, svc, server.URL, "s3cr3t", `["product.expired"]`, true)
 
 	svc.deliverWebhook(context.Background(), &webhook, "product.expired", map[string]any{"id": 1})
-	if got := atomic.LoadInt32(&attempts); got != 3 {
+	if got := attempts.Load(); got != 3 {
 		t.Errorf("attempts = %d, want 3", got)
 	}
 	logs := waitForDeliveryLogs(t, svc, webhook.ID, 3)

@@ -29,49 +29,47 @@ var backupBarcodePattern = regexp.MustCompile(util.CsvImportBarcodePattern)
 // it, while a backup must carry every member's stock or a restore would silently
 // lose private products.
 func BuildFullExport(
-	db *gorm.DB,
+	repos *database.RepositoryContainer,
 	logger *zerolog.Logger,
 	householdID uint,
 	viewerID uint,
 	includePrivate bool,
 ) (apiModel.FullExportResponse, error) {
-	if db == nil {
+	if repos == nil {
 		return apiModel.FullExportResponse{}, errors.ErrDatabaseContextNotFound
 	}
-	productRepo := database.NewProductRepository(db)
-	locationRepo := database.NewStorageLocationRepository(db)
 
-	var household dbModel.Household
-	if err := db.First(&household, householdID).Error; err != nil {
+	household, err := repos.Households.GetHouseholdByID(householdID)
+	if err != nil {
 		return apiModel.FullExportResponse{}, err
 	}
 
-	var members []authentication.User
-	if err := db.Where(util.QueryHouseholdId, householdID).Find(&members).Error; err != nil {
+	members, err := repos.Users.GetUsersByHouseholdID(householdID)
+	if err != nil {
 		return apiModel.FullExportResponse{}, err
 	}
 
-	locations, err := locationRepo.GetByHouseholdID(householdID)
+	locations, err := repos.StorageLocations.GetByHouseholdID(householdID)
 	if err != nil {
 		return apiModel.FullExportResponse{}, err
 	}
 
 	var activeProducts, archivedProducts []dbModel.Product
 	if includePrivate {
-		activeProducts, err = productRepo.GetHouseholdProductsForBackup(householdID)
+		activeProducts, err = repos.ProductHousehold.GetHouseholdProductsForBackup(householdID)
 		if err != nil {
 			return apiModel.FullExportResponse{}, err
 		}
-		archivedProducts, err = productRepo.GetHouseholdArchivedProductsForBackup(householdID)
+		archivedProducts, err = repos.ProductHousehold.GetHouseholdArchivedProductsForBackup(householdID)
 		if err != nil {
 			return apiModel.FullExportResponse{}, err
 		}
 	} else {
-		activeProducts, err = productRepo.GetUserActiveProductsFiltered(viewerID, nil, nil)
+		activeProducts, err = repos.ProductHousehold.GetUserActiveProductsFiltered(viewerID, nil, nil)
 		if err != nil {
 			return apiModel.FullExportResponse{}, err
 		}
-		archivedProducts, err = productRepo.GetUserArchivedProductsFiltered(viewerID, nil, nil)
+		archivedProducts, err = repos.ProductHousehold.GetUserArchivedProductsFiltered(viewerID, nil, nil)
 		if err != nil {
 			return apiModel.FullExportResponse{}, err
 		}
@@ -447,8 +445,8 @@ func restoreProductFromRow(
 		DaysAfterOpening:     row.DaysAfterOpening,
 		HouseholdID:          householdID,
 		UserID:               resolveBackupOwnerID(memberIDs, row.OwnerUsername, adminUserID),
+		CreatedAt:            row.CreatedAt,
 	}
-	product.CreatedAt = row.CreatedAt
 	if row.StorageLocation != nil {
 		locationName := strings.ToLower(strings.TrimSpace(row.StorageLocation.Name))
 		if locationID, ok := locationIDs[locationName]; ok {
@@ -613,20 +611,20 @@ func nullable[T any](value *T) any {
 	return *value
 }
 
-// recreateBackupStorageLocations creates the document's storage locations and
-// returns their new ids keyed by lowercased name. Product rows refer to
-// locations by name because the exported ids are instance-local.
-func recreateBackupStorageLocations(
-	tx *gorm.DB,
-	householdID uint,
-	backup *apiModel.FullExportResponse,
-) (map[string]uint, int, error) {
-	type locationDraft struct {
-		name      string
-		icon      string
-		sortOrder int
-	}
-	drafts := make([]locationDraft, 0, len(backup.StorageLocations))
+// backupLocationDraft is one storage location a restore creates.
+type backupLocationDraft struct {
+	name      string
+	icon      string
+	sortOrder int
+}
+
+// backupLocationDrafts returns the storage locations a document restores. The
+// document's own list comes first; a product that names a location the list
+// does not carry adds it, because a restore must not drop a product's place.
+// The names are deduplicated case-insensitively, so one place named in two
+// cases is one location.
+func backupLocationDrafts(backup *apiModel.FullExportResponse) []backupLocationDraft {
+	drafts := make([]backupLocationDraft, 0, len(backup.StorageLocations))
 	seen := make(map[string]bool, len(backup.StorageLocations))
 
 	appendDraft := func(name, icon string, sortOrder int) {
@@ -635,7 +633,7 @@ func recreateBackupStorageLocations(
 			return
 		}
 		seen[key] = true
-		drafts = append(drafts, locationDraft{name: strings.TrimSpace(name), icon: icon, sortOrder: sortOrder})
+		drafts = append(drafts, backupLocationDraft{name: strings.TrimSpace(name), icon: icon, sortOrder: sortOrder})
 	}
 
 	for i := range backup.StorageLocations {
@@ -652,6 +650,18 @@ func recreateBackupStorageLocations(
 			appendDraft(location.Name, location.Icon, location.SortOrder)
 		}
 	}
+	return drafts
+}
+
+// recreateBackupStorageLocations creates the document's storage locations and
+// returns their new ids keyed by lowercased name. Product rows refer to
+// locations by name because the exported ids are instance-local.
+func recreateBackupStorageLocations(
+	tx *gorm.DB,
+	householdID uint,
+	backup *apiModel.FullExportResponse,
+) (map[string]uint, int, error) {
+	drafts := backupLocationDrafts(backup)
 	if len(drafts) > util.BackupRestoreMaxStorageLocations {
 		return nil, 0, fmt.Errorf("%w: %d", errors.ErrBackupTooManyLocations, len(drafts))
 	}

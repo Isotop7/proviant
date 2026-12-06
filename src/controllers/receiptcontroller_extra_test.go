@@ -103,8 +103,7 @@ func TestScanReceiptHTTPPaths(t *testing.T) {
 	t.Run("endpoint unreachable", func(t *testing.T) {
 		ctrl := newExtraReceiptController("http://127.0.0.1:1")
 		_, err := ctrl.ScanReceipt(context.Background(), imageBytes)
-		var endpointErr *proviantErrors.ReceiptEndpointError
-		if !errors.As(err, &endpointErr) {
+		if _, ok := errors.AsType[*proviantErrors.ReceiptEndpointError](err); !ok {
 			t.Errorf("err = %v (%T), want *ReceiptEndpointError", err, err)
 		}
 	})
@@ -117,8 +116,7 @@ func TestScanReceiptHTTPPaths(t *testing.T) {
 		defer server.Close()
 		ctrl := newExtraReceiptController(server.URL)
 		_, err := ctrl.ScanReceipt(context.Background(), imageBytes)
-		var endpointErr *proviantErrors.ReceiptEndpointError
-		if !errors.As(err, &endpointErr) {
+		if _, ok := errors.AsType[*proviantErrors.ReceiptEndpointError](err); !ok {
 			t.Fatalf("err = %v (%T), want *ReceiptEndpointError", err, err)
 		}
 		if !strings.Contains(err.Error(), "401") {
@@ -175,8 +173,7 @@ func TestScanReceiptHTTPPaths(t *testing.T) {
 		defer server.Close()
 		ctrl := newExtraReceiptController(server.URL)
 		_, err := ctrl.ScanReceipt(context.Background(), imageBytes)
-		var endpointErr *proviantErrors.ReceiptEndpointError
-		if !errors.As(err, &endpointErr) {
+		if _, ok := errors.AsType[*proviantErrors.ReceiptEndpointError](err); !ok {
 			t.Fatalf("err = %v (%T), want *ReceiptEndpointError", err, err)
 		}
 		if !strings.Contains(err.Error(), "model overloaded") {
@@ -192,8 +189,7 @@ func TestScanReceiptHTTPPaths(t *testing.T) {
 		defer server.Close()
 		ctrl := newExtraReceiptController(server.URL)
 		_, err := ctrl.ScanReceipt(context.Background(), imageBytes)
-		var endpointErr *proviantErrors.ReceiptEndpointError
-		if !errors.As(err, &endpointErr) {
+		if _, ok := errors.AsType[*proviantErrors.ReceiptEndpointError](err); !ok {
 			t.Fatalf("err = %v (%T), want *ReceiptEndpointError", err, err)
 		}
 	})
@@ -235,16 +231,14 @@ func TestReadPlainChatResponse(t *testing.T) {
 
 	t.Run("endpoint error object", func(t *testing.T) {
 		_, err := ctrl.readPlainChatResponse([]byte(`{"error":"quota exceeded"}`), time.Now())
-		var endpointErr *proviantErrors.ReceiptEndpointError
-		if !errors.As(err, &endpointErr) {
+		if _, ok := errors.AsType[*proviantErrors.ReceiptEndpointError](err); !ok {
 			t.Errorf("err = %v (%T), want *ReceiptEndpointError", err, err)
 		}
 	})
 
 	t.Run("no choices", func(t *testing.T) {
 		_, err := ctrl.readPlainChatResponse([]byte(`{"choices":[]}`), time.Now())
-		var endpointErr *proviantErrors.ReceiptEndpointError
-		if !errors.As(err, &endpointErr) {
+		if _, ok := errors.AsType[*proviantErrors.ReceiptEndpointError](err); !ok {
 			t.Errorf("err = %v (%T), want *ReceiptEndpointError", err, err)
 		}
 	})
@@ -267,8 +261,7 @@ func TestStreamChatResponseVariants(t *testing.T) {
 	t.Run("mid-stream endpoint error", func(t *testing.T) {
 		stream := strings.NewReader("data: {\"error\":\"aborted\"}\n\n")
 		_, err := ctrl.streamChatResponse(stream, time.Now())
-		var endpointErr *proviantErrors.ReceiptEndpointError
-		if !errors.As(err, &endpointErr) {
+		if _, ok := errors.AsType[*proviantErrors.ReceiptEndpointError](err); !ok {
 			t.Fatalf("err = %v (%T), want *ReceiptEndpointError", err, err)
 		}
 		if !strings.Contains(err.Error(), "aborted") {

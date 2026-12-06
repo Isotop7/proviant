@@ -251,8 +251,7 @@ func TestStreamChatResponseAbortsOnContentCap(t *testing.T) {
 	}
 	// The flood is caused by the endpoint, so it must classify as an
 	// endpoint error (502), not an internal processing error (500).
-	var endpointErr *proviantErrors.ReceiptEndpointError
-	if !errors.As(err, &endpointErr) {
+	if _, ok := errors.AsType[*proviantErrors.ReceiptEndpointError](err); !ok {
 		t.Errorf("error = %T (%v), want *proviantErrors.ReceiptEndpointError", err, err)
 	}
 }

@@ -3,7 +3,7 @@ version: '3'
 vars:
   CONTAINER_RUNTIME:
     sh: command -v podman 2>/dev/null || command -v docker 2>/dev/null || echo ""
-  GOLANGCI_VERSION: "v2.14.0"
+  GOLANGCI_VERSION: "v2.15.0"
   TRIVY_IMAGE: "docker.io/aquasec/trivy@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa"
   # Stufe der Design-System-Migration. 1 = Token-Vertrag, 2 = kompiliertes CSS,
   # 3 = alte Klassen und JS-Farben, 6 = Spec-Sheets. Wird pro PR erhöht.
@@ -23,8 +23,6 @@ tasks:
       - task: css
       - task: js
       - task: icons
-      - mkdir -p ./src/assets/js
-      - cp ./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js* ./src/assets/js/
       - cmd: cd src && go get -u
 
   vet:
@@ -53,10 +51,17 @@ tasks:
   test:
     desc: Run code tests
     dir: src
-    deps: [test-perf]
+    deps: [test-perf, test-published-passwords, configdoc-check]
     cmds:
       - go test -race -vet=off ./...
       - go mod verify
+
+  configdoc-check:
+    desc: Check the configuration reference against the configuration (uncached)
+    dir: src
+    cmds:
+      - go run ./cmd/configdoc --output ../docs/configuration.md --check
+      - go test -count=1 ./models/configuration/
 
   test-perf:
     desc: Run the wall-clock budget test on a clean build (the race detector inflates it beyond usefulness)
@@ -66,15 +71,34 @@ tasks:
 
   test-js:
     desc: Run frontend (vitest) tests
-    deps: [test-fixtures]
     cmds:
       - npm run test-js
 
-  test-fixtures:
-    desc: Check the JS unit-table fixtures against the Go tables (uncached)
+  test-e2e:
+    desc: Run the browser (playwright) end-to-end tests against Chromium
+    cmds:
+      - npm run test-e2e
+
+  test-e2e-deps:
+    desc: Download the Chromium build the browser end-to-end tests need (not its system libraries)
+    cmds:
+      - npm run test-e2e-install
+
+  test-e2e-system-deps:
+    desc: Install the system libraries Chromium links against (Debian/Ubuntu only, shells out to apt-get)
+    cmds:
+      - npm run test-e2e-install-deps
+
+  test-published-passwords:
+    desc: Check the published database passwords against the shipped files (uncached)
     dir: src
     cmds:
-      - go test -count=1 -run TestFrontendUnit ./util/...
+      - |
+        output=$(mktemp)
+        trap 'rm -f "$output"' EXIT
+        go test -v -count=1 -run TestPublishedMariaDBPasswordsMatchShippedFiles ./util/... > "$output" || true
+        cat "$output"
+        grep -q -- '--- PASS: TestPublishedMariaDBPasswordsMatchShippedFiles' "$output"
 
   i18n:
     desc: Validate message catalogs (load, key parity, referenced keys)
@@ -130,6 +154,22 @@ tasks:
         golangci-lint run \
         -v -c /tmp/.golangci.yml --new-from-rev HEAD~1
 
+  check-dependabot:
+    desc: Check the Dependabot configuration and the dependency-pinning invariants
+    preconditions:
+      - sh: '[ -d ./node_modules/js-yaml ]'
+        msg: "Dependencies are not installed. Please run 'task init' first."
+    cmds:
+      - node scripts/check-dependabot.mjs
+
+  check-workflows:
+    desc: Check that the GitHub Actions workflow files parse
+    preconditions:
+      - sh: '[ -d ./node_modules/js-yaml ]'
+        msg: "Dependencies are not installed. Please run 'task init' first."
+    cmds:
+      - node scripts/check-workflows.mjs
+
   packagedoc:
     desc: Generate package documentation as markdown
     dir: src
@@ -142,9 +182,15 @@ tasks:
     cmds:
       - go run github.com/swaggo/swag/cmd/swag@latest init -g api/api.go --parseDependency --quiet -o ./docs/
 
+  configdoc:
+    desc: Generate the configuration reference (docs/configuration.md)
+    dir: src
+    cmds:
+      - go run ./cmd/configdoc --output ../docs/configuration.md
+
   doc:
     desc: Generate all documentation
-    deps: [packagedoc, apidoc]
+    deps: [packagedoc, apidoc, configdoc]
 
   containerimage:
     desc: Build container image (requires podman or docker)
@@ -164,6 +210,7 @@ tasks:
 
   run:
     desc: Start development server
+    deps: [css, js]
     dir: src
     cmds:
       - go run proviant.go
@@ -185,6 +232,25 @@ tasks:
         msg: "No container runtime found. Please install podman or docker."
     cmds:
       - '{{.CONTAINER_RUNTIME}} run -it --rm -v ./src/config.yaml.sqlite.tmpl:/app/config.yaml:Z -e PROVIANT_SERVER_AUTHENTICATION_TOKENPASSWORD=dev-only-local-secret --entrypoint /bin/sh proviant:latest'
+
+  backup-drill:
+    desc: Restore the newest backup of every household into a throwaway database and report whether it still matches
+    dir: src
+    cmds:
+      - |
+        # `go run` swallows the exit code: it always reports 1 when the
+        # program fails, and the exit code is the contract a scheduled job
+        # reads. The binary is built and run directly. Task collapses every
+        # failure onto its own exit code 201, so the drill's code is printed.
+        workdir="$(mktemp -d)"
+        trap 'rm -rf "$workdir"' EXIT
+        go build -o "$workdir/proviant" .
+        set +e
+        "$workdir/proviant" backup-drill {{if .CLI_ARGS}}{{.CLI_ARGS}}{{end}}
+        code=$?
+        set -e
+        echo "Backup drill exit code: $code"
+        exit $code
 
   fonts:
     desc: Copy font files to assets
@@ -223,11 +289,7 @@ tasks:
   js:
     desc: Copy JS vendor files to assets
     cmds:
-      - cp ./node_modules/html5-qrcode/html5-qrcode.min.js ./src/assets/js/
-      - cp ./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js ./src/assets/js/
-      - cp ./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js.map ./src/assets/js/
-      - cp ./node_modules/chart.js/dist/chart.umd.min.js ./src/assets/js/
-      - cp ./node_modules/chart.js/dist/chart.umd.min.js.map ./src/assets/js/
+      - npm run js
 
   lint-css:
     desc: Lint SCSS files

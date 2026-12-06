@@ -16,7 +16,6 @@ import (
 
 	"github.com/SherClockHolmes/webpush-go"
 	"github.com/rs/zerolog"
-	"gorm.io/gorm"
 )
 
 // stubVAPIDKeyProvider serves fixed VAPID keys (or an error) for webpush tests.
@@ -123,7 +122,7 @@ func TestWebPushEnsureVAPIDKeys(t *testing.T) {
 func TestWebPushSendNotification(t *testing.T) {
 	logger := zerolog.Nop()
 	product := &dbModel.Product{
-		Model:       gorm.Model{ID: 1},
+		ID:          1,
 		ProductName: "Milk",
 		ExpireAt:    time.Now().Add(48 * time.Hour),
 	}
@@ -153,9 +152,9 @@ func TestWebPushSendNotification(t *testing.T) {
 	})
 
 	t.Run("success posts to the endpoint", func(t *testing.T) {
-		var hits int32
+		var hits atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			atomic.AddInt32(&hits, 1)
+			hits.Add(1)
 			if r.Header.Get("Authorization") == "" {
 				t.Error("VAPID Authorization header missing")
 			}
@@ -175,7 +174,7 @@ func TestWebPushSendNotification(t *testing.T) {
 		if err := provider.SendNotification(product, subscriptionJSON, ""); err != nil {
 			t.Errorf("SendNotification() = %v, want nil", err)
 		}
-		if got := atomic.LoadInt32(&hits); got != 1 {
+		if got := hits.Load(); got != 1 {
 			t.Errorf("endpoint hits = %d, want 1", got)
 		}
 	})

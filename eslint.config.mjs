@@ -127,4 +127,26 @@ export default [
     },
     plugins: { local: localPlugin },
   },
+  {
+    // The browser end-to-end suite lives outside src/ and drives the real app
+    // over HTTP: it reads the page from the browser side and the server from
+    // Node, so it needs both sets of globals. test/expect come in via explicit
+    // imports from fixtures.mjs, so nothing has to be declared as ambient.
+    ...js.configs.recommended,
+    files: ["tests/e2e/**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: "module",
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      "no-unused-vars": ["error", { "caughtErrorsIgnorePattern": "^_" }],
+      "local/super-linear-regex": "error",
+    },
+    plugins: { local: localPlugin },
+  },
 ];

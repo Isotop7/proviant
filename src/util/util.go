@@ -51,6 +51,23 @@ const (
 	RouteHealthReady = "/health/ready"
 	RouteMetrics     = "/metrics"
 
+	// Prometheus metric labels. These are the complete label sets of the
+	// worker and provider metrics: a value outside these lists would create a
+	// new time series, so they live here as constants instead of literals.
+	WorkerNotificationDispatch = "notification_dispatch"
+	WorkerInvitationRetry      = "invitation_retry"
+	WorkerMailDigest           = "mail_digest"
+	WorkerMonthlyWasteReport   = "monthly_waste_report"
+	WorkerStreakUpdates        = "streak_updates"
+	WorkerTelegramPoller       = "telegram_poller"
+	WorkerBackup               = "backup"
+	WorkerOffDumpImport        = "offdump_import"
+
+	ProviderEmail    = "email"
+	ProviderNtfy     = "ntfy"
+	ProviderTelegram = "telegram"
+	ProviderWebPush  = "webpush"
+
 	// ContentClassTable narrows a page to the measure the screen sheets give
 	// the table screens, where the columns need a readable line length.
 	ContentClassTable = "app__content--table"
@@ -184,6 +201,32 @@ const (
 	// dump and mint codes for every enrolled account.
 	RetiredTwoFactorEncryptionKey = "cHJvdmlhbnQtZGVmYXVsdC10b3RwLWtleS0wMDAwMDA=" //nolint:gosec // G101: published placeholder being rejected, not a credential
 
+	// PublishedMariaDBUserPassword is the database password the Docker compose
+	// file falls back to for the proviant user. It is public, so the server
+	// warns about it at startup: anyone who knows it can read and write the
+	// household data in the database. It MUST stay in sync with the fallback
+	// in docker-compose.mariadb.yaml — a drifted copy would silence the
+	// warning.
+	PublishedMariaDBUserPassword = "localdev" //nolint:gosec // G101: published placeholder being warned about, not a credential
+
+	// PublishedMariaDBRootPassword is the root password the Docker compose
+	// file falls back to. It is public, and it reaches every schema of the
+	// server, so the warning names it even though the app never sees it. It
+	// MUST stay in sync with the fallback in docker-compose.mariadb.yaml.
+	PublishedMariaDBRootPassword = "localdev-root" //nolint:gosec // G101: published placeholder being warned about, not a credential
+
+	// TemplateMariaDBPassword is the database password the MariaDB config
+	// template ships. It is public, so the server warns about it at startup for
+	// the same reason. It MUST stay in sync with
+	// src/config.yaml.mariadb.tmpl.
+	TemplateMariaDBPassword = "password" //nolint:gosec // G101: published placeholder being warned about, not a credential
+
+	// MariaDBComposeFile and MariaDBTemplateFile name the files that publish
+	// database passwords. The warning quotes them so the operator knows which
+	// file to change.
+	MariaDBComposeFile  = "docker-compose.mariadb.yaml"
+	MariaDBTemplateFile = "src/config.yaml.mariadb.tmpl"
+
 	// DefaultTwoFactorIssuer is the account name prefix shown in the
 	// authenticator app when server.twoFactor.issuer is left empty.
 	DefaultTwoFactorIssuer = "Proviant"
@@ -293,11 +336,17 @@ const (
 	// Retention pruning matches on it, so renaming it orphans old files.
 	BackupFilePrefix                      = "proviant-backup-"
 	DefaultShoppingListSyncTimeoutSeconds = 15
-	DefaultTodoistAPIBaseURL              = "https://api.todoist.com/rest/v2"
-	DefaultBringAPIBaseURL                = "https://api.getbring.com/rest/v2"
-	SyncRefStatusSynced                   = "synced"
-	SyncRefStatusPending                  = "pending"
-	SyncRefStatusOrphaned                 = "orphaned"
+
+	// BackupDocumentTimestampLayout is the timestamp a backup document's
+	// name carries. The name is the only record of when a document was
+	// written that survives a copy of the backup directory, so the drill
+	// reads the age from it rather than from the file's modification time.
+	BackupDocumentTimestampLayout = "20060102T150405.000Z"
+	DefaultTodoistAPIBaseURL      = "https://api.todoist.com/rest/v2"
+	DefaultBringAPIBaseURL        = "https://api.getbring.com/rest/v2"
+	SyncRefStatusSynced           = "synced"
+	SyncRefStatusPending          = "pending"
+	SyncRefStatusOrphaned         = "orphaned"
 
 	// BackupRestoreMaxProducts and BackupRestoreMaxStorageLocations bound one
 	// restore. The upload cap already bounds bytes, but tiny rows can still fan
@@ -308,6 +357,34 @@ const (
 	// DefaultBackupStopWaitSeconds bounds Stop(): filesystem writes cannot be
 	// canceled reliably, so shutdown waits briefly instead of hanging forever.
 	DefaultBackupStopWaitSeconds = 5
+
+	// BackupDrillCommand is the subcommand that restores the newest backup
+	// into a throwaway database and reports whether it still matches.
+	BackupDrillCommand = "backup-drill"
+
+	// DefaultBackupDrillTimeoutMinutes bounds the restore of one household.
+	// A restore of a large household takes minutes; a restore that hangs
+	// forever would block the scheduled job it runs in.
+	DefaultBackupDrillTimeoutMinutes = 10
+
+	// BackupDrillScratchPrefix names the temporary directory the drill's
+	// scratch database lives in. The drill removes the directory when it is
+	// done, on success and on failure.
+	BackupDrillScratchPrefix = "proviant-backup-drill-"
+
+	// BackupDrillScratchFilename is the name of the scratch database inside
+	// the drill's temporary directory.
+	BackupDrillScratchFilename = "drill.db"
+
+	// BackupDrillHouseholdName is the household the drill creates in the
+	// scratch database. A document that names its household replaces it.
+	BackupDrillHouseholdName = "Backup drill"
+
+	// BackupDrillAdminName and BackupDrillAdminMail are the account the drill
+	// falls back to when a document names no members: every restored product
+	// then belongs to it.
+	BackupDrillAdminName = "backup-drill"
+	BackupDrillAdminMail = "backup-drill@example.invalid"
 
 	// OpenFoodFacts bulk dump import (issue #412). The dump is OFF's full
 	// nightly JSONL export; deltas are the daily change files OFF publishes for
@@ -447,4 +524,20 @@ func OffDumpStagingFilename(databaseName string) string {
 // every state-changing request fails.
 func IsHTTPSBaseURL(baseURL string) bool {
 	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(baseURL)), "https://")
+}
+
+// PublishedMariaDBPasswordSource names the file that publishes the given
+// database password, or an empty string when the password is none of the
+// published ones. The source tells the operator which file to change. The
+// published root password is deliberately absent: the app never authenticates
+// with it, so a match on it would name a password the compose file does not
+// publish for the app user.
+func PublishedMariaDBPasswordSource(password string) string {
+	switch password {
+	case PublishedMariaDBUserPassword:
+		return MariaDBComposeFile
+	case TemplateMariaDBPassword:
+		return MariaDBTemplateFile
+	}
+	return ""
 }

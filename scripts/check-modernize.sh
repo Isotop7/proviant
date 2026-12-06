@@ -1,9 +1,18 @@
 #!/bin/bash
 # Report (or apply) the Go modernizations the code is missing.
 #
-# `go fix` ships the modernizers Go 1.26 knows: rangeint, minmax,
-# slicescontains, slicessort, stringscut, stringsseq, mapsloop, waitgroup,
-# testingcontext, newexpr, any.
+# `go fix` registers 26 analyzers in Go 1.27: any, atomictypes, buildtag,
+# embedlit, errorsastype, forvar, hostport, inline, mapsloop, minmax, newexpr,
+# omitzero, plusbuild, rangeint, reflecttypefor, slicesbackward,
+# slicescontains, slicessort, stditerators, stringsbuilder, stringscut,
+# stringscutprefix, stringsseq, testingcontext, unsafefuncs, waitgroupgo.
+#
+# `embedlit` only fires once the module's `go` directive reaches 1.27 — the
+# toolchain alone does not trigger it.
+#
+# golangci-lint ships its own `modernize` implementation and it is not the
+# same one: it flagged a `strings.CutLast` that `go fix` leaves alone. A green
+# run of this script is therefore not a green lint — run both.
 #
 # Two traps this script exists to close:
 #

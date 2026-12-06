@@ -61,23 +61,17 @@ func writeBulkActionResult(ctx *gin.Context, appCtx *AppContext, ids, failed []u
 	switch {
 	case allFailed:
 		ctx.JSON(http.StatusNotFound, api.BulkActionResponse{
-			APIResponse: api.APIResponse{
-				Message: fmt.Sprintf("Products with ID '%s' were not %s (not found or not owned)", formatProductIDs(failed), verb),
-			},
+			Message:   fmt.Sprintf("Products with ID '%s' were not %s (not found or not owned)", formatProductIDs(failed), verb),
 			FailedIDs: failed,
 		})
 	case len(failed) > 0:
 		ctx.JSON(http.StatusOK, api.BulkActionResponse{
-			APIResponse: api.APIResponse{
-				Message: fmt.Sprintf("Products with ID '%s' were %s, except '%s'", formatProductIDs(ids), verb, formatProductIDs(failed)),
-			},
+			Message:   fmt.Sprintf("Products with ID '%s' were %s, except '%s'", formatProductIDs(ids), verb, formatProductIDs(failed)),
 			FailedIDs: failed,
 		})
 	default:
 		ctx.JSON(http.StatusOK, api.BulkActionResponse{
-			APIResponse: api.APIResponse{
-				Message: fmt.Sprintf("Products with ID '%s' were %s", formatProductIDs(ids), verb),
-			},
+			Message: fmt.Sprintf("Products with ID '%s' were %s", formatProductIDs(ids), verb),
 		})
 	}
 }
@@ -99,7 +93,7 @@ func GetArchivedProducts(ctx *gin.Context, appCtx *AppContext) {
 		return
 	}
 
-	products, productBulkErr := appCtx.Repos.Products.GetUserArchivedProductsBulk(appCtx.UserID, q.Limit, q.Offset)
+	products, productBulkErr := appCtx.Repos.ProductLists.GetUserArchivedProductsBulk(appCtx.UserID, q.Limit, q.Offset)
 	if productBulkErr != nil {
 		appCtx.Logger.Warn().Msgf("Error getting products of user: %s", productBulkErr)
 		if productBulkErr == errors.ErrInvalidUserData || productBulkErr == gorm.ErrRecordNotFound {
@@ -113,7 +107,7 @@ func GetArchivedProducts(ctx *gin.Context, appCtx *AppContext) {
 		return
 	}
 
-	total, countErr := appCtx.Repos.Products.GetArchivedProductsCount(appCtx.UserID)
+	total, countErr := appCtx.Repos.ProductStats.GetArchivedProductsCount(appCtx.UserID)
 	if countErr != nil {
 		appCtx.Logger.Error().Msgf("Error counting archived products of user: %s", countErr)
 		ctx.JSON(http.StatusInternalServerError, api.InternalError())

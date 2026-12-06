@@ -26,7 +26,7 @@ import (
 // @Router       /api/v1/shopping-list/auto [get]
 // @Security     BearerAuth
 func GetAutoShoppingList(ctx *gin.Context, appCtx *AppContext) {
-	products, err := appCtx.Repos.Products.GetSubThresholdProducts(appCtx.UserID)
+	products, err := appCtx.Repos.ProductHousehold.GetSubThresholdProducts(appCtx.UserID)
 	if err != nil {
 		appCtx.Logger.Error().Msgf("Error loading auto shopping list: %s", err)
 		ctx.JSON(http.StatusInternalServerError, api.InternalError())
@@ -321,7 +321,7 @@ func ImportAutoListToShoppingList(ctx *gin.Context, appCtx *AppContext) {
 		return
 	}
 
-	autoProducts, err := appCtx.Repos.Products.GetSubThresholdProducts(appCtx.UserID)
+	autoProducts, err := appCtx.Repos.ProductHousehold.GetSubThresholdProducts(appCtx.UserID)
 	if err != nil {
 		appCtx.Logger.Error().Msgf("Error getting sub-threshold products: %s", err)
 		ctx.JSON(http.StatusInternalServerError, api.InternalError())
@@ -558,10 +558,8 @@ func PurchaseShoppingListItem(ctx *gin.Context, appCtx *AppContext) {
 			appCtx.Logger.Info().Msgf("Purchase of shopping list item %d duplicates product #%d", item.ID, duplicate.ID)
 			matched := apiModel.NewProductResponse(&duplicate)
 			ctx.JSON(http.StatusConflict, api.ProductConflictResponse{
-				APIResponse: api.APIResponse{
-					Message: errors.ErrDuplicateProduct.Error(),
-					Action:  "Add a pack to the existing product, create a separate one, or cancel",
-				},
+				Message:   errors.ErrDuplicateProduct.Error(),
+				Action:    "Add a pack to the existing product, create a separate one, or cancel",
 				Duplicate: &matched,
 			})
 			return

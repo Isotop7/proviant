@@ -29,20 +29,47 @@ Agent coding guidelines for Proviant codebase.
 | `task vet` / `task tidy` | Quick `go vet`; before Go commits (`go fmt` + `go mod tidy`). |
 | `task modernize` / `task modernize-fix` | Report/apply the Go modernizations `go fix` would make. |
 | `task test` / `task test-js` | Go suite `-race`; Vitest suite in `tests/js/`. |
+| `task test-e2e` / `task test-e2e-deps` / `task test-e2e-system-deps` | Playwright browser flows (Chromium) in `tests/e2e/`; `test-e2e-deps` downloads the browser once, `test-e2e-system-deps` installs the system libraries it links against (Debian/Ubuntu only). |
 | `task test-perf` | Wall-clock budget test on a clean build (the race detector inflates it past usefulness). |
 | `task check` / `task check-changed` | Go lint via the golangci-lint container; only files changed vs `HEAD`. |
+| `task check-dependabot` | Dependency-pinning invariants (Dependabot config, SHA pins, trivy digest, Go toolchain, Node toolchain). |
+| `task check-workflows` | The GitHub Actions workflow files parse and name their jobs and steps. |
 | `task doc` | After adding/changing exported Go symbols or Swagger annotations. |
-| `task run` | Local dev server. |
+| `task configdoc` | After adding/changing a configuration key — regenerates `docs/configuration.md`. |
+| `task configdoc-check` | Checks the configuration reference against the configuration (uncached — the reference lives outside the module). |
+| `task run` | Local dev server; builds the CSS and vendors the JavaScript first (`deps: [css, js]`), so it needs `node_modules`. |
 | `task containerimage` / `task runcontainer` / `task runcontainerdebug` | Build/run containerized app. |
 | `task vuln` / `task vuln-go` / `task vuln-npm` | Security audits (Go + npm). |
 | `task vuln-image` | Scan container image (needs podman/docker; excluded from `task vuln`). |
 | `task seed` / `task seed-reset` | Populate / wipe demo products. |
+| `task backup-drill` | Restore the newest backup into a throwaway database and report whether it still matches. |
 
-**Never call the underlying tools directly — always the task**: `npm install` / `npm test` / `npm run *` → `task init` / `test` / `css` / `js` / `lint` (`npm run test-js` → `task test-js`); `podman`/`docker build` → `task containerimage`; `golangci-lint run` → `task check`; `go run` for the dev server → `task run`; `go fix` → `task modernize` (report) / `task modernize-fix` (apply). Single test: `cd src && go test -race -vet=off ./path/to/package [-run TestName]`.
+**Never call the underlying tools directly — always the task**: `npm install` / `npm test` / `npm run *` → `task init` / `test` / `css` / `js` / `lint` (`npm run test-js` → `task test-js`); `node scripts/check-dependabot.mjs` → `task check-dependabot`; `podman`/`docker build` → `task containerimage`; `golangci-lint run` → `task check`; `go run` for the dev server → `task run`; `go fix` → `task modernize` (report) / `task modernize-fix` (apply). Single test: `cd src && go test -race -vet=off ./path/to/package [-run TestName]`.
 
 ## Dependency Auditing
 
-`npm audit` gates **production deps only** (`--omit=dev`); dev findings are reported but never fail. The policy lives once in `scripts/npm-audit.sh` — never inline `npm audit` into a workflow or the Taskfile. That script's header documents the standing dev advisory (`braces`), why it is unreachable at runtime, and the re-check trigger; never reintroduce `npm audit fix --force` or a `braces` `overrides` entry.
+`npm audit` gates **production deps only** (`--omit=dev`); dev findings are reported but never fail. The policy lives once in `scripts/npm-audit.sh` — never inline `npm audit` into a workflow or the Taskfile. That script's header documents how the current dev advisories are closed and what to do with a new one; never reintroduce `npm audit fix --force` and never a `braces` `overrides` entry.
+
+## Dependency Updates
+
+Dependabot proposes the Go module (`src/go.mod`), the npm packages, the container base images and the SHA-pinned GitHub Actions weekly (`.github/dependabot.yml`). Every proposal opens a pull request against `main` that runs the CI, so an update is testable before it lands — except the `image-scan` job, which a Dependabot pull request cannot run (read-only token). `scripts/check-dependabot.mjs` (`task check-dependabot`) gates the configuration and the invariants below; CI runs it in the `ops-check` job.
+
+**Who merges / merge gate.** The maintainer merges — never automatically. A proposal is merged when the CI on the pull request is green: the `check` job (golangci-lint, `go test -race`, the 70 % coverage gate), the `frontend-check` job (the three frontend linters, the class-selector check, the vitest suite) and the `ops-check` job (the dependency-pinning invariants). `ops-check` has to be a required status check in the branch protection rules — without it the merge gate is advisory. A red proposal is closed, not force-merged. The proposal lands on `main` — or is carried onto the milestone branch that is currently open, since a dependency commit is self-contained.
+
+**Review checklist per ecosystem.**
+
+- *gomod* — read the `go.mod`/`go.sum` diff; a major bump is an API change (the compile step in `check` catches it). `task tidy` before merging if the module graph looks untidy. A proposal that raises the `go` directive off the minor floor of the pinned toolchain fails `task check-dependabot` — `go mod tidy` raises it on its own when a dependency asks for a newer Go. `govulncheck` runs in CI.
+- *npm* — a bump changes the **compiled** assets, not just the manifest. The compiled CSS and the vendored JavaScript are gitignored (`src/assets/css/` and the vendor bundles in `src/assets/js/` are built by the image and by CI), so `task css` and `task js` only prove that the sources still compile and copy; the only tracked artefacts are the `task fonts` woff2 files — commit those. When the CSS output changed, bump `CACHE_NAME` in `src/assets/js/sw.js`; the service worker serves CSS cache-first, so a forgotten bump leaves every browser on the previous stylesheet. Then `task lint` and `task test-js`.
+- *docker* — two base images move: the Go toolchain (`golang:<version>-alpine`, build stage in `Dockerfile` and `Dockerfile.demo`, plus the demo seeder stage) and the runtime (`alpine:<version>`). The Go version moves together with `GO_VERSION` in `.github/workflows/ci.yml`, `.github/workflows/weekly-vuln-scan.yml` and `.github/workflows/weekly-backup-drill.yml` — `task check-dependabot` fails otherwise, because an image built with a different compiler than CI tests with is a silent divergence. An `alpine` bump changes the OS packages, and the image scan does not run on the proposal — verify it locally with `task vuln-image` before merging, and let the `image-scan` job on `main` confirm it afterwards. The build stage takes Node from Alpine's `nodejs` package under the constraint `nodejs=~24`, so an `alpine` bump that moves the package to the next major fails the build instead of silently moving the toolchain. The `alpine:<version>` pin is the runtime only — the build stage installs from the `golang` image's own Alpine branch, so the two stages can sit on different minors and `nodejs=~24` is checked against the build stage's branch. The Node major moves together with `engines.node` in `package.json`, `.nvmrc` and `NODE_VERSION` in the three workflows — `task check-dependabot` fails until they all name the same major, because an image built with a different Node than CI tests with is the same silent divergence the Go version is guarded against.
+- *github-actions* — the proposal keeps the SHA pin and updates the version comment; check both. A new major of an action may need a workflow change (a new Node runtime, a renamed input).
+
+**Dev advisories.** `scripts/npm-audit.sh` stays the single source of truth. A dev advisory with a fixed upstream version is closed with an `overrides` entry in `package.json`: the tree is pinned to the fixed version even when the direct dependency asks for an older major (`glob` → `^14.0.6` for `htmlhint`, `minimatch@>=7.0.0` → `^11.0.8` for `eslint`; the `minimatch` pin is scoped so `npm-run-all` keeps the 3.x API). A dev advisory without a fixed version is documented in that script's header with the reason it is unreachable at runtime, and never fails the run. `npm audit fix --force` is never the answer — it resolves a dev advisory by downgrading the linters (`eslint` 10 → 9, `htmlhint` 1.9 → 1.7) and breaks the toolchain; `task check-dependabot` fails on it. The `braces` advisory (GHSA-vfj7-8cjw-p6xm) that this policy used to carry was withdrawn upstream on 2026-10-23 — there is nothing to fix, and a `braces` override stays forbidden.
+
+**Alpha dependencies (Bootstrap 6).** `bootstrap` is excluded from the automated npm updates; the manual procedure is: read the Bootstrap 6 documentation via Context7 (`/websites/getbootstrap`), bump `package.json`, run `task css` + `task js`, bump `CACHE_NAME` in `src/assets/js/sw.js`, record the departures in `design-system/deviations.md`, run `task lint` + `task test-js`. A security advisory on `bootstrap` is handled by hand — an ignore by dependency name covers version and security updates alike, so Dependabot raises no pull request for it; the advisory itself still shows up in the Dependabot alerts and in the weekly npm audit.
+
+**Container image digest.** The trivy image stays pinned by digest and is not managed by Dependabot — it is not a Dockerfile base image, so no ecosystem touches it. A bump touches **both** `scripts/image-scan.sh` (the `TRIVY_IMAGE` default) and the `Taskfile.yml` `TRIVY_IMAGE` variable, then `task vuln-image` verifies it. Promotion stays digest-based (`docker buildx imagetools create`).
+
+**Dependabot pull requests and the image gate.** A Dependabot-triggered `pull_request` workflow gets a read-only `GITHUB_TOKEN`, so the `image-scan` job is skipped for those pull requests; the gate is enforced after the merge.
 
 ## Container Image Scanning
 
@@ -53,6 +80,18 @@ Rules that must not regress:
 - **Digest pin, never a version tag** (`$TRIVY_IMAGE`) for the container path — mutable tags were poisoned in the March 2026 trivy supply-chain compromise (`GHSA-69fq-xp46-6x23`). Bump the pin in **both** `scripts/image-scan.sh` and the Taskfile `TRIVY_IMAGE`, then verify `task vuln-image`; registry tags are unprefixed (`0.75.0`, not `v0.75.0`).
 - **Promotion stays digest-based** (`docker buildx imagetools create`). Never `pull` + `tag` + `push` — that copy carries neither attestations nor the link to the scanned report.
 - **Fork PRs run no image scan**; the gate is enforced by branch protection on `main`/`develop`, not PR CI.
+
+## Backup Restore Drill
+
+`proviant backup-drill` restores the newest backup document of every household into a throwaway database and compares the restored rows with the rows the document says it carries. It never opens the live database — the restore lands in a scratch file whose path is asserted to differ from the live one, and the scratch file is removed on success and on failure. `task backup-drill` wraps it; the operator reference is `docs/backup-drill.md`.
+
+Rules that must not regress:
+
+- **The drill exercises the real restore.** `RestoreHouseholdBackup` is the code path the user-facing restore uses; a re-implementation in the drill would prove nothing.
+- **The document name is the record of the backup.** `util.BackupDocumentName` writes the household and the write time into the name, and `util.ParseBackupDocumentName` reads both back. The drill selects the newest document per household from that name — never from a lexicographic sort of the file names, which orders `household-10-` above `household-1-`.
+- **The exit codes are the contract a scheduled job reads.** `0` restores, `1` is a broken backup, `2` is a moved schema, `3` is nothing to drill, `4` is a backup that stopped being written, `5` is a drill that ran out of time. A broken backup outranks the rest — a restore that ran out of time was never shown to be broken.
+- **The staleness bound follows the backup interval** — twice `backup.intervalHours`, overridable with `--max-age`. A backup that is never written again restores perfectly well, so a restore check alone cannot see that the job stopped.
+- **The timeout is per household, not per run.** `util.DefaultBackupDrillTimeoutMinutes` bounds one restore; the run is bounded by the sum of its per-household bounds plus one. A document the drill cannot open is a broken backup, never a file that silently drops out of the report — and it never takes the households behind it down with it.
 
 ## Code Style Guidelines
 
@@ -65,10 +104,13 @@ Rules that must not regress:
 
 ### Modern Go Idioms
 
-The codebase is kept modernized: `go fix` (Go 1.26 ships the modernizers — `rangeint`, `minmax`, `slicescontains`, `slicessort`, `stringscut`, `stringsseq`, `mapsloop`, `waitgroup`, `testingcontext`, `newexpr`, `any`) reports nothing.
+The codebase is kept modernized: `go fix` (Go 1.27 registers 26 analyzers — `any`, `atomictypes`, `buildtag`, `embedlit`, `errorsastype`, `forvar`, `hostport`, `inline`, `mapsloop`, `minmax`, `newexpr`, `omitzero`, `plusbuild`, `rangeint`, `reflecttypefor`, `slicesbackward`, `slicescontains`, `slicessort`, `stditerators`, `stringsbuilder`, `stringscut`, `stringscutprefix`, `stringsseq`, `testingcontext`, `unsafefuncs`, `waitgroupgo`) reports nothing.
 
-- **Write the modern form the first time.** `for i := range n` over `for i := 0; i < n; i++`; `slices.Contains` over a hand-rolled search loop; `min`/`max` over an `if` guard; `strings.Cut` over `strings.SplitN`/`strings.Index`; `strings.SplitSeq` over `strings.Split` when only the elements are used; `maps.Copy` over a `m[k] = v` loop; `sync.WaitGroup.Go` over `wg.Add(1)` + `go func()`; `t.Context()` over `context.WithCancel` in tests; `any` over `interface{}`; `new(expr)` over a `&v` helper; `for b.Loop()` over `for i := 0; i < b.N; i++`.
+- **Write the modern form the first time.** `for i := range n` over `for i := 0; i < n; i++`; `slices.Contains` over a hand-rolled search loop; `min`/`max` over an `if` guard; `strings.Cut` over `strings.SplitN`/`strings.Index`; `strings.SplitSeq` over `strings.Split` when only the elements are used; `maps.Copy` over a `m[k] = v` loop; `sync.WaitGroup.Go` over `wg.Add(1)` + `go func()`; `t.Context()` over `context.WithCancel` in tests; `any` over `interface{}`; `new(expr)` over a `&v` helper; `atomic.Int32` over a `int32` plus `atomic.AddInt32`; `errors.AsType[T]` over `errors.As`; `slices.Backward` over a descending index loop; `for b.Loop()` over `for i := 0; i < b.N; i++`.
+- **`embedlit` leaves a shadowed field alone.** It rewrites `Outer{Inner: Inner{ID: 1}}` into `Outer{ID: 1}` only when the promoted field is unambiguous and unshadowed, so a `Model: gorm.Model{ID: …}` literal on a type that declares its own `ID` (`authentication.User`) stays as it is.
 - **`task modernize`** reports what is missing (read-only, exits non-zero when anything is pending) and covers the test files `task check` skips; **`task modernize-fix`** applies it. Run `task modernize` before committing Go changes — `task check` (golangci-lint, `modernize` linter enabled) gates the production code, CI gates everything via `scripts/check-modernize.sh`.
+- **`go fix` and golangci-lint's `modernize` are two implementations.** The linter flagged a `strings.CutLast` that `go fix` leaves alone. A green `task modernize` is therefore not a green `task check` — run both.
+- **The `go` directive stays at the minor floor.** `src/go.mod` names the minor of the pinned toolchain and never its patch: the directive is the minimum Go the module asks for, so a patch there forces every contributor onto that exact patch, and a minor below it locks out an API the code uses (`strings.CutLast`). The patch lives in `GO_VERSION` alone, and `task check-dependabot` fails a directive that carries it — `go mod tidy` raises the directive on its own when a dependency asks for a newer Go. golangci-lint compares language versions only, so it accepts a directive whose patch is above its own build and refuses a build whose minor is below the directive: check `golangci-lint --version` when bumping `GOLANGCI_VERSION`.
 - **The policy lives once in `scripts/check-modernize.sh`** — never inline `go fix` into a workflow or the Taskfile; edit that script. It fails (rather than reporting "clean") when the tree does not compile: a package that fails to typecheck aborts the whole `go fix` run and yields an empty patch, which would otherwise read as "no modernizations pending". The check needs the compiled assets — on a fresh clone run `task css` (or `task init`) first.
 - **One `go fix` pass can expose the next fix** (a nested `min`/`max` only collapses after the inner one landed) — `task modernize-fix` iterates until the diff stays empty.
 - **A rewrite that changes behaviour is not a modernization.** Keep the loop when `range` is not equivalent: a counter mutated inside the body (the placeholder scanner in `i18n/i18n.go`), a step other than one (the batch inserts in `product_repository.go`), a compound bound (`i < len(counts) && i < limit`), or a loop without a post statement (`backup_controller.go`).
@@ -157,13 +199,35 @@ Four constraints, each verified empirically (not assumed):
 
 `vitest.config.mjs` pins `TZ=UTC` (date assertions drift laptop↔CI otherwise). **No coverage task, by design** — injected scripts run outside the coverage inspector, so every file reports 0%.
 
+### Browser E2E Tests
+
+Playwright + headless Chromium, specs in `tests/e2e/specs/`, run via `task test-e2e` (wired into the `e2e` CI job). `task test-e2e-deps` downloads the browser once; CI caches `~/.cache/ms-playwright` keyed on `package-lock.json`. It is a **separate suite from `task test-js`** — vitest's `include` is `tests/js/**/*.test.js`, so the two never see each other.
+
+It drives the real server over HTTP, never Go internals. `tests/e2e/server.mjs` builds the Go binary and the seeder **once per run** in `globalSetup` (and seeds a template database there), and then **per test** copies that template into a fresh temp directory, picks a free ephemeral port, spawns `proviant` there and tears both down. So the sign-in flow runs against a database no other flow has touched, and `src/data/`, `src/config.yaml` and a running dev server are never touched. The build is deliberately not in a fixture: a cold Go build cache would otherwise eat the first test's timeout.
+
+Rules that must not regress:
+
+- **The config source is the tracked `src/config.yaml.sqlite.tmpl`, never `src/config.yaml`.** The gitignored local copy can enable TOTP, the multi-gigabyte Open Food Facts dump import or a real SMTP host, which would make a local run exercise a different server than CI.
+- **The `e2e` job vendors the gitignored JavaScript before it runs the suite** — `npm run js` copies the five vendor files (`bootstrap.bundle.min.js` and its map, `html5-qrcode.min.js`, `chart.umd.min.js` and its map) into `src/assets/js/`, and `globalSetup` builds the binary that embeds that directory. Without the step a fresh checkout serves no `window.bootstrap` and no `Chart`, which surfaces as two unrelated 15 s timeouts and an empty canvas rather than a missing asset; `assertVendoredBundles` in the harness preflight checks the three runtime bundles and fails on a missing one instead.
+- **No outbound network.** The pack-size backfill looks every product without a pack size up against the live Open Food Facts API on boot, and `openfoodfacts.cacheEnabled: false` does *not* gate it — so every seeded product carries a non-empty `PackSize`, and `openfoodfacts.url` points at a dead loopback port. The Open Food Facts lookup and `GET /api/v1/recipes` are stubbed in the fixture. Sign-in's Have I Been Pwned check is switched off.
+- **`retries: 0`.** A flaky browser test in the default gate is worse than no test, and a retry hides exactly that.
+- **`serviceWorkers: 'block'`** — the service worker serves `/assets/css/main.css` cache-first, so a stale stylesheet would silently break a flow.
+- **Assertions that need a user-visible string read it from `window.proviantI18n`**, not from a hard-coded English literal.
+- **The `context` fixture is not overridden** — replacing it breaks `test.use({ viewport })` and the locale/timezone pinning. The fixture hands out absolute URLs instead.
+- **`tests/e2e/seed/main.go` is built by file path from `src/`** (it sits outside the module root, like the demo seeder), so `go test ./...`, `task vet`, `task check` and `task modernize` never see it. It migrates through `migrations.AutoMigrateAll`, not a private model list.
+- **Every `uses:` in the `e2e` job is SHA-pinned and `node-version` is `${{ env.NODE_VERSION }}`** — `tests/js/checkDependabot.test.js` runs the dependabot gate over the workflows, `scripts/`, `package.json` and `Taskfile.yml` inside `task test-js`.
+
+**Camera flows are excluded** and documented as such in `tests/e2e/README.md`: `/web/products/scan` needs a real `getUserMedia` device (a Chromium fake-media device yields a synthetic stream, not a decodable barcode — it would pass for the wrong reason), and `/web/products/scan-receipt` and `#btnScanExpiry` take a photo as their input. The `<dialog>` they open is covered indirectly by the add-product flow.
+
 ### Frontend / Assets
 
 - SCSS in `src/templates/scss/` compiles to `src/assets/css/`; **run `task css` after any `.scss` change** or the served CSS is stale. JS lives in `src/assets/js/`.
+- The vendor bundles in `src/assets/js/` (`bootstrap.bundle.min.js`, `html5-qrcode.min.js`, `chart.umd.min.js` and their maps) are gitignored and produced by `task js` / `npm run js` — anything that serves the app has to run it, or the page loads without `window.bootstrap` and `Chart`.
 - **Bootstrap 6** for layout/styling and **Bootstrap Icons**. **Consult Context7 before any HTML/CSS/template work** — no memorized patterns: `/websites/getbootstrap` (components, grid, utilities, `data-bs-*` JS plugin options) and `/twbs/icons` (icon names, SVG/font usage). Then implement the documented pattern.
 - **No inline `style="…"` in templates** — use classes in `src/templates/scss/main.scss` (inline only for truly dynamic values, e.g. a template-computed `width`).
 - **Event delegation always**: `document.addEventListener("click", …)` + `event.target.closest()`, and query the DOM inside the handler. Never capture element refs at script load — they go stale after navigation/DOM updates.
 - After a `.scss`/font/icon change: `task css` **and** bump `CACHE_NAME` in `src/assets/js/sw.js`. The service worker caches CSS + non-JS `/assets/` cache-first; JS is network-first (no bump needed). A forgotten bump leaves every browser on the previous stylesheet — the symptom is "the fix is in the repo but the screen did not change".
+- **Node.js 24** builds the assets. `package.json` declares `engines.node` and `.npmrc` sets `engine-strict`, so an out-of-range Node fails the install instead of warning; `.nvmrc` pins the major for nvm/fnm/asdf. `task check-dependabot` fails when the manifest, `.nvmrc`, the workflows and the Dockerfiles name different majors.
 
 ### Bootstrap 6
 
@@ -181,12 +245,13 @@ Bootstrap 6 (currently `6.0.0-alpha.1`) renames whole component families and dro
 ### Documentation
 - godoc per the Comments policy; Swagger annotations (`@Summary`, `@Description`, `@Tags`, `@Router`) on **every** API and web handler — add the comment in `src/router/router.go` the moment you add the handler.
 - Run `task doc` to regenerate docs before committing (never hand-edit `src/docs/`).
+- `docs/configuration.md` is generated from the configuration struct by `task configdoc` (never hand-edit it). A new key needs a `mapstructure` tag in `src/models/configuration/configuration.go` and an entry in the documentation table of `src/models/configuration/reference.go` — the test suite fails when one of the two is missing. Add the key to both shipped config templates when it should be settable out of the box, and say so in its Effect when the server does not read it yet.
 
 ### Performance
 - `strings.Builder` (pre-size the buffer when known) over loop concatenation; `strings.SplitSeq`; avoid `fmt.Sprintf` for simple string building in hot paths.
 
 ## Repository Structure
-`src/api/` handlers · `src/controllers/` business logic · `src/errors/` custom errors · `src/models/` (database, api, authentication, configuration) · `src/router/` Gin router + middleware · `src/templates/` HTML + SCSS · `src/assets/` compiled CSS/JS/icons/fonts · `src/web/` page handlers · `src/docs/` generated godoc + Swagger (written by `task doc`, never hand-edited).
+`src/api/` handlers · `src/controllers/` business logic · `src/errors/` custom errors · `src/models/` (database, api, authentication, configuration) · `src/router/` Gin router + middleware · `src/templates/` HTML + SCSS · `src/assets/` compiled CSS/JS/icons/fonts · `src/web/` page handlers · `src/docs/` generated godoc + Swagger (written by `task doc`, never hand-edited) · `docs/` operator references (`configuration.md` is generated by `task configdoc`, never hand-edited; the rest are hand-written).
 
 ## Dashboard / Portal
 
@@ -214,10 +279,12 @@ Home (`/web/`) is fully client-side: `web/frontend.go → Root` passes only `Has
 
 - **NEVER commit or push without explicit user confirmation.** Propose the message and wait for approval — every `git commit` and `git push`, regardless of task size or prior instructions.
 - Run `task check` (golangci-lint must pass) before committing.
-- **DB migrations**: add every new/modified model to the `AutoMigrate` call in `src/proviant.go` — omitting it means a runtime "no such table".
-- **Config values**: a new block under `notification:` (e.g. `mailDigest`, `ntfy`, `telegram`) must be added to all three: `config.yaml`, `config.yaml.sqlite.tmpl`, `config.yaml.mariadb.tmpl`.
+- **DB migrations**: add every new/modified model to `AllModels()` in `src/models/schema.go` — the application, the tests and the backup drill all migrate that one list, and omitting a model means a runtime "no such table".
+- **Config values**: a new configuration key belongs in `src/models/configuration/configuration.go` with a `mapstructure` tag and in the documentation table of `src/models/configuration/reference.go` — the test suite fails when one of the two is missing. Add it to both shipped templates (`src/config.yaml.sqlite.tmpl`, `src/config.yaml.mariadb.tmpl`) when it should be settable out of the box; `src/config.yaml` is the gitignored local copy and follows the templates. A key the server does not read yet says so in its Effect.
+- **Config files carry no comments.** The compose files, the config templates and the Dockerfiles state what they set, not why — a variable is described in `README.md`, in the generated configuration reference (`docs/configuration.md`) and in the section that governs the file. A comment in a config file is a second copy of that text, and the two drift apart the moment one of them changes.
 - **String literals**: centralize new route labels / config keys / section identifiers in `src/util/util.go` under the appropriate group comment.
-- **OpenFoodFacts**: barcode lookups go through the backend proxy `GET /api/v1/products/openfoodfacts/:barcode` (JWT), cached in `open_food_facts_caches` when `openfoodfacts.cacheEnabled: true`. The frontend calls `proviant.getOpenFoodFactsData()` — **never** call `world.openfoodfacts.org` from the browser. Cache ops: `src/controllers/database/product_repository.go` (`GetOpenFoodFactsCacheByBarcode`, `CreateOpenFoodFactsCache`).
+- **OpenFoodFacts**: barcode lookups go through the backend proxy `GET /api/v1/products/openfoodfacts/:barcode` (JWT), cached in `open_food_facts_caches` when `openfoodfacts.cacheEnabled: true`. The frontend calls `proviant.getOpenFoodFactsData()` — **never** call `world.openfoodfacts.org` from the browser. Cache ops: `src/controllers/database/open_food_facts_cache_repository.go` (`GetOpenFoodFactsCacheByBarcode`, `CreateOpenFoodFactsCache`).
+- **Product repositories**: the product domain is split across `src/controllers/database/` — `product_repository.go` (identity, writes), `product_list_repository.go` (the products-page lists and projections), `product_stock_repository.go` (quantity, consume, waste), `product_search_repository.go`, `product_stats_repository.go`, `product_household_repository.go`, `product_digest_repository.go`, `open_food_facts_cache_repository.go`. `product_scope.go` and `product_projection.go` hold the fragments they share — the projection and the full-row sort have to agree, so both live in `product_projection.go`. Every consumer reaches them through the `RepositoryContainer`; a consumer never constructs a repository itself.
 
 ## UI/UX Standards
 

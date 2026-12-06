@@ -66,8 +66,8 @@ func TestGenerateVEVENT(t *testing.T) {
 		ProductName: "Milk, fresh; organic",
 		Quantity:    1,
 		ExpireAt:    expireAt,
+		ID:          42,
 	}
-	product.ID = 42
 
 	event := generateVEVENT(&product)
 	for _, want := range []string{

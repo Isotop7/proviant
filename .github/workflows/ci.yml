@@ -1,8 +1,9 @@
 name: CI
 
 env:
-  GO_VERSION: 1.26.10
-  GOLANGCI_LINT_VERSION: v2.14.0
+  GO_VERSION: 1.27.4
+  GOLANGCI_LINT_VERSION: v2.15.0
+  NODE_VERSION: '24'
   PRIVATE_REGISTRY: registry.hr94.de
 
 on:
@@ -38,9 +39,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: ${{ env.NODE_VERSION }}
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Build CSS
         run: npm run css
       - name: Verify modules
@@ -103,13 +104,21 @@ jobs:
       - name: Test wall-clock budgets
         working-directory: src
         run: go test -vet=off -count=1 -run TestProductListPerformance10k ./controllers/database/
-      # The unit-table guards read tests/js/helpers/loadScript.js at runtime, a
-      # file the Go test cache does not track, so a fixture-only change would
-      # replay the cached result of the step above.
-      - name: Check frontend unit-table fixtures
+      - name: Check the published database passwords
         run: |
           cd ./src
-          go test -count=1 -run 'TestFrontendUnit' ./util/...
+          output=$(mktemp)
+          trap 'rm -f "$output"' EXIT
+          go test -v -count=1 -run 'TestPublishedMariaDBPasswordsMatchShippedFiles' ./util/... > "$output" || true
+          cat "$output"
+          grep -q -- '--- PASS: TestPublishedMariaDBPasswordsMatchShippedFiles' "$output"
+      # The configuration reference lives outside the module, so the test cache
+      # does not track it: the checks below have to run uncached.
+      - name: Check the configuration reference
+        run: |
+          cd ./src
+          go run ./cmd/configdoc --output ../docs/configuration.md --check
+          go test -count=1 ./models/configuration/
       - name: Test code coverage
         run: |
           cd ./src
@@ -119,11 +128,11 @@ jobs:
         run: |
           cd ./src
           COVERAGE=$(go tool cover -func=coverage.out | grep total: | awk '{print $3}' | tr -d '%')
-          if (( $(echo "$COVERAGE < 40" | bc -l) )); then
-            echo "Coverage is $COVERAGE%, below minimum threshold of 40%"
+          if (( $(echo "$COVERAGE < 70" | bc -l) )); then
+            echo "Coverage is $COVERAGE%, below minimum threshold of 70%"
             exit 1
           fi
-          echo "Coverage is $COVERAGE%, above minimum threshold of 40%"
+          echo "Coverage is $COVERAGE%, above minimum threshold of 70%"
       - name: Compile code
         run: |
           cd ./src
@@ -138,9 +147,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
-          node-version: '24'
+          node-version: ${{ env.NODE_VERSION }}
       - name: Install dependencies
-        run: npm install
+        run: npm ci --ignore-scripts
       - name: Audit dependencies
         uses: ./.github/actions/npm-audit
       - name: Lint CSS
@@ -154,11 +163,79 @@ jobs:
       - name: Test JS
         run: npm run test-js
 
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Setup Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      # assets.go embeds css/, so the Go build cannot compile without it.
+      - name: Build CSS
+        run: npm run css
+      # The vendor bundles are gitignored and must land before the browser tests:
+      # globalSetup builds the binary that embeds src/assets/js. Without them the
+      # page carries no window.bootstrap and every drawer and dialog stays closed.
+      - name: Copy the vendored JavaScript
+        run: npm run js
+      - name: Cache the Playwright browser
+        id: playwright-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: playwright-${{ runner.os }}-
+      - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npm run test-e2e-install
+      - name: Install the browser system libraries
+        run: npm run test-e2e-install-deps
+      - name: Run the browser tests
+        run: npm run test-e2e
+      - name: Upload the failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+
+  ops-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Check the Dependabot configuration
+        run: node scripts/check-dependabot.mjs
+      - name: Check the workflow files
+        run: node scripts/check-workflows.mjs
+
   image-scan:
     needs:
       - check
+    # Dependabot branches live in this repository, but a workflow triggered by
+    # Dependabot gets a read-only GITHUB_TOKEN — the ghcr.io push below cannot
+    # succeed. The gate is enforced after the merge on `main`, the same way it
+    # is for fork pull requests. The pull request author, not the actor, tells
+    # a Dependabot proposal apart from a human commit on the same branch.
     if: >-
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]') ||
       github.ref == 'refs/heads/develop' ||
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

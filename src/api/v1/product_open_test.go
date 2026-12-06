@@ -38,7 +38,7 @@ func TestOpenProduct(t *testing.T) {
 	t.Run("first mark returns 200 and sets OpenedAt", func(t *testing.T) {
 		ctx, m, w := openProductRequest(t, nil)
 		m.Products.Product = dbModel.Product{
-			Model:       gorm.Model{ID: 1},
+			ID:          1,
 			ProductName: "Jam",
 			Barcode:     "1234567890123",
 		}
@@ -60,7 +60,7 @@ func TestOpenProduct(t *testing.T) {
 		ctx, m, w := openProductRequest(t, nil)
 		previous := time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC)
 		m.Products.Product = dbModel.Product{
-			Model:       gorm.Model{ID: 1},
+			ID:          1,
 			ProductName: "Jam",
 			Barcode:     "1234567890123",
 			OpenedAt:    &previous,
@@ -87,7 +87,7 @@ func TestOpenProduct(t *testing.T) {
 		ctx, m, w := openProductRequest(t, OpenProductRequest{Force: true})
 		previous := time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC)
 		m.Products.Product = dbModel.Product{
-			Model:       gorm.Model{ID: 1},
+			ID:          1,
 			ProductName: "Jam",
 			Barcode:     "1234567890123",
 			OpenedAt:    &previous,
@@ -135,7 +135,7 @@ func TestOpenProduct(t *testing.T) {
 		ctx.Params = []gin.Param{{Key: "id", Value: "1"}}
 		previous := time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC)
 		m.Products.Product = dbModel.Product{
-			Model:       gorm.Model{ID: 1},
+			ID:          1,
 			ProductName: "Jam",
 			Barcode:     "1234567890123",
 			OpenedAt:    &previous,

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	dbcontroller "github.com/Isotop7/proviant/controllers/database"
 	"github.com/Isotop7/proviant/models/configuration"
 	"github.com/Isotop7/proviant/templates"
 	"github.com/Isotop7/proviant/testutil"
@@ -29,7 +30,7 @@ func TestSetupRouter_BuildsEngineWithRoutes(t *testing.T) {
 	cfg.TemplateCache = templateCache
 
 	logger := zerolog.Nop()
-	engine := SetupRouter(&logger, cfg, db, nil, nil, nil)
+	engine := SetupRouter(&logger, cfg, db, dbcontroller.NewRepositoryContainer(db, &logger), nil, nil, nil)
 	if engine == nil {
 		t.Fatal("SetupRouter() returned nil engine")
 	}
@@ -85,7 +86,7 @@ func TestSetupRouter_MetricsEnabled(t *testing.T) {
 	cfg.TemplateCache = templateCache
 
 	logger := zerolog.Nop()
-	engine := SetupRouter(&logger, cfg, db, nil, nil, nil)
+	engine := SetupRouter(&logger, cfg, db, dbcontroller.NewRepositoryContainer(db, &logger), nil, nil, nil)
 
 	w := httptest.NewRecorder()
 	engine.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/health", nil))
@@ -102,6 +103,14 @@ func TestSetupRouter_MetricsEnabled(t *testing.T) {
 	// present — that is what proves the middleware is wired, not just the route.
 	if !strings.Contains(w.Body.String(), `proviant_http_requests_total{method="GET",route="/health",status="200"}`) {
 		t.Errorf("metrics body missing the /health observation:\n%s", w.Body.String())
+	}
+	// The domain collectors have to be registered next to the HTTP ones: the
+	// worker, provider and Open Food Facts series are what tells an operator
+	// whether the background jobs still work.
+	for _, name := range []string{"proviant_openfoodfacts_live_requests_total", "proviant_db_connections"} {
+		if !strings.Contains(w.Body.String(), name) {
+			t.Errorf("metrics body missing the domain metric %q:\n%s", name, w.Body.String())
+		}
 	}
 }
 
@@ -126,7 +135,7 @@ func TestSetupRouter_MetricsCountsRecoveredPanic(t *testing.T) {
 	cfg.TemplateCache = templateCache
 
 	logger := zerolog.Nop()
-	engine := SetupRouter(&logger, cfg, db, nil, nil, nil)
+	engine := SetupRouter(&logger, cfg, db, dbcontroller.NewRepositoryContainer(db, &logger), nil, nil, nil)
 	engine.GET("/test-panic", func(ctx *gin.Context) { panic("boom") })
 
 	w := httptest.NewRecorder()

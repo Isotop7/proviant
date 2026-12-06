@@ -27,7 +27,7 @@ func TestMarkLegacySavingsRecords(t *testing.T) {
 
 	now := time.Now()
 	record := database.SavingsRecord{
-		Model:       gorm.Model{CreatedAt: now},
+		CreatedAt:   now,
 		HouseholdID: 1,
 		ProductID:   1,
 		ProductName: "Milk",
@@ -63,7 +63,7 @@ func TestMarkLegacySavingsRecords(t *testing.T) {
 
 	// A record written after the cutover stays on the current scale.
 	current := database.SavingsRecord{
-		Model:       gorm.Model{CreatedAt: now.Add(time.Minute)},
+		CreatedAt:   now.Add(time.Minute),
 		HouseholdID: 1,
 		ProductID:   2,
 		ProductName: "Yogurt",

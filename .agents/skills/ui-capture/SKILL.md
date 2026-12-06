@@ -36,14 +36,16 @@ needs a custom flow.
 ## One-time setup
 
 ```bash
-podman pull mcr.microsoft.com/playwright:v1.63.0-noble
+podman pull mcr.microsoft.com/playwright:v1.65.2-noble
 ```
 
-`playwright` is a skill-local dependency, not a repo one: the runner installs
-`playwright@1.63.0` into `.agents/skills/ui-capture/node_modules` on first use
-(`--ignore-scripts`, so no browser download — the image has the browsers). As a
-repo devDependency it was installed by every Docker build and every CI job for a
-tool no build step invokes. `.kilo/.gitignore` keeps that directory out of git.
+`playwright` is a skill-local dependency: the runner installs
+`playwright@1.65.2` into `.agents/skills/ui-capture/node_modules` on first use
+(`--ignore-scripts`; these versions ship no install hook, so no browser
+download — the image has the browsers). The repo also depends on
+`@playwright/test` for `tests/e2e/`, but that pin is not this one: this one has
+to equal the container image tag, so bump both together.
+`.kilo/.gitignore` keeps this directory out of git.
 
 The tag must equal the installed `playwright` version — `playwright-core` refuses
 a mismatched browser revision. The pin lives in `PLAYWRIGHT_VERSION` in
@@ -221,7 +223,7 @@ A re-run on a later date legitimately differs.
 | Code | Condition | Fix |
 |---|---|---|
 | 2 | Port already in use | Stop the holder, pass `--port <n>` or `--port 0` |
-| 3 | No compiled CSS, no config source, or playwright could not be installed | `task css`; `cp src/config.yaml.sqlite.tmpl src/config.yaml`; or run the printed `npm install --prefix` |
+| 3 | No compiled CSS, no vendored JavaScript, no config source, or playwright could not be installed | `task css`; `task js`; `cp src/config.yaml.sqlite.tmpl src/config.yaml`; or run the printed `npm install --prefix` |
 | 4 | `--browser local` with no Chromium | See `references/fedora-setup.md` |
 | 5 | Server never became ready, or a publish still was not claimed | Read the temp server log from the printed path; check `PUBLISHED_SCREENS` |
 | 6 | Login rejected | The seed did not run, or the demo password changed |

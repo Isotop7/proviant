@@ -145,8 +145,8 @@ func ConsumeProduct(ctx *gin.Context, appCtx *AppContext) {
 	}
 
 	ctx.JSON(http.StatusOK, api.ProductActionResponse{
-		APIResponse: api.APIResponse{Message: fmt.Sprintf("Product %d consume recorded", productID)},
-		Removed:     removed,
+		Message: fmt.Sprintf("Product %d consume recorded", productID),
+		Removed: removed,
 	})
 }
 
@@ -186,7 +186,7 @@ func WasteProduct(ctx *gin.Context, appCtx *AppContext) {
 	}
 
 	ctx.JSON(http.StatusOK, api.ProductActionResponse{
-		APIResponse: api.APIResponse{Message: fmt.Sprintf("Product %d waste recorded", productID)},
-		Removed:     removed,
+		Message: fmt.Sprintf("Product %d waste recorded", productID),
+		Removed: removed,
 	})
 }

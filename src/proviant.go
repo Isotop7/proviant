@@ -2,6 +2,8 @@
 package main
 
 import (
+	"context"
+	"flag"
 	"fmt"
 	stdlog "log"
 	"net"
@@ -121,17 +123,15 @@ func setupOffDumpDatabase(logger *zerolog.Logger, databaseConfiguration *configu
 }
 
 // setupNotificationController initializes the notification controller and starts the notification handler goroutine.
-func setupNotificationController(logger *zerolog.Logger, proviantConfiguration *configuration.ProviantConfiguration, dbHandle *gorm.DB) *controllers.NotificationController {
-	notificationRepo := dbController.NewNotificationRepositoryWithLogger(dbHandle, logger)
-	productRepo := dbController.NewProductRepository(dbHandle)
+func setupNotificationController(logger *zerolog.Logger, proviantConfiguration *configuration.ProviantConfiguration, repos *dbController.RepositoryContainer) *controllers.NotificationController {
 	notificationController := controllers.NewNotificationController(
 		logger,
 		&proviantConfiguration.Notification,
-		notificationRepo,
-		productRepo,
+		repos.Notifications,
+		repos.ProductDigest,
 	)
-	notificationController.StreakRepo = dbController.NewStreakRepository(dbHandle)
-	notificationController.SetActivityLogRepo(dbController.NewActivityLogRepository(dbHandle))
+	notificationController.StreakRepo = repos.Streaks
+	notificationController.SetActivityLogRepo(repos.ActivityLogs)
 	// Dispatch notification handler goroutine
 	notificationController.Dispatch()
 	// Dispatch invitation email retry goroutine (uses same Interval config)
@@ -156,93 +156,54 @@ func setupConfig() *configuration.ProviantConfiguration {
 // a parameter so tests can point it at a fixture rather than at a developer's
 // local config file, which is gitignored and therefore absent in CI.
 func loadConfig(configDir string) *configuration.ProviantConfiguration {
+	config, err := readConfigFrom(viper.GetViper(), configDir)
+	if err != nil {
+		panic(err.Error())
+	}
+	return config
+}
+
+// readConfig reads config.yaml from configDir into a configuration of its own.
+// Unlike loadConfig it neither touches the global viper nor terminates the
+// process: the backup drill runs as a command and has to answer with an exit
+// code, and it must not disturb the configuration a running instance reads.
+func readConfig(configDir string) (*configuration.ProviantConfiguration, error) {
+	return readConfigFrom(viper.New(), configDir)
+}
+
+// readConfigFrom reads config.yaml from configDir with the given viper
+// instance.
+func readConfigFrom(config *viper.Viper, configDir string) (*configuration.ProviantConfiguration, error) {
 	// Set configuration file path
-	viper.SetConfigName("config")
-	viper.SetConfigType("yaml")
-	viper.AddConfigPath(configDir)
+	config.SetConfigName("config")
+	config.SetConfigType("yaml")
+	config.AddConfigPath(configDir)
 	// Set env prefix
-	viper.SetEnvPrefix("PROVIANT")
-	viper.AutomaticEnv()
-	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
+	config.SetEnvPrefix("PROVIANT")
+	config.AutomaticEnv()
+	config.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
 
-	// Set defaults for monthly waste report schedule
-	viper.SetDefault("notification.monthlyWasteReport.day", 1)
-	viper.SetDefault("notification.monthlyWasteReport.hour", 8)
-
-	// Set defaults for digest scheduler
-	viper.SetDefault("notification.digest.enabled", true)
-	viper.SetDefault("notification.digest.defaultTime", "08:00")
-
-	// Set defaults for Telegram poller pool
-	viper.SetDefault("notification.telegram.pollerWorkers", 10)
-
-	// Set defaults for recipe API
-	viper.SetDefault("recipe_api.provider", "themealdb")
-	viper.SetDefault("recipe_api.url", util.DefaultTheMealDBRecipeAPIURL)
-	viper.SetDefault("recipe_api.timeout", 10)
-	viper.SetDefault("recipe_api.cache_enabled", true)
-	viper.SetDefault("recipe_api.cache_ttl", 24)
-
-	// Set default password policy
-	viper.SetDefault("server.authentication.passwordMinLength", 12)
-	viper.SetDefault("server.authentication.passwordRequireUppercase", true)
-	viper.SetDefault("server.authentication.passwordRequireDigit", true)
-	viper.SetDefault("server.authentication.passwordRequireSpecial", false)
-	viper.SetDefault("server.authentication.passwordCheckBreached", true)
-	viper.SetDefault("server.twoFactor.enabled", false)
-	viper.SetDefault("server.twoFactor.issuer", util.DefaultTwoFactorIssuer)
-	viper.SetDefault("server.twoFactor.recoveryCodeCount", util.DefaultTwoFactorRecoveryCodeCount)
-	viper.SetDefault("server.maxUploadSizeMB", 5)
-	viper.SetDefault("server.rateLimit.login_per_minute", 5)
-	viper.SetDefault("server.rateLimit.signup_per_minute", 3)
-	viper.SetDefault("server.rateLimit.export_per_minute", 1)
-	viper.SetDefault("server.rateLimit.recipes_per_minute", 6)
-	viper.SetDefault("server.demoMode", false)
-	viper.SetDefault("server.metricsEnabled", false)
-
-	// Receipt scan defaults (issue #61): the OpenAI-compatible endpoint is
-	// assumed unless another is configured; timeout follows the vision-LLM
-	// reality of multi-second responses.
-	viper.SetDefault("ocr.receipt.provider", util.ReceiptOCRProviderOpenAI)
-	viper.SetDefault("ocr.receipt.timeout", util.ReceiptScanDefaultTimeout)
-
-	viper.SetDefault("shopping_list_sync.enabled", false)
-	viper.SetDefault("shopping_list_sync.interval_minutes", util.DefaultShoppingListSyncIntervalMinutes)
-	viper.SetDefault("shopping_list_sync.bring_enabled", false)
-	viper.SetDefault("shopping_list_sync.todoist_enabled", false)
-
-	// Scheduled household backup defaults
-	viper.SetDefault("backup.enabled", false)
-	viper.SetDefault("backup.intervalHours", util.DefaultBackupIntervalHours)
-	viper.SetDefault("backup.directory", util.DefaultBackupDirectory)
-	viper.SetDefault("backup.retention", util.DefaultBackupRetention)
-
-	// Household backup restore defaults
-	viper.SetDefault("restore.maxUploadSizeMB", util.DefaultRestoreMaxUploadSizeMB)
-
-	// Queued offline sync defaults
-	viper.SetDefault("offlineSync.maxBatchBytes", util.ReceiptBulkMaxBodyBytes)
-
-	// OpenFoodFacts bulk dump import defaults. The feature is opt-in: the full
-	// dump is a multi-gigabyte download, so it never starts on its own.
-	viper.SetDefault("openfoodfacts.dumpImportEnabled", false)
-	viper.SetDefault("openfoodfacts.dumpImportExpiryDays", util.DefaultOpenFoodFactsDumpExpiryDays)
-	viper.SetDefault("openfoodfacts.dumpUrl", util.OpenFoodFactsDumpURL)
-	viper.SetDefault("openfoodfacts.dumpDeltaWindowDays", util.DefaultOpenFoodFactsDeltaWindowDays)
-	viper.SetDefault("openfoodfacts.dumpStagingPath", util.OffDumpStagingDir)
-	viper.SetDefault("openfoodfacts.dumpDatabase", util.OffDumpDefaultDatabase)
+	applyConfigDefaults(config)
 
 	// Read configuration file
-	if err := viper.ReadInConfig(); err != nil {
-		panic(err.Error())
+	if err := config.ReadInConfig(); err != nil {
+		return nil, err
 	}
 
 	// Unmarshal yaml to configuration struct
-	var config configuration.ProviantConfiguration
-	if err := viper.Unmarshal(&config); err != nil {
-		panic(err)
+	var proviantConfig configuration.ProviantConfiguration
+	if err := config.Unmarshal(&proviantConfig); err != nil {
+		return nil, err
 	}
-	return &config
+	return &proviantConfig, nil
+}
+
+// applyConfigDefaults sets the built-in default of every configuration key that
+// has one.
+func applyConfigDefaults(config *viper.Viper) {
+	for key, value := range configuration.Defaults() {
+		config.SetDefault(key, value)
+	}
 }
 
 // setupLogging initializes the logging and returns a zerolog.Logger instance.
@@ -327,14 +288,14 @@ func validateAPIs(config *configuration.ProviantConfiguration, logger *zerolog.L
 }
 
 // startProviantServer starts the Proviant server.
-func startProviantServer(logger *zerolog.Logger, proviantConfiguration *configuration.ProviantConfiguration, dbHandle *gorm.DB, offacntrl *controllers.OpenFoodFactsAPIController, notificationController *controllers.NotificationController, ocrController *controllers.OCRControllerImpl) {
+func startProviantServer(logger *zerolog.Logger, proviantConfiguration *configuration.ProviantConfiguration, dbHandle *gorm.DB, repos *dbController.RepositoryContainer, offacntrl *controllers.OpenFoodFactsAPIController, notificationController *controllers.NotificationController, ocrController *controllers.OCRControllerImpl) {
 	// Call function to setup router and pass references
-	proviantEngine := router.SetupRouter(logger, proviantConfiguration, dbHandle, offacntrl, notificationController, ocrController)
+	proviantEngine := router.SetupRouter(logger, proviantConfiguration, dbHandle, repos, offacntrl, notificationController, ocrController)
 
 	// Get server port or instead set default value
 	serverPort := proviantConfiguration.Server.Port
 	if serverPort <= 0 {
-		serverPort = 5114
+		serverPort = configuration.DefaultServerPort
 	}
 
 	// An empty host binds every interface, which is what a container deployment
@@ -346,8 +307,235 @@ func startProviantServer(logger *zerolog.Logger, proviantConfiguration *configur
 	}
 }
 
+// publishedPasswordWarning returns the warning for a database password this
+// repository publishes, or an empty string when the password is the
+// operator's own. The compose file and the config template publish database
+// passwords, so a deployment that never overrides them authenticates with a
+// credential everyone who read the repository knows. Allowed — a laptop
+// running the shipped compose file is a legitimate deployment — but never
+// silent.
+func publishedPasswordWarning(config *configuration.ProviantConfiguration) string {
+	if !config.Database.UsesPublishedPassword() {
+		return ""
+	}
+	source := util.PublishedMariaDBPasswordSource(config.Database.MariaDB.Password)
+	advice := "set PROVIANT_DATABASE_MARIADB_PASSWORD to your own value"
+	if source == util.MariaDBComposeFile {
+		// The compose file builds the app's value from its own variable, so
+		// only a compose deployment can act on the second name.
+		advice += " (a compose deployment sets PROVIANT_MARIADB_PASSWORD, which the compose file reads)"
+	}
+	message := fmt.Sprintf("The database password is the placeholder published in %s — the app "+
+		"authenticates as %q with it, and anyone who reaches the database can read and write the household "+
+		"data: %s.",
+		source, config.Database.MariaDB.User, advice)
+	if source == util.MariaDBComposeFile {
+		message += fmt.Sprintf(" The compose file also falls back to the published root password %q unless "+
+			"PROVIANT_MARIADB_ROOT_PASSWORD is set — the server never sees that one, so check it yourself.",
+			util.PublishedMariaDBRootPassword)
+	}
+	return message
+}
+
+// runBackupDrill restores the newest backup into a throwaway database and
+// reports whether the restored rows still match the document. It never opens
+// the live database: the drill restores into a scratch file of its own.
+//
+// The exit code tells a scheduled job what happened: zero means the backup
+// restores, one means it is broken, two means the schema moved under it and
+// three means there was nothing to drill.
+func runBackupDrill(args []string) int {
+	config, configErr := readConfig(".")
+	return runBackupDrillWith(args, config, configErr)
+}
+
+// runBackupDrillWith runs the drill against a configuration that is already
+// read. The configuration is a parameter so the drill's decisions can be
+// tested without a configuration file on disk.
+func runBackupDrillWith(
+	args []string,
+	config *configuration.ProviantConfiguration,
+	configErr error,
+) int {
+	if config == nil && configErr == nil {
+		configErr = fmt.Errorf("no configuration was read")
+	}
+
+	flags := flag.NewFlagSet(util.BackupDrillCommand, flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	document := flags.String("file", "", "drill this backup document instead of the newest one")
+	directory := flags.String("directory", "", "directory the backup documents live in")
+	maxAge := flags.String("max-age", "", "fail when a backup is older than this duration (e.g. 48h); 0 disables the check")
+	if err := flags.Parse(args); err != nil {
+		// A usage error is neither a broken backup nor a broken schema: there
+		// is nothing to drill.
+		return controllers.BackupDrillExitUnavailable
+	}
+
+	logger := zerolog.New(zerolog.ConsoleWriter{Out: os.Stderr, TimeFormat: time.DateTime}).With().Timestamp().Caller().Logger()
+
+	if configErr != nil {
+		logger.Warn().Msgf("Backup drill: the configuration could not be read (%s), the drill falls back to %s and does not check the age of the backups",
+			configErr, util.DefaultBackupDirectory)
+	}
+	backupDirectory := strings.TrimSpace(*directory)
+	if backupDirectory == "" && configErr == nil {
+		backupDirectory = strings.TrimSpace(config.Backup.Directory)
+	}
+	if backupDirectory == "" {
+		backupDirectory = util.DefaultBackupDirectory
+	}
+	liveDatabasePath := ""
+	if configErr == nil {
+		liveDatabasePath = config.Database.SQLite.Filepath
+	}
+
+	// A deployment that does not run the scheduled backup has nothing to
+	// drill. Reporting that as a failure would fail the scheduled job of
+	// every installation that never enabled the backup. A document or a
+	// directory the operator named is drilled either way.
+	if configErr == nil && !config.Backup.Enabled &&
+		strings.TrimSpace(*document) == "" && strings.TrimSpace(*directory) == "" {
+		logger.Info().Msg("Backup drill: the scheduled backup is disabled, there is nothing to drill")
+		return controllers.BackupDrillExitOK
+	}
+
+	backupMaxAge, err := backupDrillMaxAge(*maxAge, config, configErr)
+	if err != nil {
+		logger.Error().Msgf("Backup drill: %s", err)
+		return controllers.BackupDrillExitUnavailable
+	}
+
+	drill := &controllers.BackupDrill{
+		Logger:           &logger,
+		BackupDirectory:  backupDirectory,
+		BackupFile:       strings.TrimSpace(*document),
+		LiveDatabasePath: liveDatabasePath,
+		MaxAge:           backupMaxAge,
+	}
+
+	run, err := drill.Run(context.Background())
+	printBackupDrillRun(&run)
+	if err != nil {
+		logBackupDrillFailure(&logger, run, err)
+		return controllers.BackupDrillExitCode(err)
+	}
+	logger.Info().Msgf("Backup drill: the newest backup of %d households restores and its counts match", len(run.Results))
+	return controllers.BackupDrillExitOK
+}
+
+// logBackupDrillFailure reports what the drill found. The per-household lines
+// carry the failures of the households; the run's own failure — nothing to
+// drill, a scratch database that would not open, the drill running out of
+// time — belongs to no household and is reported on its own.
+func logBackupDrillFailure(logger *zerolog.Logger, run controllers.BackupDrillRun, err error) {
+	if run.Err != nil {
+		logger.Error().Msgf("Backup drill failed: %s", run.Err)
+	}
+	failed := failedHouseholds(run)
+	if failed == 0 {
+		if run.Err == nil {
+			logger.Error().Msgf("Backup drill failed: %s", err)
+		}
+		return
+	}
+	logger.Error().Msgf("Backup drill failed: %d of %d households", failed, len(run.Results))
+}
+
+// failedHouseholds counts the households the drill could not prove.
+func failedHouseholds(run controllers.BackupDrillRun) int {
+	failed := 0
+	for i := range run.Results {
+		if run.Results[i].Err != nil {
+			failed++
+		}
+	}
+	return failed
+}
+
+// backupDrillMaxAge resolves the age a backup may reach before the drill
+// calls it stale. An explicit flag wins; without one the bound follows the
+// backup interval, so a deployment that writes its backups every hour is not
+// drilled against a day-old document.
+func backupDrillMaxAge(
+	flagValue string,
+	config *configuration.ProviantConfiguration,
+	configErr error,
+) (time.Duration, error) {
+	if raw := strings.TrimSpace(flagValue); raw != "" {
+		parsed, err := time.ParseDuration(raw)
+		if err != nil {
+			return 0, fmt.Errorf("%s is not a duration: %w", raw, err)
+		}
+		return parsed, nil
+	}
+	if configErr != nil || config == nil || !config.Backup.Enabled {
+		return 0, nil
+	}
+	intervalHours := config.Backup.IntervalHours
+	if intervalHours <= 0 {
+		intervalHours = util.DefaultBackupIntervalHours
+	}
+	return 2 * time.Duration(intervalHours) * time.Hour, nil
+}
+
+// printBackupDrillRun prints the comparison the drill produced, one block per
+// household. The entities the backup document does not carry are listed once
+// at the end: they are the same for every household, and the gap is a
+// property of the backup schema, not of one household.
+func printBackupDrillRun(run *controllers.BackupDrillRun) {
+	for i := range run.Results {
+		printBackupDrillResult(&run.Results[i])
+	}
+	if len(run.Results) == 0 {
+		return
+	}
+	for _, entity := range controllers.BackupDrillUncoveredEntities() {
+		fmt.Printf("%-18s not carried by the backup document\n", string(entity))
+	}
+}
+
+// printBackupDrillResult prints the comparison of one household's backup.
+func printBackupDrillResult(result *controllers.BackupDrillResult) {
+	switch {
+	case result.HouseholdName != "" && result.HouseholdID != 0:
+		fmt.Printf("household: %s (id %d)\n", result.HouseholdName, result.HouseholdID)
+	case result.HouseholdName != "":
+		fmt.Printf("household: %s\n", result.HouseholdName)
+	case result.HouseholdID != 0:
+		fmt.Printf("household: id %d\n", result.HouseholdID)
+	default:
+		fmt.Printf("household: unknown\n")
+	}
+	fmt.Printf("backup:  %s\n", result.BackupPath)
+	fmt.Printf("age:     %s\n", result.BackupAge.Round(time.Second))
+	if result.Stale {
+		fmt.Printf("stale:   the backup job stopped writing\n")
+	}
+	fmt.Printf("schema:  %d\n", result.SchemaVersion)
+	for _, count := range result.Counts {
+		if !count.Covered {
+			continue
+		}
+		fmt.Printf("%-18s %d expected, %d restored\n", string(count.Entity), count.Expected, count.Restored)
+	}
+	for _, mismatch := range result.Mismatches {
+		fmt.Printf("%-18s %s: %s is %q in the document and %q in the restore\n",
+			mismatch.Entity, mismatch.Key, mismatch.Field, mismatch.Document, mismatch.Restored)
+	}
+	if result.Err != nil {
+		fmt.Printf("%-18s %s\n", "error", result.Err)
+	}
+}
+
 // main is the main function used on start of proviant
 func main() {
+	// The backup drill runs before anything else: it restores a backup into a
+	// throwaway database, so the live database is never opened by it.
+	if len(os.Args) > 1 && os.Args[1] == util.BackupDrillCommand {
+		os.Exit(runBackupDrill(os.Args[2:]))
+	}
+
 	// Setup config
 	proviantConfiguration := setupConfig()
 	// Setup logging
@@ -363,6 +551,10 @@ func main() {
 		panic(dbValidErr)
 	} else {
 		logger.Info().Msg("Database configuration is valid")
+	}
+
+	if warning := publishedPasswordWarning(proviantConfiguration); warning != "" {
+		logger.Warn().Msg(warning)
 	}
 
 	// Validate server configuration
@@ -410,42 +602,7 @@ func main() {
 	}
 
 	// Run migrations for database and check for errors
-	migrationError := dbHandle.AutoMigrate(
-		&dbModel.Household{},
-		&dbModel.StorageLocation{},
-		&authentication.User{},
-		&authentication.RevokedToken{},
-		&authentication.PersonalAccessToken{},
-		&authentication.CalendarToken{},
-		&dbModel.Product{},
-		&dbModel.ProductMutationClaim{},
-		&dbModel.HouseholdApplication{},
-		&dbModel.HouseholdInvitation{},
-		&dbModel.OnboardingState{},
-		&dbModel.OpenFoodFactsCache{},
-		&dbModel.RecipeCache{},
-		&dbModel.EmailVerification{},
-		&dbModel.PasswordReset{},
-		&dbModel.Webhook{},
-		&dbModel.WebhookDeliveryLog{},
-		&dbModel.WasteStreak{},
-		&dbModel.ProductCategoryPrice{},
-		&dbModel.HouseholdCategory{},
-		&dbModel.SavingsRecord{},
-		&dbModel.ModelCutover{},
-		&dbModel.ExpiryScan{},
-		&dbModel.AuditLog{},
-		&dbModel.ActivityLog{},
-		&dbModel.WebPushConfig{},
-		&dbModel.MailDigestUnsubscribeToken{},
-		&dbModel.ShoppingListItem{},
-		&dbModel.HouseholdIntegration{},
-		&dbModel.ShoppingListItemSyncRef{},
-		&dbModel.Recipe{},
-		&dbModel.RecipeIngredient{},
-		&dbModel.MealPlanEntry{},
-		&dbModel.TwoFactorRecoveryCode{},
-	)
+	migrationError := migrations.AutoMigrateAll(dbHandle)
 	if migrationError != nil {
 		panic(migrationError)
 	}
@@ -511,18 +668,23 @@ func main() {
 	}
 	proviantConfiguration.TemplateCache = templateCache
 
-	notificationController := setupNotificationController(logger, proviantConfiguration, dbHandle)
+	// One repository container for the whole process: the router, the
+	// background workers and the handlers all read through it, so a consumer
+	// never constructs a repository itself.
+	repos := dbController.NewRepositoryContainer(dbHandle, logger)
+
+	notificationController := setupNotificationController(logger, proviantConfiguration, repos)
 
 	// Initialize OCR controller
 	ocrController := controllers.NewOCRController(logger, &proviantConfiguration.OCR)
 
-	shoppingListSyncController := controllers.NewShoppingListSyncController(logger, &proviantConfiguration.ShoppingListSync, dbHandle)
+	shoppingListSyncController := controllers.NewShoppingListSyncController(logger, &proviantConfiguration.ShoppingListSync, dbHandle, repos)
 	shoppingListSyncController.Dispatch()
 
-	backupController := controllers.NewBackupController(logger, &proviantConfiguration.Backup, dbHandle)
+	backupController := controllers.NewBackupController(logger, &proviantConfiguration.Backup, dbHandle, repos)
 	backupController.Dispatch()
 
-	packSizeController := controllers.NewPackSizeController(dbHandle, offacntrl, logger)
+	packSizeController := controllers.NewPackSizeController(repos, offacntrl, logger)
 	packSizeController.Dispatch()
 
 	// Start background cleanup of expired revoked tokens
@@ -539,10 +701,10 @@ func main() {
 
 	// Backfill storage hints and images for existing cache entries
 	if proviantConfiguration.OpenFoodFacts.CacheEnabled {
-		go backfillOpenFoodFactsCache(logger, dbHandle, offacntrl)
+		go backfillOpenFoodFactsCache(logger, repos, offacntrl)
 	}
 
-	startProviantServer(logger, proviantConfiguration, dbHandle, offacntrl, notificationController, ocrController)
+	startProviantServer(logger, proviantConfiguration, dbHandle, repos, offacntrl, notificationController, ocrController)
 }
 
 // startRevokedTokenCleanup runs a goroutine that periodically cleans up expired revoked tokens
@@ -622,12 +784,12 @@ func startRecipeCacheCleanup(logger *zerolog.Logger, dbHandle *gorm.DB) {
 
 // backfillOpenFoodFactsCache fetches missing storage hints and downloads remote product images
 // for cache entries created before these features were added. Runs once at startup.
-func backfillOpenFoodFactsCache(logger *zerolog.Logger, dbHandle *gorm.DB, offacntrl *controllers.OpenFoodFactsAPIController) {
-	productRepo := dbController.NewProductRepository(dbHandle)
+func backfillOpenFoodFactsCache(logger *zerolog.Logger, repos *dbController.RepositoryContainer, offacntrl *controllers.OpenFoodFactsAPIController) {
+	cacheRepo := repos.OpenFoodFactsCache
 
 	// Pass 1: entries missing storage hint — requires an OFF API call.
 	// Also download the image while we have the entry, if image caching is enabled.
-	hintEntries, err := productRepo.GetOpenFoodFactsCacheWithoutStorageHint()
+	hintEntries, err := cacheRepo.GetOpenFoodFactsCacheWithoutStorageHint()
 	if err != nil {
 		logger.Warn().Msgf("Cache backfill: failed to query entries missing storage hint: %s", err)
 	}
@@ -647,7 +809,7 @@ func backfillOpenFoodFactsCache(logger *zerolog.Logger, dbHandle *gorm.DB, offac
 		}
 
 		if product.StorageHint != "" {
-			if updateErr := productRepo.UpdateOpenFoodFactsCacheStorageHint(entry.Barcode, product.StorageHint); updateErr != nil {
+			if updateErr := cacheRepo.UpdateOpenFoodFactsCacheStorageHint(entry.Barcode, product.StorageHint); updateErr != nil {
 				logger.Warn().Msgf("Cache backfill: failed to update storage hint for %s: %s", entry.Barcode, updateErr)
 			} else {
 				hintsUpdated++
@@ -664,7 +826,7 @@ func backfillOpenFoodFactsCache(logger *zerolog.Logger, dbHandle *gorm.DB, offac
 				localPath, imgErr := offacntrl.DownloadImage(imageURL, entry.Barcode)
 				if imgErr != nil {
 					logger.Warn().Msgf("Cache backfill: failed to download image for %s: %s", entry.Barcode, imgErr)
-				} else if updateErr := productRepo.UpdateOpenFoodFactsCacheImageURL(entry.Barcode, localPath); updateErr != nil {
+				} else if updateErr := cacheRepo.UpdateOpenFoodFactsCacheImageURL(entry.Barcode, localPath); updateErr != nil {
 					logger.Warn().Msgf("Cache backfill: failed to update image URL for %s: %s", entry.Barcode, updateErr)
 				}
 			}
@@ -677,7 +839,7 @@ func backfillOpenFoodFactsCache(logger *zerolog.Logger, dbHandle *gorm.DB, offac
 	// No API call needed — just download the image directly.
 	imagesDownloaded := 0
 	if offacntrl.Configuration.ImageCacheEnabled {
-		imageEntries, imgQueryErr := productRepo.GetOpenFoodFactsCacheWithRemoteImageURL()
+		imageEntries, imgQueryErr := cacheRepo.GetOpenFoodFactsCacheWithRemoteImageURL()
 		if imgQueryErr != nil {
 			logger.Warn().Msgf("Cache backfill: failed to query entries with remote images: %s", imgQueryErr)
 		}
@@ -690,7 +852,7 @@ func backfillOpenFoodFactsCache(logger *zerolog.Logger, dbHandle *gorm.DB, offac
 			localPath, imgErr := offacntrl.DownloadImage(entry.ImageURL, entry.Barcode)
 			if imgErr != nil {
 				logger.Warn().Msgf("Cache backfill: failed to download image for %s: %s", entry.Barcode, imgErr)
-			} else if updateErr := productRepo.UpdateOpenFoodFactsCacheImageURL(entry.Barcode, localPath); updateErr != nil {
+			} else if updateErr := cacheRepo.UpdateOpenFoodFactsCacheImageURL(entry.Barcode, localPath); updateErr != nil {
 				logger.Warn().Msgf("Cache backfill: failed to update image URL for %s: %s", entry.Barcode, updateErr)
 			} else {
 				imagesDownloaded++
