@@ -23,8 +23,6 @@ tasks:
       - task: css
       - task: js
       - task: icons
-      - mkdir -p ./src/assets/js
-      - cp ./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js* ./src/assets/js/
       - cmd: cd src && go get -u
 
   vet:
@@ -79,12 +77,17 @@ tasks:
   test-e2e:
     desc: Run the browser (playwright) end-to-end tests against Chromium
     cmds:
-      - npx playwright test --config tests/e2e/playwright.config.mjs
+      - npm run test-e2e
 
   test-e2e-deps:
     desc: Download the Chromium build the browser end-to-end tests need (not its system libraries)
     cmds:
-      - npx playwright install chromium
+      - npm run test-e2e-install
+
+  test-e2e-system-deps:
+    desc: Install the system libraries Chromium links against (Debian/Ubuntu only, shells out to apt-get)
+    cmds:
+      - npm run test-e2e-install-deps
 
   test-published-passwords:
     desc: Check the published database passwords against the shipped files (uncached)
@@ -207,6 +210,7 @@ tasks:
 
   run:
     desc: Start development server
+    deps: [css, js]
     dir: src
     cmds:
       - go run proviant.go
@@ -285,11 +289,7 @@ tasks:
   js:
     desc: Copy JS vendor files to assets
     cmds:
-      - cp ./node_modules/html5-qrcode/html5-qrcode.min.js ./src/assets/js/
-      - cp ./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js ./src/assets/js/
-      - cp ./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js.map ./src/assets/js/
-      - cp ./node_modules/chart.js/dist/chart.umd.min.js ./src/assets/js/
-      - cp ./node_modules/chart.js/dist/chart.umd.min.js.map ./src/assets/js/
+      - npm run js
 
   lint-css:
     desc: Lint SCSS files

@@ -182,6 +182,11 @@ jobs:
       # assets.go embeds css/, so the Go build cannot compile without it.
       - name: Build CSS
         run: npm run css
+      # The vendor bundles are gitignored and must land before the browser tests:
+      # globalSetup builds the binary that embeds src/assets/js. Without them the
+      # page carries no window.bootstrap and every drawer and dialog stays closed.
+      - name: Copy the vendored JavaScript
+        run: npm run js
       - name: Cache the Playwright browser
         id: playwright-cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -191,11 +196,11 @@ jobs:
           restore-keys: playwright-${{ runner.os }}-
       - name: Install Chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium
+        run: npm run test-e2e-install
       - name: Install the browser system libraries
-        run: npx playwright install-deps chromium
+        run: npm run test-e2e-install-deps
       - name: Run the browser tests
-        run: npx playwright test --config tests/e2e/playwright.config.mjs
+        run: npm run test-e2e
       - name: Upload the failure artifacts
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

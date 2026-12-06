@@ -10,10 +10,7 @@ RUN npm ci --ignore-scripts && \
     cp node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff* ./src/assets/fonts/ && \
 	cp node_modules/@fontsource-variable/jost/files/jost-latin-wght-*.woff2 ./src/assets/fonts/ && \
     cp node_modules/@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2 ./src/assets/fonts/ && \
-    cp node_modules/bootstrap/dist/js/bootstrap.bundle.min.js* ./src/assets/js/ && \
-    cp node_modules/html5-qrcode/html5-qrcode.min.js ./src/assets/js/ && \
-    cp node_modules/chart.js/dist/chart.umd.min.js ./src/assets/js/ && \
-    cp node_modules/chart.js/dist/chart.umd.min.js.map ./src/assets/js/ && \
+    npm run js && \
     cp res/icons/proviant_logo_256.png ./src/assets/icons/ && \
     cp res/icons/proviant_logo_512.png ./src/assets/icons/ && \
 	cp res/icons/proviant_logo.ico ./src/assets/icons/favicon.ico && \

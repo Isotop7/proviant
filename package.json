@@ -4,13 +4,16 @@
     "css-compile": "sass --style compressed --source-map --embed-sources --no-error-css --load-path=node_modules src/templates/scss/:src/assets/css/",
     "css-prefix": "postcss --replace src/assets/css/main.css --use autoprefixer --map",
     "css": "npm-run-all css-compile css-prefix",
+    "js": "mkdir -p src/assets/js && cp node_modules/html5-qrcode/html5-qrcode.min.js node_modules/bootstrap/dist/js/bootstrap.bundle.min.js* node_modules/chart.js/dist/chart.umd.min.js* src/assets/js/",
     "lint-css": "stylelint \"src/templates/scss/**/*.scss\" \"design-system/**/*.scss\"",
     "lint-js": "eslint src/assets/js/ tests/js/ tests/e2e/",
     "lint-html": "htmlhint \"src/templates/web/**/*.tmpl\"",
     "test": "npm-run-all lint-css css",
     "test-js": "vitest run",
     "test-js-watch": "vitest",
-    "test-e2e": "playwright test --config tests/e2e/playwright.config.mjs"
+    "test-e2e": "playwright test --config tests/e2e/playwright.config.mjs",
+    "test-e2e-install": "playwright install chromium",
+    "test-e2e-install-deps": "playwright install-deps chromium"
   },
   "dependencies": {
     "@fontsource-variable/jost": "^5.3.0",

@@ -10,13 +10,16 @@ task test-e2e-deps   # once — downloads the Chromium build
 task test-e2e        # runs the suite
 ```
 
-`task test-e2e` needs `task css` first: `src/assets/assets.go` embeds the `css/`
-directory, so the Go build cannot compile without a compiled `main.css`. The
-harness preflight says so rather than surfacing a Go error.
+`task test-e2e` needs `task css` and `task js` first: `src/assets/assets.go`
+embeds the `css/` directory, so the Go build cannot compile without a compiled
+`main.css`, and the gitignored `bootstrap.bundle.min.js`, `chart.umd.min.js`
+and `html5-qrcode.min.js` are what the pages load — without them every drawer
+and dialog stays closed and the dashboard paints no chart. The harness preflight
+says so rather than surfacing a Go error, a dialog timeout or an empty canvas.
 
 `task test-e2e-deps` downloads the browser, not the system libraries Chromium
-links against — `npx playwright install-deps chromium` is a separate step, and
-the `e2e` CI job runs it. Playwright supports Debian and Ubuntu only, and that
+links against — `task test-e2e-system-deps` is a separate step, and the
+`e2e` CI job runs it. Playwright supports Debian and Ubuntu only, and that
 command shells out to `apt-get`, so on other distributions the libraries have to
 be installed by hand.
 

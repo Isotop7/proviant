@@ -32,6 +32,11 @@ const SERVER_BIN = 'proviant';
 const SEED_BIN = 'proviant-e2e-seed';
 const CONFIG_TEMPLATE = path.join(SRC_DIR, 'config.yaml.sqlite.tmpl');
 const COMPILED_CSS = path.join(SRC_DIR, 'assets', 'css', 'main.css');
+const VENDORED_BUNDLES = [
+  path.join(SRC_DIR, 'assets', 'js', 'bootstrap.bundle.min.js'),
+  path.join(SRC_DIR, 'assets', 'js', 'chart.umd.min.js'),
+  path.join(SRC_DIR, 'assets', 'js', 'html5-qrcode.min.js'),
+];
 // Below the per-test timeout in playwright.config.mjs, so a server that never
 // readies fails with its log tail instead of being killed by the test timeout.
 const READY_TIMEOUT_MS = 20_000;
@@ -72,6 +77,18 @@ function assertCompiledAssets() {
   );
 }
 
+function assertVendoredBundles() {
+  const missing = VENDORED_BUNDLES.filter((bundle) => !fsSync.existsSync(bundle));
+  if (missing.length === 0) return;
+  fail(
+    `${missing.join('\n')}\n` +
+      '  The bundles are gitignored and vendored from node_modules, so a fresh\n' +
+      '  checkout serves a page without window.bootstrap, Chart.js and the barcode\n' +
+      '  scanner: drawers and dialogs stay closed and the dashboard paints no chart.\n' +
+      '  Run `task js` first.',
+  );
+}
+
 // The tracked template is the only config source on purpose. src/config.yaml is
 // gitignored and differs per developer — a local copy can enable TOTP, the
 // multi-gigabyte Open Food Facts dump import or a real SMTP host, which would
@@ -94,6 +111,7 @@ function assertGoOnPath() {
 
 function preflight() {
   assertCompiledAssets();
+  assertVendoredBundles();
   assertConfigTemplate();
   assertGoOnPath();
 }

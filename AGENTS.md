@@ -29,7 +29,7 @@ Agent coding guidelines for Proviant codebase.
 | `task vet` / `task tidy` | Quick `go vet`; before Go commits (`go fmt` + `go mod tidy`). |
 | `task modernize` / `task modernize-fix` | Report/apply the Go modernizations `go fix` would make. |
 | `task test` / `task test-js` | Go suite `-race`; Vitest suite in `tests/js/`. |
-| `task test-e2e` / `task test-e2e-deps` | Playwright browser flows (Chromium) in `tests/e2e/`; `test-e2e-deps` downloads the browser once. |
+| `task test-e2e` / `task test-e2e-deps` / `task test-e2e-system-deps` | Playwright browser flows (Chromium) in `tests/e2e/`; `test-e2e-deps` downloads the browser once, `test-e2e-system-deps` installs the system libraries it links against (Debian/Ubuntu only). |
 | `task test-perf` | Wall-clock budget test on a clean build (the race detector inflates it past usefulness). |
 | `task check` / `task check-changed` | Go lint via the golangci-lint container; only files changed vs `HEAD`. |
 | `task check-dependabot` | Dependency-pinning invariants (Dependabot config, SHA pins, trivy digest, Go toolchain, Node toolchain). |
@@ -37,7 +37,7 @@ Agent coding guidelines for Proviant codebase.
 | `task doc` | After adding/changing exported Go symbols or Swagger annotations. |
 | `task configdoc` | After adding/changing a configuration key — regenerates `docs/configuration.md`. |
 | `task configdoc-check` | Checks the configuration reference against the configuration (uncached — the reference lives outside the module). |
-| `task run` | Local dev server. |
+| `task run` | Local dev server; builds the CSS and vendors the JavaScript first (`deps: [css, js]`), so it needs `node_modules`. |
 | `task containerimage` / `task runcontainer` / `task runcontainerdebug` | Build/run containerized app. |
 | `task vuln` / `task vuln-go` / `task vuln-npm` | Security audits (Go + npm). |
 | `task vuln-image` | Scan container image (needs podman/docker; excluded from `task vuln`). |
@@ -59,7 +59,7 @@ Dependabot proposes the Go module (`src/go.mod`), the npm packages, the containe
 **Review checklist per ecosystem.**
 
 - *gomod* — read the `go.mod`/`go.sum` diff; a major bump is an API change (the compile step in `check` catches it). `task tidy` before merging if the module graph looks untidy. A proposal that raises the `go` directive off the minor floor of the pinned toolchain fails `task check-dependabot` — `go mod tidy` raises it on its own when a dependency asks for a newer Go. `govulncheck` runs in CI.
-- *npm* — a bump changes the **compiled** assets, not just the manifest. The compiled CSS is gitignored (`src/assets/css/` is built by the image and by CI), so `task css` only proves that the SCSS still compiles against the new Bootstrap; the tracked artefacts are `task js` (`src/assets/js/chart.umd.min.js`) and `task fonts` (the woff2 files) — commit those. When the CSS output changed, bump `CACHE_NAME` in `src/assets/js/sw.js`; the service worker serves CSS cache-first, so a forgotten bump leaves every browser on the previous stylesheet. Then `task lint` and `task test-js`.
+- *npm* — a bump changes the **compiled** assets, not just the manifest. The compiled CSS and the vendored JavaScript are gitignored (`src/assets/css/` and the vendor bundles in `src/assets/js/` are built by the image and by CI), so `task css` and `task js` only prove that the sources still compile and copy; the only tracked artefacts are the `task fonts` woff2 files — commit those. When the CSS output changed, bump `CACHE_NAME` in `src/assets/js/sw.js`; the service worker serves CSS cache-first, so a forgotten bump leaves every browser on the previous stylesheet. Then `task lint` and `task test-js`.
 - *docker* — two base images move: the Go toolchain (`golang:<version>-alpine`, build stage in `Dockerfile` and `Dockerfile.demo`, plus the demo seeder stage) and the runtime (`alpine:<version>`). The Go version moves together with `GO_VERSION` in `.github/workflows/ci.yml`, `.github/workflows/weekly-vuln-scan.yml` and `.github/workflows/weekly-backup-drill.yml` — `task check-dependabot` fails otherwise, because an image built with a different compiler than CI tests with is a silent divergence. An `alpine` bump changes the OS packages, and the image scan does not run on the proposal — verify it locally with `task vuln-image` before merging, and let the `image-scan` job on `main` confirm it afterwards. The build stage takes Node from Alpine's `nodejs` package under the constraint `nodejs=~24`, so an `alpine` bump that moves the package to the next major fails the build instead of silently moving the toolchain. The `alpine:<version>` pin is the runtime only — the build stage installs from the `golang` image's own Alpine branch, so the two stages can sit on different minors and `nodejs=~24` is checked against the build stage's branch. The Node major moves together with `engines.node` in `package.json`, `.nvmrc` and `NODE_VERSION` in the three workflows — `task check-dependabot` fails until they all name the same major, because an image built with a different Node than CI tests with is the same silent divergence the Go version is guarded against.
 - *github-actions* — the proposal keeps the SHA pin and updates the version comment; check both. A new major of an action may need a workflow change (a new Node runtime, a renamed input).
 
@@ -208,6 +208,7 @@ It drives the real server over HTTP, never Go internals. `tests/e2e/server.mjs` 
 Rules that must not regress:
 
 - **The config source is the tracked `src/config.yaml.sqlite.tmpl`, never `src/config.yaml`.** The gitignored local copy can enable TOTP, the multi-gigabyte Open Food Facts dump import or a real SMTP host, which would make a local run exercise a different server than CI.
+- **The `e2e` job vendors the gitignored JavaScript before it runs the suite** — `npm run js` copies the five vendor files (`bootstrap.bundle.min.js` and its map, `html5-qrcode.min.js`, `chart.umd.min.js` and its map) into `src/assets/js/`, and `globalSetup` builds the binary that embeds that directory. Without the step a fresh checkout serves no `window.bootstrap` and no `Chart`, which surfaces as two unrelated 15 s timeouts and an empty canvas rather than a missing asset; `assertVendoredBundles` in the harness preflight checks the three runtime bundles and fails on a missing one instead.
 - **No outbound network.** The pack-size backfill looks every product without a pack size up against the live Open Food Facts API on boot, and `openfoodfacts.cacheEnabled: false` does *not* gate it — so every seeded product carries a non-empty `PackSize`, and `openfoodfacts.url` points at a dead loopback port. The Open Food Facts lookup and `GET /api/v1/recipes` are stubbed in the fixture. Sign-in's Have I Been Pwned check is switched off.
 - **`retries: 0`.** A flaky browser test in the default gate is worse than no test, and a retry hides exactly that.
 - **`serviceWorkers: 'block'`** — the service worker serves `/assets/css/main.css` cache-first, so a stale stylesheet would silently break a flow.
@@ -221,6 +222,7 @@ Rules that must not regress:
 ### Frontend / Assets
 
 - SCSS in `src/templates/scss/` compiles to `src/assets/css/`; **run `task css` after any `.scss` change** or the served CSS is stale. JS lives in `src/assets/js/`.
+- The vendor bundles in `src/assets/js/` (`bootstrap.bundle.min.js`, `html5-qrcode.min.js`, `chart.umd.min.js` and their maps) are gitignored and produced by `task js` / `npm run js` — anything that serves the app has to run it, or the page loads without `window.bootstrap` and `Chart`.
 - **Bootstrap 6** for layout/styling and **Bootstrap Icons**. **Consult Context7 before any HTML/CSS/template work** — no memorized patterns: `/websites/getbootstrap` (components, grid, utilities, `data-bs-*` JS plugin options) and `/twbs/icons` (icon names, SVG/font usage). Then implement the documented pattern.
 - **No inline `style="…"` in templates** — use classes in `src/templates/scss/main.scss` (inline only for truly dynamic values, e.g. a template-computed `width`).
 - **Event delegation always**: `document.addEventListener("click", …)` + `event.target.closest()`, and query the DOM inside the handler. Never capture element refs at script load — they go stale after navigation/DOM updates.

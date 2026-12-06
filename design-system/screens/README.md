@@ -14,6 +14,9 @@ Die Sheets tragen **keine eigene Palette mehr**. Sie binden
   Bootstrap, den Icons und den selbst gehosteten Fonts,
 - `../../src/assets/js/chart.umd.min.js` — das vendorte Chart.js.
 
+Die letzten beiden Dateien sind gitignored: ohne `task css` und `task js`
+zeigt ein Sheet im Browser nichts.
+
 Damit kann ein Sheet nicht mehr von der App abweichen: die Farben, die
 Schriften und die Icons kommen aus derselben Quelle. `task design-check`
 prüft das ab Phase 6 — ein eigenes `:root` oder ein fehlender Token-Link

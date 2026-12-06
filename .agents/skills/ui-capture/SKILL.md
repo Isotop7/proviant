@@ -223,7 +223,7 @@ A re-run on a later date legitimately differs.
 | Code | Condition | Fix |
 |---|---|---|
 | 2 | Port already in use | Stop the holder, pass `--port <n>` or `--port 0` |
-| 3 | No compiled CSS, no config source, or playwright could not be installed | `task css`; `cp src/config.yaml.sqlite.tmpl src/config.yaml`; or run the printed `npm install --prefix` |
+| 3 | No compiled CSS, no vendored JavaScript, no config source, or playwright could not be installed | `task css`; `task js`; `cp src/config.yaml.sqlite.tmpl src/config.yaml`; or run the printed `npm install --prefix` |
 | 4 | `--browser local` with no Chromium | See `references/fedora-setup.md` |
 | 5 | Server never became ready, or a publish still was not claimed | Read the temp server log from the printed path; check `PUBLISHED_SCREENS` |
 | 6 | Login rejected | The seed did not run, or the demo password changed |

@@ -11,7 +11,7 @@
 // Exit codes (see SKILL.md):
 //   0  success, or ffmpeg missing with --mp4/--gif (warn, keep webm and stills)
 //   1  bad usage
-//   2  port busy                 3  compiled CSS / config source missing
+//   2  port busy                 3  compiled CSS / vendored JS / config source missing
 //   4  Chromium missing          5  server never became ready
 //   6  login rejected            7  flow selector/URL timeout
 //   8  no container runtime      9  Playwright image not present locally
@@ -43,6 +43,12 @@ const SKILL_MODULES = path.join(SKILL_DIR, 'node_modules');
 const PLAYWRIGHT_PKG = path.join(SKILL_MODULES, 'playwright', 'package.json');
 
 const VIEWPORTS = { desktop: '1440x900', mobile: '390x844' };
+
+const VENDORED_BUNDLES = [
+  path.join(REPO_ROOT, 'src', 'assets', 'js', 'bootstrap.bundle.min.js'),
+  path.join(REPO_ROOT, 'src', 'assets', 'js', 'chart.umd.min.js'),
+  path.join(REPO_ROOT, 'src', 'assets', 'js', 'html5-qrcode.min.js'),
+];
 
 class UiCaptureError extends Error {
   constructor(code, message) {
@@ -278,6 +284,17 @@ function preflight(opts) {
       3,
       `${css} is missing.\n  src/assets/assets.go:5 embeds the css/ directory, so the Go build\n` +
         '  cannot compile. Run `task css` first.',
+    );
+  }
+
+  // 3 — gitignored, so a fresh clone serves no window.bootstrap and no Chart.
+  const missing = VENDORED_BUNDLES.filter((bundle) => !fsSync.existsSync(bundle));
+  if (missing.length > 0) {
+    throw new UiCaptureError(
+      3,
+      `${missing.join('\n')}\n  The bundles are gitignored and copied from node_modules, so a fresh\n` +
+        '  clone serves a page without window.bootstrap, Chart.js and the barcode\n' +
+        '  scanner. Run `task js` first.',
     );
   }
 
