@@ -11,12 +11,27 @@
 #   GHSA-3g3m-2fjr-6pw4 (moderate) — `glob` up to 14.0.1 ignores an aborted
 #     traversal and keeps touching the filesystem after the timeout.
 #     Fixed in 14.0.2; `htmlhint` (devDependency) asks for `glob ^13.0.6`,
-#     so the tree is pinned to `^14.0.4`.
+#     so the tree is pinned to `^14.0.6`.
+#   GHSA-qxr8-q827-836c (moderate) — `glob` 13.0.5 to 14.0.5 applies the
+#     `braceExpandMax` limit to `pattern` only, so an `ignore` pattern still
+#     expands without bound. Fixed in 14.0.6.
+#   GHSA-c6wh-w8c3-cv3g (moderate) — `glob` up to 14.0.5 silently bypasses an
+#     absolute `ignore` pattern when the `root`/`cwd` path contains braces.
+#     Fixed in 14.0.6.
 #   GHSA-g3hv-75wg-m249 (moderate) — `minimatch` 7.0.0 to 11.0.0 expands a
 #     pattern into an exponential number of parts (denial of service).
 #     Fixed in 11.0.1; `eslint` asks for `minimatch ^10.2.6`, so the tree is
-#     pinned to `^11.0.5`. The pin is scoped to `minimatch@>=7.0.0` because
+#     pinned to `^11.0.8`. The pin is scoped to `minimatch@>=7.0.0` because
 #     `npm-run-all` needs the 3.x API.
+#   GHSA-cf2h-pxjq-68xw (high) — `minimatch` 11.0.0 to 11.0.6 compiles a long
+#     wildcard pattern in quadratic time (the `mergeRows` regression).
+#     Fixed in 11.0.7.
+#   GHSA-c859-jr93-m5j4 (moderate) — `minimatch` 7.4.0 to 11.0.7 escapes a
+#     pattern into one that matches more or less than the literal input.
+#     Fixed in 11.0.8.
+#   GHSA-hqmv-qgp3-jx75 (moderate) — `minimatch` 11.0.3 to 11.0.7 keeps large
+#     expansions in the global pattern cache, so memory can be exhausted.
+#     Fixed in 11.0.8.
 #
 # Withdrawn upstream:
 #
