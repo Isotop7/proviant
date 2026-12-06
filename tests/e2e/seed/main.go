@@ -44,6 +44,12 @@ const (
 	// product may carry it: a create that matches an existing row is answered
 	// with a duplicate prompt instead of a new row.
 	ManualAddBarcode = "4006381333900"
+
+	// E2EResetToken is the raw token behind the seeded password reset. The
+	// reset link only reaches the browser through a mail, which no browser flow
+	// can read, so the token is a fixture. It must change together with
+	// E2E_RESET_TOKEN in tests/e2e/fixtures.mjs.
+	E2EResetToken = "e2e-password-reset-token"
 )
 
 func main() {
@@ -130,6 +136,28 @@ func seedHousehold(db *gorm.DB) error {
 	}
 	if err := db.Create(&onboarding).Error; err != nil {
 		return fmt.Errorf("onboarding state: %w", err)
+	}
+
+	// A pending reset for the seeded user, stored the way the production path
+	// stores it: only the SHA-256 digest of the raw token is persisted.
+	//
+	// The expiry is written in local time, exactly as
+	// controllers.GeneratePasswordResetToken writes it. ApplyPasswordReset
+	// compares expires_at against a local time inside SQL, which under the
+	// sqlite driver is a string comparison — a UTC expiry here reads as expired
+	// on any machine whose zone is not UTC.
+	//
+	// The window is a day rather than the production hour: the template is
+	// written once per run and copied into every test, so an hour would expire
+	// mid-run on a slow machine.
+	reset := dbModel.PasswordReset{
+		Model:     gorm.Model{ID: 1},
+		UserID:    1,
+		TokenHash: dbModel.HashPasswordResetToken(E2EResetToken),
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+	}
+	if err := db.Create(&reset).Error; err != nil {
+		return fmt.Errorf("password reset: %w", err)
 	}
 
 	locations := []dbModel.StorageLocation{

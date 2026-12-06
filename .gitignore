@@ -31,6 +31,10 @@ node_modules/
 # Playwright
 test-results/
 
+# Python
+__pycache__/
+*.py[cod]
+
 # assets
 src/assets/css/main.css*
 src/assets/css/fonts.css*

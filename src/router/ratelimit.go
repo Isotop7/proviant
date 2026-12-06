@@ -257,7 +257,7 @@ func publicPasswordRateLimitMiddleware(ctx *gin.Context) {
 	if delay := reservation.Delay(); delay > 0 {
 		reservation.Cancel()
 		ctx.Header(headerRetryAfter, strconv.Itoa(int(delay.Seconds())))
-		api.RespondError(ctx, http.StatusTooManyRequests, errors.New("too many password reset attempts, please try again later"))
+		api.RespondErrorWithReason(ctx, http.StatusTooManyRequests, errors.New("too many password reset attempts, please try again later"), api.ReasonPasswordResetRateLimited)
 		ctx.Abort()
 		return
 	}

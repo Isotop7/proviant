@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Isotop7/proviant/api"
+	apperrors "github.com/Isotop7/proviant/errors"
 	"github.com/Isotop7/proviant/models/authentication"
 	dbModel "github.com/Isotop7/proviant/models/database"
 	repomocks "github.com/Isotop7/proviant/testutil/mocks"
@@ -15,6 +16,28 @@ import (
 
 	"gorm.io/gorm"
 )
+
+// TestPasswordPolicyReason pins the wire value of every policy refusal the
+// reset handler can name, so a renamed constant cannot leave the page
+// answering in English prose.
+func TestPasswordPolicyReason(t *testing.T) {
+	cases := map[error]string{
+		apperrors.ErrPasswordTooShort:          "PASSWORD_TOO_SHORT",
+		apperrors.ErrPasswordUppercaseRequired: "PASSWORD_UPPERCASE_REQUIRED",
+		apperrors.ErrPasswordDigitRequired:     "PASSWORD_DIGIT_REQUIRED",
+		apperrors.ErrPasswordSpecialRequired:   "PASSWORD_SPECIAL_REQUIRED",
+		apperrors.ErrPasswordBreached:          "PASSWORD_BREACHED",
+	}
+	for err, want := range cases {
+		if got := passwordPolicyReason(err); got != want {
+			t.Errorf("passwordPolicyReason(%v) = %q, want %q", err, got, want)
+		}
+	}
+
+	if got := passwordPolicyReason(apperrors.ErrInternalServer); got != "" {
+		t.Errorf("passwordPolicyReason(unknown) = %q, want an empty reason", got)
+	}
+}
 
 func TestForgotPassword_MissingEmail(t *testing.T) {
 	m := repomocks.NewMockRepositoryContainer()
@@ -146,6 +169,13 @@ func TestResetPassword_MissingToken(t *testing.T) {
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("Status = %v, want %v", w.Code, http.StatusBadRequest)
 	}
+	var response api.APIResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if response.Reason != "PASSWORD_RESET_REQUEST_INVALID" {
+		t.Errorf("reason = %q, want %q", response.Reason, "PASSWORD_RESET_REQUEST_INVALID")
+	}
 }
 
 func TestResetPassword_WeakPassword(t *testing.T) {
@@ -167,6 +197,13 @@ func TestResetPassword_WeakPassword(t *testing.T) {
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("Status = %v, want %v", w.Code, http.StatusBadRequest)
 	}
+	var response api.APIResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if response.Reason != "PASSWORD_TOO_SHORT" {
+		t.Errorf("reason = %q, want %q", response.Reason, "PASSWORD_TOO_SHORT")
+	}
 }
 
 func TestResetPassword_UnknownToken(t *testing.T) {
@@ -182,6 +219,13 @@ func TestResetPassword_UnknownToken(t *testing.T) {
 
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("Status = %v, want %v", w.Code, http.StatusBadRequest)
+	}
+	var response api.APIResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if response.Reason != "PASSWORD_RESET_TOKEN_INVALID" {
+		t.Errorf("reason = %q, want %q", response.Reason, "PASSWORD_RESET_TOKEN_INVALID")
 	}
 }
 
@@ -212,6 +256,9 @@ func TestResetPassword_AlreadyUsed(t *testing.T) {
 	if response.Message != "password reset link has already been used" {
 		t.Errorf("message = %q, want already-used message", response.Message)
 	}
+	if response.Reason != "PASSWORD_RESET_TOKEN_USED" {
+		t.Errorf("reason = %q, want %q", response.Reason, "PASSWORD_RESET_TOKEN_USED")
+	}
 }
 
 func TestResetPassword_Expired(t *testing.T) {
@@ -231,6 +278,13 @@ func TestResetPassword_Expired(t *testing.T) {
 
 	if w.Code != http.StatusBadRequest {
 		t.Errorf("Status = %v, want %v", w.Code, http.StatusBadRequest)
+	}
+	var response api.APIResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if response.Reason != "PASSWORD_RESET_TOKEN_EXPIRED" {
+		t.Errorf("reason = %q, want %q", response.Reason, "PASSWORD_RESET_TOKEN_EXPIRED")
 	}
 }
 

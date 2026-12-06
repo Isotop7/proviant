@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", function () {
+function initForgotPassword() {
   const form = document.getElementById("forgot-password-form");
   if (!form) {
     return;
@@ -10,7 +10,10 @@ document.addEventListener("DOMContentLoaded", function () {
   const submitBtn = document.getElementById("btn-forgot-submit");
   const submitLabel = document.getElementById("btn-forgot-label");
   const submitIcon = document.getElementById("btn-forgot-icon");
-  const routeAuth = form.dataset.routeAuth || "/web/auth";
+  const headingTitle = document.getElementById("forgot-heading-title");
+  const headingSub = document.getElementById("forgot-heading-sub");
+  const confirmation = document.getElementById("forgot-confirmation");
+  const confirmationMessage = document.getElementById("forgot-confirmation-message");
 
   function showError(message) {
     if (!errorBox || !errorText) {
@@ -23,6 +26,42 @@ document.addEventListener("DOMContentLoaded", function () {
   function clearError() {
     if (errorBox) {
       errorBox.style.display = "none";
+    }
+  }
+
+  function restoreSubmit() {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+    }
+    if (submitLabel) {
+      submitLabel.textContent = proviant.t("reset.sendResetLink");
+    }
+    if (submitIcon) {
+      submitIcon.className = "bi bi-envelope";
+    }
+  }
+
+  function showConfirmation() {
+    // The heading and the panel are one template block, so a lost panel costs
+    // the alert and the link, not the outcome. Losing both leaves nothing to
+    // say, and the form stays rather than blanking the page.
+    if (!headingTitle && !confirmation) {
+      restoreSubmit();
+      return;
+    }
+    if (headingTitle) {
+      headingTitle.textContent = proviant.t("js.auth.checkYourEmail");
+    }
+    if (headingSub) {
+      headingSub.textContent = proviant.t("js.auth.resetLinkSentHint");
+    }
+    if (confirmationMessage) {
+      confirmationMessage.textContent = proviant.t("js.auth.resetLinkSentFallback");
+    }
+    form.hidden = true;
+    if (confirmation) {
+      confirmation.hidden = false;
+      confirmation.focus();
     }
   }
 
@@ -60,56 +99,22 @@ document.addEventListener("DOMContentLoaded", function () {
     })
       .then(function (response) {
         return response.json().then(function (data) {
-          return { ok: response.ok, data: data };
+          return { ok: response.ok, status: response.status, data: data };
         });
       })
       .then(function (result) {
         if (result.ok) {
-          const formInner = document.querySelector(".login-form-inner");
-          if (formInner) {
-            formInner.innerHTML =
-              '<div class="form-heading">' +
-              '<div class="form-heading-title">' + proviant.t("js.auth.checkYourEmail") + '</div>' +
-              '<div class="form-heading-sub">' + proviant.t("js.auth.resetLinkSentHint") + '</div>' +
-              "</div>" +
-              '<div class="alert alert theme-success" role="alert">' +
-              '<i class="bi bi-check-circle me-2"></i>' +
-              (result.data && result.data.message
-                ? result.data.message
-                : proviant.t("js.auth.resetLinkSentFallback")) +
-              "</div>" +
-              '<div class="text-center mt-5">' +
-              '<a href="' + routeAuth + '" class="btn btn-outline theme-secondary">' + proviant.t("reset.backToSignIn") + '</a>' +
-              "</div>";
-          }
+          showConfirmation();
           return;
         }
-        const message =
-          result.data && result.data.message
-            ? result.data.message
-            : proviant.t("js.auth.genericError");
-        showError(message);
-        if (submitBtn) {
-          submitBtn.disabled = false;
-        }
-        if (submitLabel) {
-          submitLabel.textContent = proviant.t("reset.sendResetLink");
-        }
-        if (submitIcon) {
-          submitIcon.className = "bi bi-envelope";
-        }
+        showError(proviant.passwordRefusalMessage(result.data, result.status));
+        restoreSubmit();
       })
       .catch(function () {
         showError(proviant.t("js.auth.networkError"));
-        if (submitBtn) {
-          submitBtn.disabled = false;
-        }
-        if (submitLabel) {
-          submitLabel.textContent = proviant.t("reset.sendResetLink");
-        }
-        if (submitIcon) {
-          submitIcon.className = "bi bi-envelope";
-        }
+        restoreSubmit();
       });
   });
-});
+}
+
+document.addEventListener("DOMContentLoaded", initForgotPassword);

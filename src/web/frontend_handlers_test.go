@@ -632,6 +632,15 @@ func TestResetPasswordHandler(t *testing.T) {
 		requireStatus(t, w, http.StatusOK)
 		requireContains(t, w, "Reset Password")
 	})
+
+	t.Run("renders the configured minimum", func(t *testing.T) {
+		cfg := &configuration.ProviantConfiguration{}
+		cfg.Server.Authentication.PasswordMinLength = 16
+		w := env.run(0, "/web/reset-password?token=abc", cfg, env.frontend.ResetPassword)
+		requireStatus(t, w, http.StatusOK)
+		requireContains(t, w, `data-min-length="16"`)
+		requireContains(t, w, `minlength="16"`)
+	})
 }
 
 func TestToJSON(t *testing.T) {

@@ -61,6 +61,31 @@ const (
     // ReasonTwoFactorSetupRequired marks a household that demands a second
     // factor the account has not enrolled yet.
     ReasonTwoFactorSetupRequired = "TWO_FACTOR_SETUP_REQUIRED"
+    // ReasonPasswordResetTokenInvalid marks a reset link the server does not
+    // know.
+    ReasonPasswordResetTokenInvalid = "PASSWORD_RESET_TOKEN_INVALID"
+    // ReasonPasswordResetTokenExpired marks a reset link past its expiry.
+    ReasonPasswordResetTokenExpired = "PASSWORD_RESET_TOKEN_EXPIRED"
+    // ReasonPasswordResetTokenUsed marks a reset link that was already consumed.
+    ReasonPasswordResetTokenUsed = "PASSWORD_RESET_TOKEN_USED"
+    // ReasonPasswordResetRequestInvalid marks a recovery request whose body is
+    // missing the address, the token or the password.
+    ReasonPasswordResetRequestInvalid = "PASSWORD_RESET_REQUEST_INVALID"
+    // ReasonPasswordResetRateLimited marks a recovery request the limiter
+    // refused.
+    ReasonPasswordResetRateLimited = "PASSWORD_RESET_RATE_LIMITED"
+    // ReasonPasswordTooShort marks a password below the configured minimum.
+    ReasonPasswordTooShort = "PASSWORD_TOO_SHORT"
+    // ReasonPasswordUppercaseRequired marks a password without an uppercase
+    // letter.
+    ReasonPasswordUppercaseRequired = "PASSWORD_UPPERCASE_REQUIRED"
+    // ReasonPasswordDigitRequired marks a password without a digit.
+    ReasonPasswordDigitRequired = "PASSWORD_DIGIT_REQUIRED"
+    // ReasonPasswordSpecialRequired marks a password without a special
+    // character.
+    ReasonPasswordSpecialRequired = "PASSWORD_SPECIAL_REQUIRED"
+    // ReasonPasswordBreached marks a password found in a data breach.
+    ReasonPasswordBreached = "PASSWORD_BREACHED"
 )
 ```
 
@@ -96,7 +121,7 @@ func RespondError(ctx *gin.Context, status int, err error)
 
 
 <a name="RespondErrorWithReason"></a>
-## func [RespondErrorWithReason](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L159>)
+## func [RespondErrorWithReason](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L184>)
 
 ```go
 func RespondErrorWithReason(ctx *gin.Context, status int, err error, reason string)
@@ -232,7 +257,7 @@ type ProductConflictResponse struct {
 ```
 
 <a name="TwoFactorRequiredResponse"></a>
-## type [TwoFactorRequiredResponse](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L165-L169>)
+## type [TwoFactorRequiredResponse](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L190-L194>)
 
 TwoFactorRequiredResponse tells the client that a second factor is needed before the sign\-in can succeed.
 
@@ -245,7 +270,7 @@ type TwoFactorRequiredResponse struct {
 ```
 
 <a name="TwoFactorSetupRequiredResponse"></a>
-## type [TwoFactorSetupRequiredResponse](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L174-L179>)
+## type [TwoFactorSetupRequiredResponse](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L199-L204>)
 
 TwoFactorSetupRequiredResponse tells the client that the household demands a second factor and that the account has none enrolled yet. The QR code lets the member set one up without holding a session.
 
@@ -5836,7 +5861,7 @@ const (
 ```
 
 <a name="BrandFeature"></a>
-## type [BrandFeature](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1381-L1384>)
+## type [BrandFeature](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1389-L1392>)
 
 BrandFeature is a single icon\+text row in the brand panel of the split\-panel auth pages. Consumed by the partials/loginBrand.tmpl template.
 
@@ -5859,7 +5884,7 @@ type Frontend struct {
 ```
 
 <a name="Frontend.AcceptInvite"></a>
-### func \(\*Frontend\) [AcceptInvite](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L901>)
+### func \(\*Frontend\) [AcceptInvite](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L908>)
 
 ```go
 func (frontend *Frontend) AcceptInvite(ctx *gin.Context)
@@ -5868,16 +5893,16 @@ func (frontend *Frontend) AcceptInvite(ctx *gin.Context)
 AcceptInvite renders the invitation acceptance page @Summary Accept invitation page @Description Renders the page for accepting a household invitation @Tags web @Produce html @Param token query string false "Invitation token" @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 410 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/invite/accept \[get\]
 
 <a name="Frontend.Auth"></a>
-### func \(\*Frontend\) [Auth](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L109>)
+### func \(\*Frontend\) [Auth](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L118>)
 
 ```go
 func (frontend *Frontend) Auth(ctx *gin.Context)
 ```
 
-Auth renders the authentication page @Summary Auth page @Description Renders the authentication page for login/signup @Tags web @Produce html @Success 200 \{string\} html @Router /web/auth \[get\]
+
 
 <a name="Frontend.ForgotPassword"></a>
-### func \(\*Frontend\) [ForgotPassword](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1323>)
+### func \(\*Frontend\) [ForgotPassword](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1330>)
 
 ```go
 func (frontend *Frontend) ForgotPassword(ctx *gin.Context)
@@ -5886,7 +5911,7 @@ func (frontend *Frontend) ForgotPassword(ctx *gin.Context)
 ForgotPassword renders the forgot\-password page \(form to request a reset link\). @Summary Forgot password page @Description Renders the page that lets users request a password reset link via email. @Tags web @Produce html @Success 200 \{string\} html @Router /web/forgot\-password \[get\]
 
 <a name="Frontend.Licenses"></a>
-### func \(\*Frontend\) [Licenses](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L164>)
+### func \(\*Frontend\) [Licenses](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L172>)
 
 ```go
 func (frontend *Frontend) Licenses(ctx *gin.Context)
@@ -5895,7 +5920,7 @@ func (frontend *Frontend) Licenses(ctx *gin.Context)
 Licenses renders the data attribution and open\-source license page @Summary Licenses page @Description Renders third\-party data attribution and license information @Tags web @Produce html @Success 200 \{string\} html @Router /web/licenses \[get\]
 
 <a name="Frontend.MealPlan"></a>
-### func \(\*Frontend\) [MealPlan](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1093>)
+### func \(\*Frontend\) [MealPlan](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1100>)
 
 ```go
 func (frontend *Frontend) MealPlan(ctx *gin.Context)
@@ -5904,7 +5929,7 @@ func (frontend *Frontend) MealPlan(ctx *gin.Context)
 MealPlan renders the weekly meal plan page @Summary Meal Plan page @Description Renders the weekly meal plan with planned meals and shopping list generation @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/mealplan \[get\]
 
 <a name="Frontend.Offline"></a>
-### func \(\*Frontend\) [Offline](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1375>)
+### func \(\*Frontend\) [Offline](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1383>)
 
 ```go
 func (frontend *Frontend) Offline(ctx *gin.Context)
@@ -5915,7 +5940,7 @@ Offline renders the fallback screen the service worker serves when a navigation 
 @Summary Offline fallback page @Description Renders the app\-styled offline screen the service worker serves from its cache when a navigation fails. @Tags web @Produce html @Success 200 \{string\} html @Router /offline \[get\]
 
 <a name="Frontend.Onboarding"></a>
-### func \(\*Frontend\) [Onboarding](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1035>)
+### func \(\*Frontend\) [Onboarding](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1042>)
 
 ```go
 func (frontend *Frontend) Onboarding(ctx *gin.Context)
@@ -5924,7 +5949,7 @@ func (frontend *Frontend) Onboarding(ctx *gin.Context)
 Onboarding renders the post\-signup onboarding wizard @Summary Onboarding page @Description Renders the onboarding wizard for new users @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/onboarding \[get\]
 
 <a name="Frontend.Products"></a>
-### func \(\*Frontend\) [Products](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L538>)
+### func \(\*Frontend\) [Products](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L545>)
 
 ```go
 func (frontend *Frontend) Products(ctx *gin.Context)
@@ -5933,7 +5958,7 @@ func (frontend *Frontend) Products(ctx *gin.Context)
 Products renders the products list page @Summary Products page @Description Renders the products list page with optional search @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/products \[get\]
 
 <a name="Frontend.ProductsEdit"></a>
-### func \(\*Frontend\) [ProductsEdit](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L820>)
+### func \(\*Frontend\) [ProductsEdit](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L827>)
 
 ```go
 func (frontend *Frontend) ProductsEdit(ctx *gin.Context)
@@ -5942,7 +5967,7 @@ func (frontend *Frontend) ProductsEdit(ctx *gin.Context)
 ProductsEdit renders the product edit page @Summary Product edit page @Description Renders the page for editing a product @Tags web @Produce html @Param id path int true "Product ID" @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/products/\{id\}/edit \[get\]
 
 <a name="Frontend.ProductsScan"></a>
-### func \(\*Frontend\) [ProductsScan](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L716>)
+### func \(\*Frontend\) [ProductsScan](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L723>)
 
 ```go
 func (frontend *Frontend) ProductsScan(ctx *gin.Context)
@@ -5951,7 +5976,7 @@ func (frontend *Frontend) ProductsScan(ctx *gin.Context)
 ProductsScan renders the barcode scanning page @Summary Product scan page @Description Renders the product barcode scanning page @Tags web @Produce html @Success 200 \{string\} html @Router /web/products/scan \[get\]
 
 <a name="Frontend.ProductsScanReceipt"></a>
-### func \(\*Frontend\) [ProductsScanReceipt](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L756>)
+### func \(\*Frontend\) [ProductsScanReceipt](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L763>)
 
 ```go
 func (frontend *Frontend) ProductsScanReceipt(ctx *gin.Context)
@@ -5960,7 +5985,7 @@ func (frontend *Frontend) ProductsScanReceipt(ctx *gin.Context)
 ProductsScanReceipt renders the receipt photo scan page \(issue \#61\). Storage locations are prefetched server\-side so the review form can offer the household's locations without an extra API round\-trip. @Summary Receipt scan page @Description Renders the receipt photo scanning page @Tags web @Produce html @Success 200 \{string\} html @Failure 500 \{object\} api.APIResponse @Router /web/products/scan\-receipt \[get\]
 
 <a name="Frontend.Recipes"></a>
-### func \(\*Frontend\) [Recipes](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1064>)
+### func \(\*Frontend\) [Recipes](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1071>)
 
 ```go
 func (frontend *Frontend) Recipes(ctx *gin.Context)
@@ -5969,7 +5994,7 @@ func (frontend *Frontend) Recipes(ctx *gin.Context)
 Recipes renders the recipe suggestions page @Summary Recipes page @Description Shows recipe suggestions for expiring products @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/recipes \[get\]
 
 <a name="Frontend.ResetPassword"></a>
-### func \(\*Frontend\) [ResetPassword](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1343>)
+### func \(\*Frontend\) [ResetPassword](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1350>)
 
 ```go
 func (frontend *Frontend) ResetPassword(ctx *gin.Context)
@@ -5987,7 +6012,7 @@ func (frontend *Frontend) Root(ctx *gin.Context)
 Root renders the home page for authenticated users @Summary Home page @Description Renders the home page showing product dashboard @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web \[get\]
 
 <a name="Frontend.ShoppingList"></a>
-### func \(\*Frontend\) [ShoppingList](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1151>)
+### func \(\*Frontend\) [ShoppingList](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1158>)
 
 ```go
 func (frontend *Frontend) ShoppingList(ctx *gin.Context)
@@ -5996,7 +6021,7 @@ func (frontend *Frontend) ShoppingList(ctx *gin.Context)
 ShoppingList renders the shopping list page @Summary Shopping List page @Description Renders the shared household shopping list with custom items and import banner @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/shopping\-list \[get\]
 
 <a name="Frontend.Unsubscribe"></a>
-### func \(\*Frontend\) [Unsubscribe](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1263>)
+### func \(\*Frontend\) [Unsubscribe](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1270>)
 
 ```go
 func (frontend *Frontend) Unsubscribe(ctx *gin.Context)
@@ -6005,7 +6030,7 @@ func (frontend *Frontend) Unsubscribe(ctx *gin.Context)
 Unsubscribe handles one\-click unsubscribe from email digests. @Summary Unsubscribe from email digests @Description Handles unsubscribe token and disables digest for user @Tags web @Produce html @Param token query string true "Unsubscribe token" @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Router /web/unsubscribe \[get\]
 
 <a name="Frontend.User"></a>
-### func \(\*Frontend\) [User](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L149>)
+### func \(\*Frontend\) [User](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L157>)
 
 ```go
 func (frontend *Frontend) User(ctx *gin.Context)
@@ -6014,7 +6039,7 @@ func (frontend *Frontend) User(ctx *gin.Context)
 User renders the user page @Summary User page @Description Renders the user page showing user info @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/user \[get\]
 
 <a name="Frontend.UserSettings"></a>
-### func \(\*Frontend\) [UserSettings](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L180>)
+### func \(\*Frontend\) [UserSettings](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L188>)
 
 ```go
 func (frontend *Frontend) UserSettings(ctx *gin.Context)
@@ -6023,7 +6048,7 @@ func (frontend *Frontend) UserSettings(ctx *gin.Context)
 UserSettings renders the user settings page @Summary User settings page @Description Renders the user settings page with household management @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/user/settings \[get\]
 
 <a name="Frontend.VerifyEmail"></a>
-### func \(\*Frontend\) [VerifyEmail](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1008>)
+### func \(\*Frontend\) [VerifyEmail](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1015>)
 
 ```go
 func (frontend *Frontend) VerifyEmail(ctx *gin.Context)
@@ -6032,7 +6057,7 @@ func (frontend *Frontend) VerifyEmail(ctx *gin.Context)
 VerifyEmail renders the email verification page @Summary Verify email page @Description Renders the email verification status page @Tags web @Produce html @Param token query string false "Verification token" @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Router /web/verify\-email \[get\]
 
 <a name="Frontend.WasteAnalytics"></a>
-### func \(\*Frontend\) [WasteAnalytics](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1122>)
+### func \(\*Frontend\) [WasteAnalytics](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1129>)
 
 ```go
 func (frontend *Frontend) WasteAnalytics(ctx *gin.Context)
@@ -14800,6 +14825,12 @@ const (
 )
 ```
 
+<a name="DefaultPasswordMinLength"></a>DefaultPasswordMinLength is the minimum a password has to reach when no configuration supplies one. The page handlers that gate on the minimum read the same value.
+
+```go
+const DefaultPasswordMinLength = 12
+```
+
 <a name="CalendarToken"></a>
 ## type [CalendarToken](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/calendar_token.go#L9-L14>)
 
@@ -14815,7 +14846,7 @@ type CalendarToken struct {
 ```
 
 <a name="Login"></a>
-## type [Login](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L24-L30>)
+## type [Login](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L29-L35>)
 
 Login is derived from User and primarily used for sign in
 
@@ -14830,7 +14861,7 @@ type Login struct {
 ```
 
 <a name="Login.IsValid"></a>
-### func \(\*Login\) [IsValid](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L33>)
+### func \(\*Login\) [IsValid](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L38>)
 
 ```go
 func (login *Login) IsValid() error
@@ -14839,7 +14870,7 @@ func (login *Login) IsValid() error
 IsValid checks if the given login instance is valid
 
 <a name="Login.IsValidWithValidator"></a>
-### func \(\*Login\) [IsValidWithValidator](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L38>)
+### func \(\*Login\) [IsValidWithValidator](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L43>)
 
 ```go
 func (login *Login) IsValidWithValidator(validator *PasswordValidator) error
@@ -14901,7 +14932,7 @@ type PasswordValidator struct {
 ```
 
 <a name="DefaultPasswordValidator"></a>
-### func [DefaultPasswordValidator](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L15>)
+### func [DefaultPasswordValidator](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L20>)
 
 ```go
 func DefaultPasswordValidator() *PasswordValidator
@@ -14919,7 +14950,7 @@ func NewPasswordValidator(cfg PasswordConfig) *PasswordValidator
 
 
 <a name="PasswordValidatorFromConfig"></a>
-### func [PasswordValidatorFromConfig](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L19>)
+### func [PasswordValidatorFromConfig](<https://github.com/Isotop7/proviant/blob/develop/src/models/authentication/login.go#L24>)
 
 ```go
 func PasswordValidatorFromConfig(cfg PasswordConfig) *PasswordValidator

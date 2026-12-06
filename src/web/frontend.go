@@ -106,15 +106,23 @@ func (frontend *Frontend) Root(ctx *gin.Context) {
 // @Produce      html
 // @Success      200  {string}  html
 // @Router       /web/auth [get]
+func passwordMinLength(ctx *gin.Context) int {
+	if cfgVal, ok := ctx.Get(util.ContextKeyProviantConfig); ok {
+		if cfg, ok := cfgVal.(*configuration.ProviantConfiguration); ok {
+			return cfg.Server.Authentication.PasswordMinLength
+		}
+	}
+	return authentication.DefaultPasswordMinLength
+}
+
 func (frontend *Frontend) Auth(ctx *gin.Context) {
-	minLength := 12
+	minLength := passwordMinLength(ctx)
 	requireUppercase := false
 	requireDigit := false
 	requireSpecial := false
 
 	if cfgVal, ok := ctx.Get(util.ContextKeyProviantConfig); ok {
 		if cfg, ok := cfgVal.(*configuration.ProviantConfiguration); ok {
-			minLength = cfg.Server.Authentication.PasswordMinLength
 			requireUppercase = cfg.Server.Authentication.PasswordRequireUppercase
 			requireDigit = cfg.Server.Authentication.PasswordRequireDigit
 			requireSpecial = cfg.Server.Authentication.PasswordRequireSpecial
@@ -218,7 +226,7 @@ func (frontend *Frontend) UserSettings(ctx *gin.Context) {
 		logger.Warn().Msgf("User settings: household categories: %s", categoriesErr)
 	}
 
-	minLength := 12
+	minLength := passwordMinLength(ctx)
 	requireUppercase := false
 	requireDigit := false
 	requireSpecial := false
@@ -238,7 +246,6 @@ func (frontend *Frontend) UserSettings(ctx *gin.Context) {
 
 	if cfgVal, ok := ctx.Get(util.ContextKeyProviantConfig); ok {
 		if cfg, ok := cfgVal.(*configuration.ProviantConfiguration); ok {
-			minLength = cfg.Server.Authentication.PasswordMinLength
 			requireUppercase = cfg.Server.Authentication.PasswordRequireUppercase
 			requireDigit = cfg.Server.Authentication.PasswordRequireDigit
 			requireSpecial = cfg.Server.Authentication.PasswordRequireSpecial
@@ -1348,6 +1355,7 @@ func (frontend *Frontend) ResetPassword(ctx *gin.Context) {
 		"Title":               "Reset Password",
 		"RouteAuth":           util.RouteAuth,
 		"RouteForgotPassword": util.RouteForgotPassword,
+		"PasswordMinLength":   passwordMinLength(ctx),
 		"BrandHeadline":       brand.Headline,
 		"BrandSub":            brand.Sub,
 		"BrandFeatures":       brand.Features,
