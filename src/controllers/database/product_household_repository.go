@@ -236,9 +236,18 @@ func (r *ProductHouseholdRepository) GetSubThresholdProducts(userID uint) ([]dat
 	}
 
 	var products []database.Product
+	// A product the household buys on a rhythm comes back on its own, so the
+	// auto list must not suggest it as well. A paused recurrence has stopped
+	// coming back, and the suggestion is welcome again. The subquery takes its
+	// table from the model; only the reference to the outer products row is
+	// spelled out, which is what GORM names that table.
+	activeRecurrences := r.DB.Session(&gorm.Session{NewDB: true}).Model(&database.ShoppingListRecurrence{}).
+		Select("1").
+		Where("shopping_list_recurrences.product_id = products.id AND shopping_list_recurrences.household_id = ? AND shopping_list_recurrences.paused = ?", householdID, false)
 	err = r.DB.Preload("StorageLocation").
 		Scopes(privacyScope(userID)).
 		Where("household_id = ? AND deleted_at IS NULL AND quantity < min_stock_amount AND min_stock_amount > 0", householdID).
+		Where("NOT EXISTS (?)", activeRecurrences).
 		Find(&products).Error
 	if err != nil {
 		return []database.Product{}, err

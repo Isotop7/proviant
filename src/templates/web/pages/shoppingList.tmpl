@@ -49,11 +49,61 @@
             <input type="number" id="inputItemQuantity" value="1" min="1" placeholder="{{ t "shoppingList.qty" }}" aria-label="{{ t "shoppingList.quantity" }}">
             <button type="button" data-item-quantity-step="1" aria-label="{{ t "shoppingList.increaseQuantityLabel" }}">+</button>
         </div>
+        <select class="form-control" id="inputItemRecurrence" aria-label="{{ t "shoppingList.repeat" }}">
+            <option value="">{{ t "shoppingList.repeatNone" }}</option>
+            <option value="weekly">{{ t "shoppingList.repeatWeekly" }}</option>
+            <option value="fortnightly">{{ t "shoppingList.repeatFortnightly" }}</option>
+            <option value="monthly">{{ t "shoppingList.repeatMonthly" }}</option>
+        </select>
         <button type="button" class="btn btn-solid theme-primary" id="btnAddItem" aria-label="{{ t "shoppingList.addItem" }}">
             <i class="bi bi-plus-lg" aria-hidden="true"></i>
         </button>
     </div>
 </div>
+
+{{ if .HasRecurrences }}
+<!-- The recurring items of the household. It sits outside the list container on
+     purpose: the header count is the number of rows inside that container. -->
+<section class="shopping-list-recurrences mb-5" id="shoppingListRecurrences" aria-labelledby="shoppingListRecurrencesTitle">
+    <h2 class="shopping-list-recurrences__title" id="shoppingListRecurrencesTitle">{{ t "shoppingList.recurringTitle" }}</h2>
+    <ul class="list-group list-group-flush">
+    {{ range $recurrence := .Recurrences }}
+        {{ $itemID := index $.RecurrenceItems $recurrence.ID }}
+        <li class="list-group-item shopping-list-recurrences__item" data-recurrence-id="{{ $recurrence.ID }}">
+            <div class="shopping-list-recurrences__name">{{ $recurrence.Name }}</div>
+            <div class="shopping-list-recurrences__meta">
+                {{ if $recurrence.Paused }}
+                {{ t "shoppingList.recurrencePausedReason" $recurrence.MissedCycles }}
+                {{ else }}
+                {{ recurrenceLabel $recurrence.Interval }} · {{ t "shoppingList.recurrenceNextDue" (humanDate $recurrence.NextDueAt) }}
+                {{ end }}
+            </div>
+            {{ if $itemID }}
+            <div class="shopping-list-recurrences__actions">
+                {{ if $recurrence.Paused }}
+                <button type="button" class="btn-icon fg-secondary" data-recurrence-action="resume" data-recurrence-item="{{ $itemID }}" title="{{ t "shoppingList.recurrenceResume" }}" aria-label="{{ t "shoppingList.recurrenceResumeLabel" $recurrence.Name }}">
+                    <i class="bi bi-play-circle" aria-hidden="true"></i>
+                </button>
+                {{ else }}
+                <button type="button" class="btn-icon fg-secondary" data-recurrence-action="pause" data-recurrence-item="{{ $itemID }}" title="{{ t "shoppingList.recurrencePause" }}" aria-label="{{ t "shoppingList.recurrencePauseLabel" $recurrence.Name }}">
+                    <i class="bi bi-pause-circle" aria-hidden="true"></i>
+                </button>
+                {{ end }}
+                <button type="button" class="btn-icon fg-secondary" data-recurrence-toggle="{{ $itemID }}" title="{{ t "shoppingList.recurrenceEdit" }}" aria-label="{{ t "shoppingList.recurrenceEditLabel" $recurrence.Name }}">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn-icon fg-danger" data-recurrence-action="stop" data-recurrence-item="{{ $itemID }}" title="{{ t "shoppingList.recurrenceStop" }}" aria-label="{{ t "shoppingList.recurrenceStopLabel" $recurrence.Name }}">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                </button>
+            </div>
+            {{ else }}
+            <div class="shopping-list-recurrences__meta">{{ t "shoppingList.recurrenceNotOnList" }}</div>
+            {{ end }}
+        </li>
+    {{ end }}
+    </ul>
+</section>
+{{ end }}
 
 {{ if .Items }}
 <div id="shoppingListContainer" class="card shopping-list">
@@ -62,7 +112,6 @@
             <input type="checkbox" id="selectAll" class="list-checkbox" aria-label="{{ t "shoppingList.selectAllItems" }}">
         </div>
         <div class="shopping-list__cell shopping-list__cell--name">{{ t "shoppingList.itemColumn" }}</div>
-        <div class="shopping-list__cell shopping-list__cell--trailing">{{ t "shoppingList.qty" }}</div>
     </div>
 
     <div class="list-group list-group-flush">
@@ -76,6 +125,9 @@
             {{ with $item.PackSize }}
             <div class="list-group-item__meta">{{ . }}</div>
             {{ end }}
+            {{ with $item.RecurrenceInterval }}
+            <div class="list-group-item__meta">{{ recurrenceLabel . }}</div>
+            {{ end }}
         </div>
         <div class="list-group-item__trailing shopping-list__cell shopping-list__cell--trailing">
             <div class="qty-stepper qty-stepper-flat">
@@ -84,6 +136,11 @@
                 <button type="button" data-qty-action="inc" data-item-id="{{ $item.ID }}" aria-label="{{ t "shoppingList.increaseQuantity" $item.Name }}">+</button>
             </div>
             <div class="shopping-list__actions">
+                {{ with $item.RecurrenceInterval }}
+                <button type="button" class="btn-icon fg-secondary" data-recurrence-toggle="{{ $item.ID }}" title="{{ t "shoppingList.repeat" }}" aria-label="{{ t "shoppingList.recurrenceFor" $item.Name }}">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                </button>
+                {{ end }}
                 <button type="button" class="btn-icon fg-secondary" data-buy-item="{{ $item.ID }}" title="{{ t "shoppingList.buyItem" }}" aria-label="{{ t "shoppingList.buyItemLabel" $item.Name }}">
                     <i class="bi bi-bag-check" aria-hidden="true"></i>
                 </button>
@@ -178,6 +235,61 @@
 <!-- The announcement lives outside the dialog: a closed dialog is hidden, and
      a live region inside it never announces. -->
 <div id="purchaseAnnouncement" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+<!-- Recurrence dialog: how often an item comes back. It is reached from the row
+     and from the recurring section; both edit the item of the current cycle. -->
+<dialog class="dialog dialog-scrollable" id="recurrenceDialog" aria-labelledby="recurrenceDialogLabel">
+    <div class="dialog-header">
+        <div class="dialog-icon dialog-icon-accent">
+            <i class="bi bi-arrow-repeat"></i>
+        </div><h5 class="dialog-title mb-0" id="recurrenceDialogLabel">{{ t "shoppingList.recurrenceTitle" }}</h5>
+        <div class="dialog-subtitle" id="recurrenceItemName"></div>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{{ t "a11y.close" }}">
+            <i class="bi bi-x"></i>
+        </button>
+    </div>
+    <form id="recurrenceForm" data-bs-validate novalidate>
+        <div class="dialog-body">
+            <label class="form-label" for="recurrenceInterval">{{ t "shoppingList.repeat" }}</label>
+            <select class="form-control" id="recurrenceInterval">
+                <option value="">{{ t "shoppingList.repeatNone" }}</option>
+                <option value="weekly">{{ t "shoppingList.repeatWeekly" }}</option>
+                <option value="fortnightly">{{ t "shoppingList.repeatFortnightly" }}</option>
+                <option value="monthly">{{ t "shoppingList.repeatMonthly" }}</option>
+            </select>
+            <p class="small fg-secondary mt-3 mb-0 d-none" id="recurrenceHint"></p>
+        </div>
+        <div class="dialog-footer">
+            <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">{{ t "common.cancel" }}</button>
+            <button type="submit" class="btn btn-solid theme-primary" id="btnRecurrenceSave">
+                <span class="btn-label">{{ t "shoppingList.recurrenceSave" }}</span>
+                <span class="btn-busy"><span class="spinner-border spinner-sm me-1" role="status" aria-hidden="true"></span>{{ t "shoppingList.recurrenceSave" }}</span>
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- A recurring item's delete: the item of this cycle alone, or the recurrence
+     with it. Deleting the item alone leaves the recurrence, so it comes back. -->
+<dialog class="dialog" id="recurringDeleteDialog" aria-labelledby="recurringDeleteDialogLabel">
+    <div class="dialog-header">
+        <div class="dialog-icon dialog-icon-danger">
+            <i class="bi bi-trash3"></i>
+        </div><h5 class="dialog-title mb-0" id="recurringDeleteDialogLabel">{{ t "shoppingList.deleteRecurringTitle" }}</h5>
+        <div class="dialog-subtitle" id="recurringDeleteItemName"></div>
+        <button type="button" class="btn-close" data-bs-dismiss="dialog" aria-label="{{ t "a11y.close" }}">
+            <i class="bi bi-x"></i>
+        </button>
+    </div>
+    <div class="dialog-body">
+        <p class="mb-0" id="recurringDeleteBody"></p>
+    </div>
+    <div class="dialog-footer">
+        <button type="button" class="btn btn-outline theme-secondary" data-bs-dismiss="dialog">{{ t "common.cancel" }}</button>
+        <button type="button" class="btn btn-outline theme-danger" id="btnDeleteItemOnly">{{ t "shoppingList.deleteItemOnly" }}</button>
+        <button type="button" class="btn btn-solid theme-danger" id="btnDeleteAndStop">{{ t "shoppingList.deleteAndStopRecurrence" }}</button>
+    </div>
+</dialog>
 
 <!-- The same-item prompt of the product list: the bought product matches one
      the household already has, and the user decides what happens with it. -->

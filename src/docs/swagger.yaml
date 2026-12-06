@@ -308,6 +308,11 @@ definitions:
         type: integer
       quantity:
         type: integer
+      recurrenceInterval:
+        description: |-
+          RecurrenceInterval makes the item recur. It is one of weekly,
+          fortnightly or monthly; without it the item is bought once.
+        type: string
     type: object
   api.CreateTokenRequest:
     properties:
@@ -1256,6 +1261,20 @@ definitions:
         type: integer
       quantity:
         type: integer
+      recurrenceInterval:
+        description: |-
+          The interval, the paused state and the next due date of the recurrence,
+          empty for an entry that does not recur.
+        type: string
+      recurrenceNextDueAt:
+        type: string
+      recurrencePaused:
+        type: boolean
+      recurringItemId:
+        description: |-
+          RecurringItemID is the recurrence this entry is the current cycle of,
+          nil for an entry that is bought once.
+        type: integer
     type: object
   api.StatsExpiringProduct:
     properties:
@@ -1465,6 +1484,16 @@ definitions:
         type: string
       quantity:
         type: integer
+      recurrenceInterval:
+        description: |-
+          RecurrenceInterval marks an item recurring, changes its interval, or
+          stops it with an empty string.
+        type: string
+      recurrencePaused:
+        description: |-
+          RecurrencePaused pauses a recurrence and resumes it. Resuming clears
+          the cycles that were missed.
+        type: boolean
     type: object
   api.UpdateWebhookRequest:
     properties:
@@ -5498,7 +5527,8 @@ paths:
       - savings
   /api/v1/shopping-list:
     get:
-      description: Returns all shopping list items of the caller's household
+      description: Returns all shopping list items of the caller's household. A recurrence
+        that has come due is written before the list is read
       produces:
       - application/json
       responses:
@@ -5521,9 +5551,11 @@ paths:
       consumes:
       - application/json
       description: Creates a shopping list item either from a product or with a free-text
-        name
+        name. A recurrenceInterval of weekly, fortnightly or monthly makes the item
+        recur
       parameters:
-      - description: 'Item: productId or name, optional category, quantity, notes'
+      - description: 'Item: productId or name, optional category, quantity, notes,
+          recurrenceInterval'
         in: body
         name: request
         required: true
@@ -5582,14 +5614,17 @@ paths:
       consumes:
       - application/json
       description: Updates name, category, quantity, checked state and notes of a
-        shopping list item
+        shopping list item. A recurrenceInterval marks the item recurring, changes
+        its interval or stops it with an empty string; recurrencePaused pauses the
+        recurrence and resumes it
       parameters:
       - description: Shopping list item ID
         in: path
         name: id
         required: true
         type: integer
-      - description: 'Fields to update: name, category, quantity, checked, notes'
+      - description: 'Fields to update: name, category, quantity, checked, notes,
+          recurrenceInterval, recurrencePaused'
         in: body
         name: request
         required: true

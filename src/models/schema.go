@@ -42,6 +42,7 @@ func AllModels() []any {
 		&dbModel.WebPushConfig{},
 		&dbModel.MailDigestUnsubscribeToken{},
 		&dbModel.ShoppingListItem{},
+		&dbModel.ShoppingListRecurrence{},
 		&dbModel.HouseholdIntegration{},
 		&dbModel.ShoppingListItemSyncRef{},
 		&dbModel.Recipe{},

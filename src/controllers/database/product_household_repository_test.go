@@ -6,6 +6,7 @@ import (
 
 	dbModel "github.com/Isotop7/proviant/models/database"
 	"github.com/Isotop7/proviant/testutil"
+	"github.com/Isotop7/proviant/util"
 )
 
 func TestProductRepository_FilteredProducts(t *testing.T) {
@@ -276,6 +277,51 @@ func TestProductRepository_GetSubThresholdProducts(t *testing.T) {
 		}
 		if !found {
 			t.Errorf("GetSubThresholdProducts() = %+v, want private product %d included", products, privateBelow.ID)
+		}
+	})
+
+	t.Run("a product the household buys on a rhythm is not suggested", func(t *testing.T) {
+		recurrence := dbModel.ShoppingListRecurrence{
+			HouseholdID: household.ID,
+			ProductID:   &below.ID,
+			Name:        below.ProductName,
+			Quantity:    1,
+			Interval:    util.RecurrenceIntervalWeekly,
+			NextDueAt:   util.NextRecurrenceDate(util.DayStart(time.Now()), util.RecurrenceIntervalWeekly),
+		}
+		if err := db.Create(&recurrence).Error; err != nil {
+			t.Fatalf("create recurrence: %v", err)
+		}
+
+		products, err := householdRepo.GetSubThresholdProducts(user.ID)
+		if err != nil {
+			t.Fatalf("GetSubThresholdProducts() error = %v", err)
+		}
+		if len(products) != 0 {
+			t.Errorf("GetSubThresholdProducts() = %+v, want none while the recurrence is active", products)
+		}
+
+		if err := db.Model(&dbModel.ShoppingListRecurrence{}).Where("id = ?", recurrence.ID).
+			Update("paused", true).Error; err != nil {
+			t.Fatalf("pause recurrence: %v", err)
+		}
+		products, err = householdRepo.GetSubThresholdProducts(user.ID)
+		if err != nil {
+			t.Fatalf("GetSubThresholdProducts() error = %v", err)
+		}
+		if len(products) != 1 || products[0].ID != below.ID {
+			t.Errorf("GetSubThresholdProducts() = %+v, want product %d once the recurrence is paused", products, below.ID)
+		}
+
+		if err := db.Delete(&recurrence).Error; err != nil {
+			t.Fatalf("stop recurrence: %v", err)
+		}
+		products, err = householdRepo.GetSubThresholdProducts(user.ID)
+		if err != nil {
+			t.Fatalf("GetSubThresholdProducts() error = %v", err)
+		}
+		if len(products) != 1 || products[0].ID != below.ID {
+			t.Errorf("GetSubThresholdProducts() = %+v, want product %d once the recurrence is stopped", products, below.ID)
 		}
 	})
 

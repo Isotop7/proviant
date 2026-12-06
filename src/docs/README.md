@@ -2789,6 +2789,24 @@ var (
     // item points at is gone: the packs of the purchase have nowhere to go.
     ErrShoppingListItemProductGone = errors.New("the product of the shopping list item no longer exists")
 
+    // ErrInvalidRecurrenceInterval is thrown if a shopping list item is marked
+    // recurring with an interval the app does not know.
+    ErrInvalidRecurrenceInterval = errors.New("invalid recurrence interval (allowed: weekly, fortnightly, monthly)")
+
+    // ErrShoppingListRecurrenceMissing is thrown if a request pauses or resumes
+    // the recurrence of an item that does not recur.
+    ErrShoppingListRecurrenceMissing = errors.New("the shopping list item does not recur")
+
+    // ErrShoppingListRecurrenceNotFound is thrown if the recurrence of a
+    // shopping list item is gone when the item is written: the recurrence was
+    // stopped between the read and the write.
+    ErrShoppingListRecurrenceNotFound = errors.New("the recurrence of the shopping list item no longer exists")
+
+    // ErrShoppingListRecurrenceStopConflict is thrown if a request stops a
+    // recurrence and pauses or resumes it at the same time: the recurrence is
+    // gone, so there is nothing left to pause.
+    ErrShoppingListRecurrenceStopConflict = errors.New("a recurrence cannot be stopped and paused in one request")
+
     // ErrIntegrationInvalidProvider is thrown if the requested shopping list sync provider is unknown.
     ErrIntegrationInvalidProvider = errors.New("invalid shopping list sync provider")
 
@@ -3380,7 +3398,7 @@ var (
 ```
 
 <a name="ReceiptEndpointError"></a>
-## type [ReceiptEndpointError](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L779-L781>)
+## type [ReceiptEndpointError](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L797-L799>)
 
 ReceiptEndpointError marks an OCR scan failure as originating from the upstream vision endpoint rather than from Proviant itself. The API layer maps it to 502 Bad Gateway instead of 500 via errors.As.
 
@@ -3391,7 +3409,7 @@ type ReceiptEndpointError struct {
 ```
 
 <a name="ReceiptEndpointError.Error"></a>
-### func \(\*ReceiptEndpointError\) [Error](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L783>)
+### func \(\*ReceiptEndpointError\) [Error](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L801>)
 
 ```go
 func (e *ReceiptEndpointError) Error() string
@@ -3400,7 +3418,7 @@ func (e *ReceiptEndpointError) Error() string
 
 
 <a name="ReceiptEndpointError.Unwrap"></a>
-### func \(\*ReceiptEndpointError\) [Unwrap](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L785>)
+### func \(\*ReceiptEndpointError\) [Unwrap](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L803>)
 
 ```go
 func (e *ReceiptEndpointError) Unwrap() error
@@ -4710,6 +4728,7 @@ import "github.com/Isotop7/proviant/templates"
 - [Variables](<#variables>)
 - [func NewTemplateCache\(\) \(map\[string\]\*template.Template, error\)](<#NewTemplateCache>)
 - [func QuantityLabel\(lang string, quantity int\) string](<#QuantityLabel>)
+- [func RecurrenceLabel\(lang, interval string\) string](<#RecurrenceLabel>)
 - [func Render\(ctx \*gin.Context, tc map\[string\]\*template.Template, status int, base, page string, data map\[string\]any\)](<#Render>)
 - [func RenderError\(ctx \*gin.Context, tc map\[string\]\*template.Template, code int, message string\)](<#RenderError>)
 - [func SetExpiryThresholds\(critical, soon int\)](<#SetExpiryThresholds>)
@@ -4724,7 +4743,7 @@ var TemplateFiles embed.FS
 ```
 
 <a name="NewTemplateCache"></a>
-## func [NewTemplateCache](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L331>)
+## func [NewTemplateCache](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L347>)
 
 ```go
 func NewTemplateCache() (map[string]*template.Template, error)
@@ -4741,8 +4760,17 @@ func QuantityLabel(lang string, quantity int) string
 
 QuantityLabel renders a pack count the way every quantity surface does: the count and the localized pack noun \("2 Stk."\). It carries the language because only the label needs it, and it lives here so the web handler and the templates share one composition of the display rule.
 
+<a name="RecurrenceLabel"></a>
+## func [RecurrenceLabel](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L278>)
+
+```go
+func RecurrenceLabel(lang, interval string) string
+```
+
+RecurrenceLabel renders a recurrence interval the way every surface that names one does, so the row, the section and the dialog cannot disagree.
+
 <a name="Render"></a>
-## func [Render](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L427>)
+## func [Render](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L443>)
 
 ```go
 func Render(ctx *gin.Context, tc map[string]*template.Template, status int, base, page string, data map[string]any)
@@ -4751,7 +4779,7 @@ func Render(ctx *gin.Context, tc map[string]*template.Template, status int, base
 
 
 <a name="RenderError"></a>
-## func [RenderError](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L472>)
+## func [RenderError](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L488>)
 
 ```go
 func RenderError(ctx *gin.Context, tc map[string]*template.Template, code int, message string)
@@ -5022,15 +5050,19 @@ util contains helper functions and generic vars
 
 - [Constants](<#constants>)
 - [Variables](<#variables>)
+- [func AdvanceRecurrencePast\(due, now time.Time, interval string\) time.Time](<#AdvanceRecurrencePast>)
 - [func BackupDocumentName\(householdID uint, writtenAt time.Time\) string](<#BackupDocumentName>)
 - [func BackupDocumentPrefix\(householdID uint\) string](<#BackupDocumentPrefix>)
 - [func ClampProductQuantity\(quantity int\) int](<#ClampProductQuantity>)
+- [func DayStart\(t time.Time\) time.Time](<#DayStart>)
 - [func IsCountUnit\(raw string\) bool](<#IsCountUnit>)
 - [func IsHTTPSBaseURL\(baseURL string\) bool](<#IsHTTPSBaseURL>)
+- [func IsRecurrenceInterval\(interval string\) bool](<#IsRecurrenceInterval>)
 - [func MonthKey\(t time.Time\) string](<#MonthKey>)
 - [func MonthShift\(t time.Time, months int\) time.Time](<#MonthShift>)
 - [func MonthStart\(t time.Time\) time.Time](<#MonthStart>)
 - [func MonthWindowStart\(t time.Time, months int\) time.Time](<#MonthWindowStart>)
+- [func NextRecurrenceDate\(from time.Time, interval string\) time.Time](<#NextRecurrenceDate>)
 - [func OffDumpSQLiteFilename\(databaseName string\) string](<#OffDumpSQLiteFilename>)
 - [func OffDumpStagingFilename\(databaseName string\) string](<#OffDumpStagingFilename>)
 - [func PackSizeFromLegacyAmount\(amount int, unit string\) \(quantity int, packSize string\)](<#PackSizeFromLegacyAmount>)
@@ -5360,6 +5392,16 @@ const (
     ShoppingListProviderNoop               = "noop"
     DefaultShoppingListSyncIntervalMinutes = 15
 
+    // The intervals a recurring shopping list item may carry. The calendar
+    // arithmetic that turns one into a date lives in date.go.
+    RecurrenceIntervalWeekly      = "weekly"
+    RecurrenceIntervalFortnightly = "fortnightly"
+    RecurrenceIntervalMonthly     = "monthly"
+
+    // RecurrenceMissLimit is how many cycles in a row may come due without a
+    // purchase before the recurrence pauses itself.
+    RecurrenceMissLimit = 3
+
     // Scheduled household backup defaults. The target is a local directory
     // because backup files carry household data in cleartext; the operator is
     // responsible for where it points and who can read it.
@@ -5543,6 +5585,21 @@ var CsvImportColumnAliases = map[string]string{
 var CsvLegacyColumnHeaders = []string{"unit", "amount"}
 ```
 
+<a name="RecurrenceIntervals"></a>RecurrenceIntervals are the intervals a recurring shopping list item may carry, in the order the UI offers them.
+
+```go
+var RecurrenceIntervals = []string{RecurrenceIntervalWeekly, RecurrenceIntervalFortnightly, RecurrenceIntervalMonthly}
+```
+
+<a name="AdvanceRecurrencePast"></a>
+## func [AdvanceRecurrencePast](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L56>)
+
+```go
+func AdvanceRecurrencePast(due, now time.Time, interval string) time.Time
+```
+
+AdvanceRecurrencePast returns the first due date strictly after now, walking whole intervals from due. An instance that was off for weeks catches up in one step instead of spawning a cycle per missed interval.
+
 <a name="BackupDocumentName"></a>
 ## func [BackupDocumentName](<https://github.com/Isotop7/proviant/blob/develop/src/util/backup.go#L14>)
 
@@ -5570,6 +5627,15 @@ func ClampProductQuantity(quantity int) int
 
 ClampProductQuantity brings a pack count into the range a product may hold: at least one pack and never more than MaxProductQuantity. A count of zero means "not given" on the paths where the field is optional, so it is stored as one pack.
 
+<a name="DayStart"></a>
+## func [DayStart](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L26>)
+
+```go
+func DayStart(t time.Time) time.Time
+```
+
+DayStart returns the first instant of the day t falls in, in the container's zone.
+
 <a name="IsCountUnit"></a>
 ## func [IsCountUnit](<https://github.com/Isotop7/proviant/blob/develop/src/util/packsize.go#L34>)
 
@@ -5580,7 +5646,7 @@ func IsCountUnit(raw string) bool
 IsCountUnit reports whether a unit symbol counts items instead of measuring them. An empty or unrecognised symbol is not a count: it is a unit this build cannot read, and treating it as one would silently drop a net content.
 
 <a name="IsHTTPSBaseURL"></a>
-## func [IsHTTPSBaseURL](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L525>)
+## func [IsHTTPSBaseURL](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L545>)
 
 ```go
 func IsHTTPSBaseURL(baseURL string) bool
@@ -5588,8 +5654,17 @@ func IsHTTPSBaseURL(baseURL string) bool
 
 IsHTTPSBaseURL reports whether the deployment's public URL is reached over TLS. The server itself never terminates TLS — it always listens on plain HTTP and a reverse proxy in front of it does the encryption — so the scheme of the configured base URL is the only statement about the transport to the browser. It decides whether a cookie may carry the Secure attribute: a plain\-HTTP deployment must not set it, or the browser drops the cookie and every state\-changing request fails.
 
+<a name="IsRecurrenceInterval"></a>
+## func [IsRecurrenceInterval](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L511>)
+
+```go
+func IsRecurrenceInterval(interval string) bool
+```
+
+IsRecurrenceInterval reports whether the value names one of them.
+
 <a name="MonthKey"></a>
-## func [MonthKey](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L50>)
+## func [MonthKey](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L95>)
 
 ```go
 func MonthKey(t time.Time) string
@@ -5598,7 +5673,7 @@ func MonthKey(t time.Time) string
 MonthKey returns the key of the month t falls in \("2006\-01"\), in the container's zone.
 
 <a name="MonthShift"></a>
-## func [MonthShift](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L30>)
+## func [MonthShift](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L75>)
 
 ```go
 func MonthShift(t time.Time, months int) time.Time
@@ -5616,7 +5691,7 @@ func MonthStart(t time.Time) time.Time
 MonthStart returns the first instant of the month t falls in, in the container's zone.
 
 <a name="MonthWindowStart"></a>
-## func [MonthWindowStart](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L41>)
+## func [MonthWindowStart](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L86>)
 
 ```go
 func MonthWindowStart(t time.Time, months int) time.Time
@@ -5626,8 +5701,17 @@ MonthWindowStart returns the first instant of the month that opens the window of
 
 A window of no months has no start: the zero time leaves the window empty instead of covering the anchor's month behind the caller's back.
 
+<a name="NextRecurrenceDate"></a>
+## func [NextRecurrenceDate](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L36>)
+
+```go
+func NextRecurrenceDate(from time.Time, interval string) time.Time
+```
+
+NextRecurrenceDate returns the day one recurrence interval after from, in the container's zone. A month keeps its day of the month, so a monthly item bought on the 31st comes due on the last day of a shorter month. An interval that names none of the three is read as weekly: the column is validated before it is written, so the fallback only keeps the arithmetic total.
+
 <a name="OffDumpSQLiteFilename"></a>
-## func [OffDumpSQLiteFilename](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L499>)
+## func [OffDumpSQLiteFilename](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L519>)
 
 ```go
 func OffDumpSQLiteFilename(databaseName string) string
@@ -5636,7 +5720,7 @@ func OffDumpSQLiteFilename(databaseName string) string
 OffDumpSQLiteFilename resolves the SQLite dump store for a configured dumpDatabase. A bare name lives beside the main database as data/\<name\>.db; a value that names a path is used verbatim, matching database.sqlite.filepath. An empty name falls back to OffDumpDBFilename.
 
 <a name="OffDumpStagingFilename"></a>
-## func [OffDumpStagingFilename](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L511>)
+## func [OffDumpStagingFilename](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L531>)
 
 ```go
 func OffDumpStagingFilename(databaseName string) string
@@ -5681,7 +5765,7 @@ func ProductNameLabel(raw string) string
 ProductNameLabel normalises a product name for storage: the whitespace is collapsed and the text is capped, because the source is a free\-text field that a client fills in.
 
 <a name="PublishedMariaDBPasswordSource"></a>
-## func [PublishedMariaDBPasswordSource](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L535>)
+## func [PublishedMariaDBPasswordSource](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L555>)
 
 ```go
 func PublishedMariaDBPasswordSource(password string) string
@@ -5690,7 +5774,7 @@ func PublishedMariaDBPasswordSource(password string) string
 PublishedMariaDBPasswordSource names the file that publishes the given database password, or an empty string when the password is none of the published ones. The source tells the operator which file to change. The published root password is deliberately absent: the app never authenticates with it, so a match on it would name a password the compose file does not publish for the app user.
 
 <a name="RecentMonthKeys"></a>
-## func [RecentMonthKeys](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L57>)
+## func [RecentMonthKeys](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L102>)
 
 ```go
 func RecentMonthKeys(anchor time.Time, months int) []string
@@ -5699,7 +5783,7 @@ func RecentMonthKeys(anchor time.Time, months int) []string
 RecentMonthKeys returns the keys of the \`months\` months of the window that ends with the month \`anchor\` falls in, oldest first. A window of no months names no month.
 
 <a name="UpcomingMonthKeys"></a>
-## func [UpcomingMonthKeys](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L71>)
+## func [UpcomingMonthKeys](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L116>)
 
 ```go
 func UpcomingMonthKeys(anchor time.Time, count int) []string
@@ -5752,7 +5836,7 @@ const (
 ```
 
 <a name="BrandFeature"></a>
-## type [BrandFeature](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1361-L1364>)
+## type [BrandFeature](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1381-L1384>)
 
 BrandFeature is a single icon\+text row in the brand panel of the split\-panel auth pages. Consumed by the partials/loginBrand.tmpl template.
 
@@ -5793,7 +5877,7 @@ func (frontend *Frontend) Auth(ctx *gin.Context)
 Auth renders the authentication page @Summary Auth page @Description Renders the authentication page for login/signup @Tags web @Produce html @Success 200 \{string\} html @Router /web/auth \[get\]
 
 <a name="Frontend.ForgotPassword"></a>
-### func \(\*Frontend\) [ForgotPassword](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1303>)
+### func \(\*Frontend\) [ForgotPassword](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1323>)
 
 ```go
 func (frontend *Frontend) ForgotPassword(ctx *gin.Context)
@@ -5820,7 +5904,7 @@ func (frontend *Frontend) MealPlan(ctx *gin.Context)
 MealPlan renders the weekly meal plan page @Summary Meal Plan page @Description Renders the weekly meal plan with planned meals and shopping list generation @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/mealplan \[get\]
 
 <a name="Frontend.Offline"></a>
-### func \(\*Frontend\) [Offline](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1355>)
+### func \(\*Frontend\) [Offline](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1375>)
 
 ```go
 func (frontend *Frontend) Offline(ctx *gin.Context)
@@ -5885,7 +5969,7 @@ func (frontend *Frontend) Recipes(ctx *gin.Context)
 Recipes renders the recipe suggestions page @Summary Recipes page @Description Shows recipe suggestions for expiring products @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/recipes \[get\]
 
 <a name="Frontend.ResetPassword"></a>
-### func \(\*Frontend\) [ResetPassword](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1323>)
+### func \(\*Frontend\) [ResetPassword](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1343>)
 
 ```go
 func (frontend *Frontend) ResetPassword(ctx *gin.Context)
@@ -5912,7 +5996,7 @@ func (frontend *Frontend) ShoppingList(ctx *gin.Context)
 ShoppingList renders the shopping list page @Summary Shopping List page @Description Renders the shared household shopping list with custom items and import banner @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/shopping\-list \[get\]
 
 <a name="Frontend.Unsubscribe"></a>
-### func \(\*Frontend\) [Unsubscribe](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1243>)
+### func \(\*Frontend\) [Unsubscribe](<https://github.com/Isotop7/proviant/blob/develop/src/web/frontend.go#L1263>)
 
 ```go
 func (frontend *Frontend) Unsubscribe(ctx *gin.Context)
@@ -6659,13 +6743,13 @@ func CreateRecipe(ctx *gin.Context, appCtx *AppContext)
 CreateRecipe creates a saved recipe for the caller's household @Summary Creates a saved recipe @Description Creates a saved recipe with its ingredients; a nil productId marks a free\-text ingredient @Tags recipes @Accept json @Produce json @Param request body apiModel.CreateRecipeRequest true "Recipe with ingredients" @Success 201 \{object\} apiModel.RecipeResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/recipes \[post\] @Security BearerAuth
 
 <a name="CreateShoppingListItem"></a>
-## func [CreateShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L51>)
+## func [CreateShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L52>)
 
 ```go
 func CreateShoppingListItem(ctx *gin.Context, appCtx *AppContext)
 ```
 
-CreateShoppingListItem creates a shopping list item for the caller's household @Summary Creates a shopping list item @Description Creates a shopping list item either from a product or with a free\-text name @Tags shopping\-list @Accept json @Produce json @Param request body apiModel.CreateShoppingListItemRequest true "Item: productId or name, optional category, quantity, notes" @Success 201 \{object\} apiModel.ShoppingListItemResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/shopping\-list \[post\] @Security BearerAuth
+CreateShoppingListItem creates a shopping list item for the caller's household @Summary Creates a shopping list item @Description Creates a shopping list item either from a product or with a free\-text name. A recurrenceInterval of weekly, fortnightly or monthly makes the item recur @Tags shopping\-list @Accept json @Produce json @Param request body apiModel.CreateShoppingListItemRequest true "Item: productId or name, optional category, quantity, notes, recurrenceInterval" @Success 201 \{object\} apiModel.ShoppingListItemResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/shopping\-list \[post\] @Security BearerAuth
 
 <a name="CreateStorageLocation"></a>
 ## func [CreateStorageLocation](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/storage_location.go#L49>)
@@ -6749,7 +6833,7 @@ func DeleteRecipe(ctx *gin.Context, appCtx *AppContext)
 DeleteRecipe deletes a saved recipe and its ingredients @Summary Deletes a saved recipe @Description Deletes the saved recipe with the given ID including its ingredients @Tags recipes @Produce json @Param id path int true "Recipe ID" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/recipes/\{id\} \[delete\] @Security BearerAuth
 
 <a name="DeleteShoppingListItem"></a>
-## func [DeleteShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L246>)
+## func [DeleteShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L398>)
 
 ```go
 func DeleteShoppingListItem(ctx *gin.Context, appCtx *AppContext)
@@ -6875,7 +6959,7 @@ func GetAuditLogs(ctx *gin.Context, appCtx *AppContext)
 GetAuditLogs returns the audit log entries. @Summary Get audit logs @Description Returns paginated audit log entries for the caller's household. Household admins only; entries are scoped to the caller's household. @Tags admin @Produce json @Param limit query int false "Maximum number of logs to return \(default 100, max 1000\)" @Param date query string false "Filter by date \(YYYY\-MM\-DD format\)" @Success 200 \{array\} apiModel.AuditLogResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/admin/audit\-log \[get\]
 
 <a name="GetAutoShoppingList"></a>
-## func [GetAutoShoppingList](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L28>)
+## func [GetAutoShoppingList](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L29>)
 
 ```go
 func GetAutoShoppingList(ctx *gin.Context, appCtx *AppContext)
@@ -7147,7 +7231,7 @@ func GetWebhookDeliveries(ctx *gin.Context, appCtx *AppContext)
 GetWebhookDeliveries lists the recent delivery attempts of a webhook @Summary Lists webhook deliveries @Description Returns the last 50 delivery attempts of the webhook with the given ID @Tags webhook @Produce json @Param id path int true "Webhook ID" @Success 200 \{object\} apiModel.DeliveryLogListResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/webhooks/\{id\}/deliveries \[get\] @Security BearerAuth
 
 <a name="ImportAutoListToShoppingList"></a>
-## func [ImportAutoListToShoppingList](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L316>)
+## func [ImportAutoListToShoppingList](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L468>)
 
 ```go
 func ImportAutoListToShoppingList(ctx *gin.Context, appCtx *AppContext)
@@ -7219,13 +7303,13 @@ func ListRecipes(ctx *gin.Context, appCtx *AppContext)
 ListRecipes lists the saved recipes of the caller's household @Summary Lists saved recipes @Description Returns all saved recipes of the caller's household @Tags recipes @Produce json @Success 200 \{array\} apiModel.RecipeResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/recipes \[get\] @Security BearerAuth
 
 <a name="ListShoppingListItems"></a>
-## func [ListShoppingListItems](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L147>)
+## func [ListShoppingListItems](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L192>)
 
 ```go
 func ListShoppingListItems(ctx *gin.Context, appCtx *AppContext)
 ```
 
-ListShoppingListItems lists the shopping list items of the caller's household @Summary Lists shopping list items @Description Returns all shopping list items of the caller's household @Tags shopping\-list @Produce json @Success 200 \{array\} apiModel.ShoppingListItemResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/shopping\-list \[get\] @Security BearerAuth
+ListShoppingListItems lists the shopping list items of the caller's household @Summary Lists shopping list items @Description Returns all shopping list items of the caller's household. A recurrence that has come due is written before the list is read @Tags shopping\-list @Produce json @Success 200 \{array\} apiModel.ShoppingListItemResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/shopping\-list \[get\] @Security BearerAuth
 
 <a name="ListStorageLocations"></a>
 ## func [ListStorageLocations](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/storage_location.go#L27>)
@@ -7280,7 +7364,7 @@ func ParseArchiveOnly(ctx *gin.Context) (bool, bool)
 
 
 <a name="PurchaseShoppingListItem"></a>
-## func [PurchaseShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L389>)
+## func [PurchaseShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L541>)
 
 ```go
 func PurchaseShoppingListItem(ctx *gin.Context, appCtx *AppContext)
@@ -7451,7 +7535,7 @@ func TestHouseholdIntegration(ctx *gin.Context, appCtx *AppContext)
 TestHouseholdIntegration tests the connection for a configured household shopping list integration. @Summary Tests a household shopping list integration @Description Verifies credentials and connectivity for the specified household shopping list integration \(admin only\). @Tags household @Produce json @Param provider path string true "Provider identifier \(bring or todoist\)" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 403 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 502 \{object\} api.APIResponse @Router /api/v1/household/integrations/\{provider\}/test \[post\] @Security BearerAuth
 
 <a name="ToggleShoppingListItem"></a>
-## func [ToggleShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L279>)
+## func [ToggleShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L431>)
 
 ```go
 func ToggleShoppingListItem(ctx *gin.Context, appCtx *AppContext)
@@ -7590,13 +7674,13 @@ func UpdateRecipe(ctx *gin.Context, appCtx *AppContext)
 UpdateRecipe updates a saved recipe and replaces its ingredients @Summary Updates a saved recipe @Description Updates the given fields of a saved recipe; supplying ingredients replaces them atomically @Tags recipes @Accept json @Produce json @Param id path int true "Recipe ID" @Param request body apiModel.UpdateRecipeRequest true "Fields to update" @Success 200 \{object\} apiModel.RecipeResponse @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/recipes/\{id\} \[patch\] @Security BearerAuth
 
 <a name="UpdateShoppingListItem"></a>
-## func [UpdateShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L179>)
+## func [UpdateShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/shopping_list.go#L232>)
 
 ```go
 func UpdateShoppingListItem(ctx *gin.Context, appCtx *AppContext)
 ```
 
-UpdateShoppingListItem updates a shopping list item of the caller's household @Summary Updates a shopping list item @Description Updates name, category, quantity, checked state and notes of a shopping list item @Tags shopping\-list @Accept json @Produce json @Param id path int true "Shopping list item ID" @Param request body apiModel.UpdateShoppingListItemRequest true "Fields to update: name, category, quantity, checked, notes" @Success 200 \{object\} apiModel.ShoppingListItemResponse @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/shopping\-list/\{id\} \[patch\] @Security BearerAuth
+UpdateShoppingListItem updates a shopping list item of the caller's household @Summary Updates a shopping list item @Description Updates name, category, quantity, checked state and notes of a shopping list item. A recurrenceInterval marks the item recurring, changes its interval or stops it with an empty string; recurrencePaused pauses the recurrence and resumes it @Tags shopping\-list @Accept json @Produce json @Param id path int true "Shopping list item ID" @Param request body apiModel.UpdateShoppingListItemRequest true "Fields to update: name, category, quantity, checked, notes, recurrenceInterval, recurrencePaused" @Success 200 \{object\} apiModel.ShoppingListItemResponse @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/shopping\-list/\{id\} \[patch\] @Security BearerAuth
 
 <a name="UpdateStorageLocation"></a>
 ## func [UpdateStorageLocation](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/storage_location.go#L85>)
@@ -7921,6 +8005,7 @@ import "github.com/Isotop7/proviant/controllers/database"
 
 - [Constants](<#constants>)
 - [func ApplyHouseholdShelfLife\(product \*dbModel.Product, defaults map\[string\]HouseholdCategoryDefaults, categoryKey \*string\)](<#ApplyHouseholdShelfLife>)
+- [func ApplyPurchaseToRecurrence\(tx \*gorm.DB, item \*database.ShoppingListItem, at time.Time, productID uint\) error](<#ApplyPurchaseToRecurrence>)
 - [func BuildUseFirstProducts\(products \[\]database.Product, limit int\) \[\]apiModel.StatsUseFirstProduct](<#BuildUseFirstProducts>)
 - [func CanonicalCategoryKey\(resolver \*CategoryResolver, key \*string\) \(\*string, error\)](<#CanonicalCategoryKey>)
 - [func ExpiringProductStats\(product \*database.Product, expirationTime time.Time\) apiModel.StatsExpiringProduct](<#ExpiringProductStats>)
@@ -8220,7 +8305,6 @@ import "github.com/Isotop7/proviant/controllers/database"
   - [func \(r \*ShoppingListItemRepositoryImpl\) PurchaseWithProduct\(item \*database.ShoppingListItem, product \*database.Product\) error](<#ShoppingListItemRepositoryImpl.PurchaseWithProduct>)
   - [func \(r \*ShoppingListItemRepositoryImpl\) SetChecked\(id, householdID uint, checked bool\) error](<#ShoppingListItemRepositoryImpl.SetChecked>)
   - [func \(r \*ShoppingListItemRepositoryImpl\) ToggleChecked\(id, householdID uint\) error](<#ShoppingListItemRepositoryImpl.ToggleChecked>)
-  - [func \(r \*ShoppingListItemRepositoryImpl\) Update\(item \*database.ShoppingListItem\) error](<#ShoppingListItemRepositoryImpl.Update>)
 - [type ShoppingListItemSyncRefRepository](<#ShoppingListItemSyncRefRepository>)
 - [type ShoppingListItemSyncRefRepositoryImpl](<#ShoppingListItemSyncRefRepositoryImpl>)
   - [func NewShoppingListItemSyncRefRepository\(db \*gorm.DB\) \*ShoppingListItemSyncRefRepositoryImpl](<#NewShoppingListItemSyncRefRepository>)
@@ -8229,6 +8313,15 @@ import "github.com/Isotop7/proviant/controllers/database"
   - [func \(r \*ShoppingListItemSyncRefRepositoryImpl\) DeleteByID\(id, householdID uint\) error](<#ShoppingListItemSyncRefRepositoryImpl.DeleteByID>)
   - [func \(r \*ShoppingListItemSyncRefRepositoryImpl\) ListByHouseholdAndProvider\(householdID uint, provider string\) \(\[\]database.ShoppingListItemSyncRef, error\)](<#ShoppingListItemSyncRefRepositoryImpl.ListByHouseholdAndProvider>)
   - [func \(r \*ShoppingListItemSyncRefRepositoryImpl\) Upsert\(ref \*database.ShoppingListItemSyncRef\) error](<#ShoppingListItemSyncRefRepositoryImpl.Upsert>)
+- [type ShoppingListRecurrenceRepository](<#ShoppingListRecurrenceRepository>)
+- [type ShoppingListRecurrenceRepositoryImpl](<#ShoppingListRecurrenceRepositoryImpl>)
+  - [func NewShoppingListRecurrenceRepository\(db \*gorm.DB\) \*ShoppingListRecurrenceRepositoryImpl](<#NewShoppingListRecurrenceRepository>)
+  - [func \(r \*ShoppingListRecurrenceRepositoryImpl\) Create\(recurrence \*database.ShoppingListRecurrence\) error](<#ShoppingListRecurrenceRepositoryImpl.Create>)
+  - [func \(r \*ShoppingListRecurrenceRepositoryImpl\) CreateWithItem\(recurrence \*database.ShoppingListRecurrence, item \*database.ShoppingListItem\) error](<#ShoppingListRecurrenceRepositoryImpl.CreateWithItem>)
+  - [func \(r \*ShoppingListRecurrenceRepositoryImpl\) GetByID\(id, householdID uint\) \(\*database.ShoppingListRecurrence, error\)](<#ShoppingListRecurrenceRepositoryImpl.GetByID>)
+  - [func \(r \*ShoppingListRecurrenceRepositoryImpl\) ListByHousehold\(householdID uint\) \(\[\]database.ShoppingListRecurrence, error\)](<#ShoppingListRecurrenceRepositoryImpl.ListByHousehold>)
+  - [func \(r \*ShoppingListRecurrenceRepositoryImpl\) MaterializeDue\(householdID uint, now time.Time\) \(int, error\)](<#ShoppingListRecurrenceRepositoryImpl.MaterializeDue>)
+  - [func \(r \*ShoppingListRecurrenceRepositoryImpl\) SaveItemWithRecurrence\(item \*database.ShoppingListItem, recurrence \*database.ShoppingListRecurrence, stop bool\) error](<#ShoppingListRecurrenceRepositoryImpl.SaveItemWithRecurrence>)
 - [type StorageLocationRepository](<#StorageLocationRepository>)
   - [func NewStorageLocationRepository\(db \*gorm.DB\) \*StorageLocationRepository](<#NewStorageLocationRepository>)
   - [func \(r \*StorageLocationRepository\) Create\(userID uint, name, icon string, sortOrder int\) \(database.StorageLocation, error\)](<#StorageLocationRepository.Create>)
@@ -8357,6 +8450,17 @@ func ApplyHouseholdShelfLife(product *dbModel.Product, defaults map[string]House
 ApplyHouseholdShelfLife fills the expiry date and the days\-after\-opening of a product from the household's default for its category. A date the request carried is never overwritten: the user may have corrected the suggestion.
 
 A category the household gave no shelf life for keeps the product without a date — a zero\-day shelf life would expire the product on the day it was bought.
+
+<a name="ApplyPurchaseToRecurrence"></a>
+## func [ApplyPurchaseToRecurrence](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L250>)
+
+```go
+func ApplyPurchaseToRecurrence(tx *gorm.DB, item *database.ShoppingListItem, at time.Time, productID uint) error
+```
+
+ApplyPurchaseToRecurrence resets the cycle of the recurrence a purchased item belongs to. It runs inside the purchase transaction: a purchase that did not reset the cycle, and a cycle reset without the purchase, would both be wrong.
+
+The recurrence adopts the product the purchase landed in: the link exists for the auto list, and the household has just shown what it buys.
 
 <a name="BuildUseFirstProducts"></a>
 ## func [BuildUseFirstProducts](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_stats_repository.go#L497>)
@@ -10214,7 +10318,7 @@ func NewProductHouseholdRepository(db *gorm.DB) *ProductHouseholdRepository
 
 
 <a name="ProductHouseholdRepository.GetExpiringInDays"></a>
-### func \(\*ProductHouseholdRepository\) [GetExpiringInDays](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L283>)
+### func \(\*ProductHouseholdRepository\) [GetExpiringInDays](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L292>)
 
 ```go
 func (r *ProductHouseholdRepository) GetExpiringInDays(userID uint, days int) ([]database.Product, error)
@@ -10223,7 +10327,7 @@ func (r *ProductHouseholdRepository) GetExpiringInDays(userID uint, days int) ([
 
 
 <a name="ProductHouseholdRepository.GetExpiringProductsByHousehold"></a>
-### func \(\*ProductHouseholdRepository\) [GetExpiringProductsByHousehold](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L252>)
+### func \(\*ProductHouseholdRepository\) [GetExpiringProductsByHousehold](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L261>)
 
 ```go
 func (r *ProductHouseholdRepository) GetExpiringProductsByHousehold(householdID uint, daysAhead int) ([]database.Product, error)
@@ -10232,7 +10336,7 @@ func (r *ProductHouseholdRepository) GetExpiringProductsByHousehold(householdID 
 GetExpiringProductsByHousehold returns non\-private products for a household whose effective expiry \(earlier of printed ExpireAt and OpenedAt\+DaysAfterOpening\) falls in the window \[startOfToday, endOfWindow\].
 
 <a name="ProductHouseholdRepository.GetFrequentlyBoughtProducts"></a>
-### func \(\*ProductHouseholdRepository\) [GetFrequentlyBoughtProducts](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L376>)
+### func \(\*ProductHouseholdRepository\) [GetFrequentlyBoughtProducts](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L385>)
 
 ```go
 func (r *ProductHouseholdRepository) GetFrequentlyBoughtProducts(userID uint, limit int) ([]apiModel.FrequentProduct, error)
@@ -10259,7 +10363,7 @@ func (r *ProductHouseholdRepository) GetHouseholdProductsForBackup(householdID u
 GetHouseholdProductsForBackup returns every active household product including private rows. A backup exists to reproduce the household, so the privacy scope every user\-facing query applies must not silently drop a member's private stock from the file.
 
 <a name="ProductHouseholdRepository.GetLastInsertedProduct"></a>
-### func \(\*ProductHouseholdRepository\) [GetLastInsertedProduct](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L427>)
+### func \(\*ProductHouseholdRepository\) [GetLastInsertedProduct](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L436>)
 
 ```go
 func (r *ProductHouseholdRepository) GetLastInsertedProduct(householdID uint) (database.Product, error)
@@ -10268,7 +10372,7 @@ func (r *ProductHouseholdRepository) GetLastInsertedProduct(householdID uint) (d
 
 
 <a name="ProductHouseholdRepository.GetLastNotifiedProduct"></a>
-### func \(\*ProductHouseholdRepository\) [GetLastNotifiedProduct](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L414>)
+### func \(\*ProductHouseholdRepository\) [GetLastNotifiedProduct](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/product_household_repository.go#L423>)
 
 ```go
 func (r *ProductHouseholdRepository) GetLastNotifiedProduct(householdID uint) (database.Product, error)
@@ -11186,48 +11290,49 @@ type RecipeRepositoryInterface interface {
 ```
 
 <a name="RepositoryContainer"></a>
-## type [RepositoryContainer](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/container.go#L13-L50>)
+## type [RepositoryContainer](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/container.go#L13-L51>)
 
 RepositoryContainer holds all repository interfaces. Injected into the Gin context under the key "repos" so handlers can depend on interfaces rather than constructing concrete types.
 
 ```go
 type RepositoryContainer struct {
-    Products              ProductRepositoryInterface
-    ProductLists          ProductListRepositoryInterface
-    ProductStock          ProductStockRepositoryInterface
-    ProductSearch         ProductSearchRepositoryInterface
-    ProductStats          ProductStatsRepositoryInterface
-    ProductHousehold      ProductHouseholdRepositoryInterface
-    ProductDigest         ProductDigestRepositoryInterface
-    OpenFoodFactsCache    OpenFoodFactsCacheRepositoryInterface
-    Users                 UserRepositoryInterface
-    Households            HouseholdRepositoryInterface
-    Invitations           InvitationRepositoryInterface
-    StorageLocations      StorageLocationRepositoryInterface
-    HouseholdCategories   HouseholdCategoryRepositoryInterface
-    Webhooks              WebhookRepositoryInterface
-    PATs                  PATRepositoryInterface
-    TOTPs                 TOTPRepositoryInterface
-    RecipeCaches          RecipeCacheRepositoryInterface
-    Recipes               RecipeRepositoryInterface
-    MealPlans             MealPlanRepositoryInterface
-    Savings               SavingsRepositoryInterface
-    WasteAnalytics        *WasteAnalyticsRepository
-    Notifications         NotificationRepositoryInterface
-    Streaks               StreakRepositoryInterface
-    ExpiryScan            ExpiryScanRepositoryInterface
-    CalendarTokens        CalendarTokenRepositoryInterface
-    AuditLogs             AuditLogRepositoryInterface
-    ActivityLogs          ActivityLogRepositoryInterface
-    ShoppingListItems     ShoppingListItemRepository
-    HouseholdIntegrations HouseholdIntegrationRepository
-    ShoppingListSyncRefs  ShoppingListItemSyncRefRepository
+    Products                ProductRepositoryInterface
+    ProductLists            ProductListRepositoryInterface
+    ProductStock            ProductStockRepositoryInterface
+    ProductSearch           ProductSearchRepositoryInterface
+    ProductStats            ProductStatsRepositoryInterface
+    ProductHousehold        ProductHouseholdRepositoryInterface
+    ProductDigest           ProductDigestRepositoryInterface
+    OpenFoodFactsCache      OpenFoodFactsCacheRepositoryInterface
+    Users                   UserRepositoryInterface
+    Households              HouseholdRepositoryInterface
+    Invitations             InvitationRepositoryInterface
+    StorageLocations        StorageLocationRepositoryInterface
+    HouseholdCategories     HouseholdCategoryRepositoryInterface
+    Webhooks                WebhookRepositoryInterface
+    PATs                    PATRepositoryInterface
+    TOTPs                   TOTPRepositoryInterface
+    RecipeCaches            RecipeCacheRepositoryInterface
+    Recipes                 RecipeRepositoryInterface
+    MealPlans               MealPlanRepositoryInterface
+    Savings                 SavingsRepositoryInterface
+    WasteAnalytics          *WasteAnalyticsRepository
+    Notifications           NotificationRepositoryInterface
+    Streaks                 StreakRepositoryInterface
+    ExpiryScan              ExpiryScanRepositoryInterface
+    CalendarTokens          CalendarTokenRepositoryInterface
+    AuditLogs               AuditLogRepositoryInterface
+    ActivityLogs            ActivityLogRepositoryInterface
+    ShoppingListItems       ShoppingListItemRepository
+    ShoppingListRecurrences ShoppingListRecurrenceRepository
+    HouseholdIntegrations   HouseholdIntegrationRepository
+    ShoppingListSyncRefs    ShoppingListItemSyncRefRepository
     // contains filtered or unexported fields
 }
 ```
 
 <a name="NewRepositoryContainer"></a>
-### func [NewRepositoryContainer](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/container.go#L56>)
+### func [NewRepositoryContainer](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/container.go#L57>)
 
 ```go
 func NewRepositoryContainer(db *gorm.DB, logger *zerolog.Logger) *RepositoryContainer
@@ -11236,7 +11341,7 @@ func NewRepositoryContainer(db *gorm.DB, logger *zerolog.Logger) *RepositoryCont
 NewRepositoryContainer creates a RepositoryContainer backed by GORM implementations. logger may be nil \(tests\); the audit repository needs it to warn about entries that fail household attribution, because such an entry stays invisible to every household.
 
 <a name="RepositoryContainer.WithContext"></a>
-### func \(\*RepositoryContainer\) [WithContext](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/container.go#L101>)
+### func \(\*RepositoryContainer\) [WithContext](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/container.go#L103>)
 
 ```go
 func (c *RepositoryContainer) WithContext(ctx context.Context) *RepositoryContainer
@@ -11335,7 +11440,7 @@ func SearchParameterEnumFromString(str string) SearchParameterEnum
 
 
 <a name="ShoppingListItemRepository"></a>
-## type [ShoppingListItemRepository](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L10-L20>)
+## type [ShoppingListItemRepository](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L12-L21>)
 
 
 
@@ -11344,7 +11449,6 @@ type ShoppingListItemRepository interface {
     Create(item *database.ShoppingListItem) error
     GetByID(id, householdID uint) (*database.ShoppingListItem, error)
     ListByHousehold(householdID uint) ([]database.ShoppingListItem, error)
-    Update(item *database.ShoppingListItem) error
     Delete(id, householdID uint) error
     ToggleChecked(id, householdID uint) error
     SetChecked(id, householdID uint, checked bool) error
@@ -11354,7 +11458,7 @@ type ShoppingListItemRepository interface {
 ```
 
 <a name="ShoppingListItemRepositoryImpl"></a>
-## type [ShoppingListItemRepositoryImpl](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L24-L26>)
+## type [ShoppingListItemRepositoryImpl](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L25-L27>)
 
 
 
@@ -11365,7 +11469,7 @@ type ShoppingListItemRepositoryImpl struct {
 ```
 
 <a name="NewShoppingListItemRepository"></a>
-### func [NewShoppingListItemRepository](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L28>)
+### func [NewShoppingListItemRepository](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L29>)
 
 ```go
 func NewShoppingListItemRepository(db *gorm.DB) *ShoppingListItemRepositoryImpl
@@ -11374,7 +11478,7 @@ func NewShoppingListItemRepository(db *gorm.DB) *ShoppingListItemRepositoryImpl
 
 
 <a name="ShoppingListItemRepositoryImpl.Create"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [Create](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L32>)
+### func \(\*ShoppingListItemRepositoryImpl\) [Create](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L33>)
 
 ```go
 func (r *ShoppingListItemRepositoryImpl) Create(item *database.ShoppingListItem) error
@@ -11383,7 +11487,7 @@ func (r *ShoppingListItemRepositoryImpl) Create(item *database.ShoppingListItem)
 
 
 <a name="ShoppingListItemRepositoryImpl.Delete"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [Delete](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L99>)
+### func \(\*ShoppingListItemRepositoryImpl\) [Delete](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L140>)
 
 ```go
 func (r *ShoppingListItemRepositoryImpl) Delete(id, householdID uint) error
@@ -11392,7 +11496,7 @@ func (r *ShoppingListItemRepositoryImpl) Delete(id, householdID uint) error
 
 
 <a name="ShoppingListItemRepositoryImpl.GetByID"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [GetByID](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L36>)
+### func \(\*ShoppingListItemRepositoryImpl\) [GetByID](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L37>)
 
 ```go
 func (r *ShoppingListItemRepositoryImpl) GetByID(id, householdID uint) (*database.ShoppingListItem, error)
@@ -11401,7 +11505,7 @@ func (r *ShoppingListItemRepositoryImpl) GetByID(id, householdID uint) (*databas
 
 
 <a name="ShoppingListItemRepositoryImpl.ListByHousehold"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [ListByHousehold](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L46>)
+### func \(\*ShoppingListItemRepositoryImpl\) [ListByHousehold](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L48>)
 
 ```go
 func (r *ShoppingListItemRepositoryImpl) ListByHousehold(householdID uint) ([]database.ShoppingListItem, error)
@@ -11410,7 +11514,7 @@ func (r *ShoppingListItemRepositoryImpl) ListByHousehold(householdID uint) ([]da
 
 
 <a name="ShoppingListItemRepositoryImpl.PurchaseIntoProduct"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [PurchaseIntoProduct](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L150>)
+### func \(\*ShoppingListItemRepositoryImpl\) [PurchaseIntoProduct](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L199>)
 
 ```go
 func (r *ShoppingListItemRepositoryImpl) PurchaseIntoProduct(item *database.ShoppingListItem, productID uint, packs int) error
@@ -11419,7 +11523,7 @@ func (r *ShoppingListItemRepositoryImpl) PurchaseIntoProduct(item *database.Shop
 PurchaseIntoProduct adds the bought packs to the product the item already points at and checks the item in one transaction. No second row is written: the household already tracks this product, so the packs belong to it.
 
 <a name="ShoppingListItemRepositoryImpl.PurchaseWithProduct"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [PurchaseWithProduct](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L122>)
+### func \(\*ShoppingListItemRepositoryImpl\) [PurchaseWithProduct](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L163>)
 
 ```go
 func (r *ShoppingListItemRepositoryImpl) PurchaseWithProduct(item *database.ShoppingListItem, product *database.Product) error
@@ -11428,7 +11532,7 @@ func (r *ShoppingListItemRepositoryImpl) PurchaseWithProduct(item *database.Shop
 PurchaseWithProduct creates the bought product and checks the item in one transaction: either both land, or the item stays unchecked and no product exists. The product belongs to the household of the item, so the link can never point at a product another household can see.
 
 <a name="ShoppingListItemRepositoryImpl.SetChecked"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [SetChecked](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L112>)
+### func \(\*ShoppingListItemRepositoryImpl\) [SetChecked](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L153>)
 
 ```go
 func (r *ShoppingListItemRepositoryImpl) SetChecked(id, householdID uint, checked bool) error
@@ -11437,19 +11541,10 @@ func (r *ShoppingListItemRepositoryImpl) SetChecked(id, householdID uint, checke
 SetChecked writes the checked state of an item without touching the rest of the row. A write that only needs the checked state must not carry the rest of the row with it: a stale copy would undo a purchase's product link.
 
 <a name="ShoppingListItemRepositoryImpl.ToggleChecked"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [ToggleChecked](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L103>)
+### func \(\*ShoppingListItemRepositoryImpl\) [ToggleChecked](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L144>)
 
 ```go
 func (r *ShoppingListItemRepositoryImpl) ToggleChecked(id, householdID uint) error
-```
-
-
-
-<a name="ShoppingListItemRepositoryImpl.Update"></a>
-### func \(\*ShoppingListItemRepositoryImpl\) [Update](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_item_repository.go#L95>)
-
-```go
-func (r *ShoppingListItemRepositoryImpl) Update(item *database.ShoppingListItem) error
 ```
 
 
@@ -11533,6 +11628,102 @@ func (r *ShoppingListItemSyncRefRepositoryImpl) Upsert(ref *database.ShoppingLis
 ```
 
 
+
+<a name="ShoppingListRecurrenceRepository"></a>
+## type [ShoppingListRecurrenceRepository](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L16-L23>)
+
+ShoppingListRecurrenceRepository is the household's view of what it buys on a rhythm: the templates the list is written from, and the pass that turns a due template into the item of its next cycle.
+
+```go
+type ShoppingListRecurrenceRepository interface {
+    Create(recurrence *database.ShoppingListRecurrence) error
+    CreateWithItem(recurrence *database.ShoppingListRecurrence, item *database.ShoppingListItem) error
+    SaveItemWithRecurrence(item *database.ShoppingListItem, recurrence *database.ShoppingListRecurrence, stop bool) error
+    GetByID(id, householdID uint) (*database.ShoppingListRecurrence, error)
+    ListByHousehold(householdID uint) ([]database.ShoppingListRecurrence, error)
+    MaterializeDue(householdID uint, now time.Time) (int, error)
+}
+```
+
+<a name="ShoppingListRecurrenceRepositoryImpl"></a>
+## type [ShoppingListRecurrenceRepositoryImpl](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L27-L29>)
+
+
+
+```go
+type ShoppingListRecurrenceRepositoryImpl struct {
+    DB *gorm.DB
+}
+```
+
+<a name="NewShoppingListRecurrenceRepository"></a>
+### func [NewShoppingListRecurrenceRepository](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L31>)
+
+```go
+func NewShoppingListRecurrenceRepository(db *gorm.DB) *ShoppingListRecurrenceRepositoryImpl
+```
+
+
+
+<a name="ShoppingListRecurrenceRepositoryImpl.Create"></a>
+### func \(\*ShoppingListRecurrenceRepositoryImpl\) [Create](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L35>)
+
+```go
+func (r *ShoppingListRecurrenceRepositoryImpl) Create(recurrence *database.ShoppingListRecurrence) error
+```
+
+
+
+<a name="ShoppingListRecurrenceRepositoryImpl.CreateWithItem"></a>
+### func \(\*ShoppingListRecurrenceRepositoryImpl\) [CreateWithItem](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L41>)
+
+```go
+func (r *ShoppingListRecurrenceRepositoryImpl) CreateWithItem(recurrence *database.ShoppingListRecurrence, item *database.ShoppingListItem) error
+```
+
+CreateWithItem writes a recurrence and the item of its first cycle together: a template without an item would come due before anything is on the list.
+
+<a name="ShoppingListRecurrenceRepositoryImpl.GetByID"></a>
+### func \(\*ShoppingListRecurrenceRepositoryImpl\) [GetByID](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L133>)
+
+```go
+func (r *ShoppingListRecurrenceRepositoryImpl) GetByID(id, householdID uint) (*database.ShoppingListRecurrence, error)
+```
+
+
+
+<a name="ShoppingListRecurrenceRepositoryImpl.ListByHousehold"></a>
+### func \(\*ShoppingListRecurrenceRepositoryImpl\) [ListByHousehold](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L141>)
+
+```go
+func (r *ShoppingListRecurrenceRepositoryImpl) ListByHousehold(householdID uint) ([]database.ShoppingListRecurrence, error)
+```
+
+
+
+<a name="ShoppingListRecurrenceRepositoryImpl.MaterializeDue"></a>
+### func \(\*ShoppingListRecurrenceRepositoryImpl\) [MaterializeDue](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L157>)
+
+```go
+func (r *ShoppingListRecurrenceRepositoryImpl) MaterializeDue(householdID uint, now time.Time) (int, error)
+```
+
+MaterializeDue writes the item of the next cycle for every recurrence of the household that has come due, and removes the item of the cycle that ended. It returns how many cycles were written.
+
+The pass is a write, so it is called by the two paths a human reads the list through and never by the sync worker: a cycle nobody has seen yet must not reach a provider. A recurrence that fails is left for the next read; the first failure is returned so the caller can log it.
+
+<a name="ShoppingListRecurrenceRepositoryImpl.SaveItemWithRecurrence"></a>
+### func \(\*ShoppingListRecurrenceRepositoryImpl\) [SaveItemWithRecurrence](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/shopping_list_recurrence_repository.go#L62>)
+
+```go
+func (r *ShoppingListRecurrenceRepositoryImpl) SaveItemWithRecurrence(item *database.ShoppingListItem, recurrence *database.ShoppingListRecurrence, stop bool) error
+```
+
+SaveItemWithRecurrence writes the item and the recurrence it belongs to in one transaction: the row and the template that writes its next cycles must not disagree.
+
+A recurrence without an id is created and linked to the item, a recurrence with an id is saved, and with stop set the recurrence is deleted and the item is unlinked instead. A nil recurrence only writes the item.
+
+Both writes carry the columns this path owns: a purchase that lands between the read and the write keeps its own product link and stamp, and a row that was deleted in the meantime is answered as gone instead of being written back.
 
 <a name="StorageLocationRepository"></a>
 ## type [StorageLocationRepository](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/database/storage_location_repository.go#L23-L25>)
@@ -13049,7 +13240,7 @@ type CreateRecipeRequest struct {
 ```
 
 <a name="CreateShoppingListItemRequest"></a>
-## type [CreateShoppingListItemRequest](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/shopping_list.go#L4-L10>)
+## type [CreateShoppingListItemRequest](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/shopping_list.go#L4-L13>)
 
 CreateShoppingListItemRequest is the request body for POST /api/v1/shopping\-list.
 
@@ -13060,6 +13251,9 @@ type CreateShoppingListItemRequest struct {
     Category  string `json:"category"`
     Quantity  int    `json:"quantity"`
     Notes     string `json:"notes"`
+    // RecurrenceInterval makes the item recur. It is one of weekly,
+    // fortnightly or monthly; without it the item is bought once.
+    RecurrenceInterval *string `json:"recurrenceInterval"`
 }
 ```
 
@@ -13295,7 +13489,7 @@ type GenerateShoppingListRequest struct {
 ```
 
 <a name="HouseholdApplicationResponse"></a>
-## type [HouseholdApplicationResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L408-L414>)
+## type [HouseholdApplicationResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L420-L426>)
 
 HouseholdApplicationResponse is the client\-facing view of a household application.
 
@@ -13310,7 +13504,7 @@ type HouseholdApplicationResponse struct {
 ```
 
 <a name="NewHouseholdApplicationResponses"></a>
-### func [NewHouseholdApplicationResponses](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L417>)
+### func [NewHouseholdApplicationResponses](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L429>)
 
 ```go
 func NewHouseholdApplicationResponses[T dbModel.HouseholdApplication | *dbModel.HouseholdApplication](applications []T) []HouseholdApplicationResponse
@@ -13391,7 +13585,7 @@ func NewHouseholdIntegrationResponses(integrations []dbModel.HouseholdIntegratio
 NewHouseholdIntegrationResponses converts a slice of HouseholdIntegration models into response DTOs.
 
 <a name="HouseholdInvitationResponse"></a>
-## type [HouseholdInvitationResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L367-L374>)
+## type [HouseholdInvitationResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L379-L386>)
 
 HouseholdInvitationResponse is the client\-facing view of a pending invitation.
 
@@ -13407,7 +13601,7 @@ type HouseholdInvitationResponse struct {
 ```
 
 <a name="NewHouseholdInvitationResponses"></a>
-### func [NewHouseholdInvitationResponses](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L377>)
+### func [NewHouseholdInvitationResponses](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L389>)
 
 ```go
 func NewHouseholdInvitationResponses[T dbModel.HouseholdInvitation | *dbModel.HouseholdInvitation](invitations []T) []HouseholdInvitationResponse
@@ -13683,7 +13877,7 @@ type OnboardingStateResponse struct {
 ```
 
 <a name="OpenFoodFactsCacheResponse"></a>
-## type [OpenFoodFactsCacheResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L448-L457>)
+## type [OpenFoodFactsCacheResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L460-L469>)
 
 OpenFoodFactsCacheResponse is the client\-facing view of a cached OpenFoodFacts lookup.
 
@@ -13701,7 +13895,7 @@ type OpenFoodFactsCacheResponse struct {
 ```
 
 <a name="NewOpenFoodFactsCacheResponse"></a>
-### func [NewOpenFoodFactsCacheResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L460>)
+### func [NewOpenFoodFactsCacheResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L472>)
 
 ```go
 func NewOpenFoodFactsCacheResponse(entry *dbModel.OpenFoodFactsCache) OpenFoodFactsCacheResponse
@@ -13869,7 +14063,7 @@ type ProductSummaryResponse struct {
 ```
 
 <a name="PurchaseShoppingListItemRequest"></a>
-## type [PurchaseShoppingListItemRequest](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/shopping_list.go#L23-L51>)
+## type [PurchaseShoppingListItemRequest](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/shopping_list.go#L32-L60>)
 
 PurchaseShoppingListItemRequest is the request body for POST /api/v1/shopping\-list/\{id\}/purchase.
 
@@ -13906,7 +14100,7 @@ type PurchaseShoppingListItemRequest struct {
 ```
 
 <a name="PurchaseShoppingListItemResponse"></a>
-## type [PurchaseShoppingListItemResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/shopping_list.go#L55-L61>)
+## type [PurchaseShoppingListItemResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/shopping_list.go#L64-L70>)
 
 PurchaseShoppingListItemResponse is the answer to a purchase: the item as it now stands and the product the purchase landed in.
 
@@ -14090,31 +14284,39 @@ type SavingsStatsResponse struct {
 ```
 
 <a name="ShoppingListItemResponse"></a>
-## type [ShoppingListItemResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L312-L327>)
+## type [ShoppingListItemResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L312-L335>)
 
 ShoppingListItemResponse is the client\-facing view of a shopping list entry.
 
 ```go
 type ShoppingListItemResponse struct {
-    ID        uint   `json:"id"`
-    ProductID *uint  `json:"productId"`
-    Name      string `json:"name"`
-    Category  string `json:"category"`
+    ID        uint  `json:"id"`
+    ProductID *uint `json:"productId"`
+    // RecurringItemID is the recurrence this entry is the current cycle of,
+    // nil for an entry that is bought once.
+    RecurringItemID *uint  `json:"recurringItemId,omitempty"`
+    Name            string `json:"name"`
+    Category        string `json:"category"`
     // CategoryKey is the canonical category the entry belongs to. It is what
     // the household's shelf-life defaults are looked up by.
     CategoryKey *string `json:"categoryKey,omitempty"`
     Quantity    int     `json:"quantity"`
     // PackSize is the size of one pack of the linked product, empty when the
     // entry is not linked to a product or the product has no known size.
-    PackSize  string `json:"packSize,omitempty"`
-    Checked   bool   `json:"checked"`
-    Notes     string `json:"notes"`
-    CreatedBy uint   `json:"createdBy"`
+    PackSize string `json:"packSize,omitempty"`
+    Checked  bool   `json:"checked"`
+    Notes    string `json:"notes"`
+    // The interval, the paused state and the next due date of the recurrence,
+    // empty for an entry that does not recur.
+    RecurrenceInterval  string     `json:"recurrenceInterval,omitempty"`
+    RecurrencePaused    bool       `json:"recurrencePaused"`
+    RecurrenceNextDueAt *time.Time `json:"recurrenceNextDueAt,omitempty"`
+    CreatedBy           uint       `json:"createdBy"`
 }
 ```
 
 <a name="NewShoppingListItemResponse"></a>
-### func [NewShoppingListItemResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L330>)
+### func [NewShoppingListItemResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L338>)
 
 ```go
 func NewShoppingListItemResponse[T dbModel.ShoppingListItem | *dbModel.ShoppingListItem](item T) ShoppingListItemResponse
@@ -14123,7 +14325,7 @@ func NewShoppingListItemResponse[T dbModel.ShoppingListItem | *dbModel.ShoppingL
 NewShoppingListItemResponse projects a shopping list entry onto the wire shape.
 
 <a name="NewShoppingListItemResponses"></a>
-### func [NewShoppingListItemResponses](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L355>)
+### func [NewShoppingListItemResponses](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/product.go#L367>)
 
 ```go
 func NewShoppingListItemResponses[T dbModel.ShoppingListItem | *dbModel.ShoppingListItem](items []T) []ShoppingListItemResponse
@@ -14372,7 +14574,7 @@ type UpdateRecipeRequest struct {
 ```
 
 <a name="UpdateShoppingListItemRequest"></a>
-## type [UpdateShoppingListItemRequest](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/shopping_list.go#L13-L19>)
+## type [UpdateShoppingListItemRequest](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/shopping_list.go#L16-L28>)
 
 UpdateShoppingListItemRequest is the request body for PATCH /api/v1/shopping\-list/\{id\}.
 
@@ -14383,6 +14585,12 @@ type UpdateShoppingListItemRequest struct {
     Quantity *int    `json:"quantity"`
     Checked  *bool   `json:"checked"`
     Notes    *string `json:"notes"`
+    // RecurrenceInterval marks an item recurring, changes its interval, or
+    // stops it with an empty string.
+    RecurrenceInterval *string `json:"recurrenceInterval"`
+    // RecurrencePaused pauses a recurrence and resumes it. Resuming clears
+    // the cycles that were missed.
+    RecurrencePaused *bool `json:"recurrencePaused"`
 }
 ```
 
@@ -15702,6 +15910,7 @@ import "github.com/Isotop7/proviant/models/database"
 - [type SavingsRecord](<#SavingsRecord>)
 - [type ShoppingListItem](<#ShoppingListItem>)
 - [type ShoppingListItemSyncRef](<#ShoppingListItemSyncRef>)
+- [type ShoppingListRecurrence](<#ShoppingListRecurrence>)
 - [type StorageLocation](<#StorageLocation>)
 - [type Timestamp](<#Timestamp>)
 - [type TwoFactorRecoveryCode](<#TwoFactorRecoveryCode>)
@@ -16611,17 +16820,20 @@ type SavingsRecord struct {
 ```
 
 <a name="ShoppingListItem"></a>
-## type [ShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/models/database/shopping_list_item.go#L6-L24>)
+## type [ShoppingListItem](<https://github.com/Isotop7/proviant/blob/develop/src/models/database/shopping_list_item.go#L10-L37>)
 
 ShoppingListItem represents a user\-created shopping list entry.
 
 ```go
 type ShoppingListItem struct {
     gorm.Model
-    HouseholdID uint   `gorm:"index, not null"`
-    ProductID   *uint  `gorm:"index"`
-    Name        string `json:"name"`
-    Category    string `json:"category"`
+    HouseholdID uint  `gorm:"index, not null"`
+    ProductID   *uint `gorm:"index"`
+    // RecurringItemID is the recurrence this item is the current cycle of, nil
+    // for an item the household typed once.
+    RecurringItemID *uint  `gorm:"index"`
+    Name            string `json:"name"`
+    Category        string `json:"category"`
     // CategoryKey is the canonical category the item belongs to. It is what
     // the household's shelf-life defaults are looked up by; Category keeps
     // the free text.
@@ -16634,6 +16846,12 @@ type ShoppingListItem struct {
     // PackSize is the size of one pack of the linked product. It is display
     // metadata copied from the product, not a column of its own.
     PackSize string `gorm:"-" json:"packSize,omitempty"`
+
+    // The interval, the paused state and the next due date of the recurrence
+    // are display metadata copied from it, not columns of their own.
+    RecurrenceInterval  string     `gorm:"-" json:"recurrenceInterval,omitempty"`
+    RecurrencePaused    bool       `gorm:"-" json:"recurrencePaused"`
+    RecurrenceNextDueAt *time.Time `gorm:"-" json:"recurrenceNextDueAt,omitempty"`
 }
 ```
 
@@ -16652,6 +16870,38 @@ type ShoppingListItemSyncRef struct {
     ListID             string    `json:"listId,omitempty"`
     SyncedAt           time.Time `json:"syncedAt"`
     Status             string    `gorm:"not null;default:'synced'" json:"status"`
+}
+```
+
+<a name="ShoppingListRecurrence"></a>
+## type [ShoppingListRecurrence](<https://github.com/Isotop7/proviant/blob/develop/src/models/database/shopping_list_recurrence.go#L17-L38>)
+
+ShoppingListRecurrence is what a household buys on a rhythm. Every cycle writes one shopping list item from it and removes the item of the cycle before, so a name never exists twice on the list.
+
+The template never leaves the instance: a sync provider only ever sees the item of the current cycle. NextDueAt is a day in the container's zone \(see util/date.go\), and a cycle counts as bought when LastPurchasedAt is later than the CreatedAt of the item it wrote.
+
+```go
+type ShoppingListRecurrence struct {
+    gorm.Model
+    HouseholdID uint  `gorm:"index;not null"`
+    ProductID   *uint `gorm:"index"`
+    // CreatedBy is the member who set the recurrence up. Every cycle's item
+    // carries it, so a spawned row never claims a creator of zero.
+    CreatedBy       uint       `gorm:"not null;default:0"`
+    Name            string     `json:"name"`
+    Category        string     `json:"category"`
+    CategoryKey     *string    `gorm:"index" json:"categoryKey,omitempty"`
+    Quantity        int        `json:"quantity"`
+    Notes           string     `json:"notes"`
+    Interval        string     `gorm:"not null" json:"interval"`
+    LastPurchasedAt *time.Time `json:"lastPurchasedAt,omitempty"`
+    // CycleStartedAt is when the item of the current cycle was written. A cycle
+    // counts as bought when LastPurchasedAt is not earlier than it, so the
+    // decision stays on the recurrence instead of on a row that may be gone.
+    CycleStartedAt time.Time
+    NextDueAt      time.Time `gorm:"index" json:"nextDueAt"`
+    MissedCycles   int       `json:"missedCycles"`
+    Paused         bool      `gorm:"default:false" json:"paused"`
 }
 ```
 

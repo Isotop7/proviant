@@ -273,6 +273,19 @@ func QuantityLabel(lang string, quantity int) string {
 	return fmt.Sprintf("%d %s", quantity, i18n.T(lang, "common.qty"))
 }
 
+// RecurrenceLabel renders a recurrence interval the way every surface that
+// names one does, so the row, the section and the dialog cannot disagree.
+func RecurrenceLabel(lang, interval string) string {
+	switch interval {
+	case util.RecurrenceIntervalFortnightly:
+		return i18n.T(lang, "shoppingList.repeatFortnightly")
+	case util.RecurrenceIntervalMonthly:
+		return i18n.T(lang, "shoppingList.repeatMonthly")
+	default:
+		return i18n.T(lang, "shoppingList.repeatWeekly")
+	}
+}
+
 func flagReplace(source string) template.HTML {
 	var output strings.Builder
 	for elements := range strings.SplitSeq(source, ",") {
@@ -304,6 +317,9 @@ func templateFunctions(lang string) template.FuncMap {
 		"effectiveExpireAt":    effectiveExpireAt,
 		"quantityLabel": func(quantity int) string {
 			return QuantityLabel(lang, quantity)
+		},
+		"recurrenceLabel": func(interval string) string {
+			return RecurrenceLabel(lang, interval)
 		},
 	}
 	maps.Copy(functions, i18n.FuncMap(lang))

@@ -310,20 +310,28 @@ func NewLabelledProductResponses[T dbModel.Product | *dbModel.Product](products 
 
 // ShoppingListItemResponse is the client-facing view of a shopping list entry.
 type ShoppingListItemResponse struct {
-	ID        uint   `json:"id"`
-	ProductID *uint  `json:"productId"`
-	Name      string `json:"name"`
-	Category  string `json:"category"`
+	ID        uint  `json:"id"`
+	ProductID *uint `json:"productId"`
+	// RecurringItemID is the recurrence this entry is the current cycle of,
+	// nil for an entry that is bought once.
+	RecurringItemID *uint  `json:"recurringItemId,omitempty"`
+	Name            string `json:"name"`
+	Category        string `json:"category"`
 	// CategoryKey is the canonical category the entry belongs to. It is what
 	// the household's shelf-life defaults are looked up by.
 	CategoryKey *string `json:"categoryKey,omitempty"`
 	Quantity    int     `json:"quantity"`
 	// PackSize is the size of one pack of the linked product, empty when the
 	// entry is not linked to a product or the product has no known size.
-	PackSize  string `json:"packSize,omitempty"`
-	Checked   bool   `json:"checked"`
-	Notes     string `json:"notes"`
-	CreatedBy uint   `json:"createdBy"`
+	PackSize string `json:"packSize,omitempty"`
+	Checked  bool   `json:"checked"`
+	Notes    string `json:"notes"`
+	// The interval, the paused state and the next due date of the recurrence,
+	// empty for an entry that does not recur.
+	RecurrenceInterval  string     `json:"recurrenceInterval,omitempty"`
+	RecurrencePaused    bool       `json:"recurrencePaused"`
+	RecurrenceNextDueAt *time.Time `json:"recurrenceNextDueAt,omitempty"`
+	CreatedBy           uint       `json:"createdBy"`
 }
 
 // NewShoppingListItemResponse projects a shopping list entry onto the wire shape.
@@ -336,16 +344,20 @@ func NewShoppingListItemResponse[T dbModel.ShoppingListItem | *dbModel.ShoppingL
 			return ShoppingListItemResponse{}
 		}
 		return ShoppingListItemResponse{
-			ID:          typed.ID,
-			ProductID:   typed.ProductID,
-			Name:        typed.Name,
-			Category:    typed.Category,
-			CategoryKey: typed.CategoryKey,
-			Quantity:    typed.Quantity,
-			PackSize:    typed.PackSize,
-			Checked:     typed.Checked,
-			Notes:       typed.Notes,
-			CreatedBy:   typed.CreatedBy,
+			ID:                  typed.ID,
+			ProductID:           typed.ProductID,
+			RecurringItemID:     typed.RecurringItemID,
+			Name:                typed.Name,
+			Category:            typed.Category,
+			CategoryKey:         typed.CategoryKey,
+			Quantity:            typed.Quantity,
+			PackSize:            typed.PackSize,
+			Checked:             typed.Checked,
+			Notes:               typed.Notes,
+			RecurrenceInterval:  typed.RecurrenceInterval,
+			RecurrencePaused:    typed.RecurrencePaused,
+			RecurrenceNextDueAt: typed.RecurrenceNextDueAt,
+			CreatedBy:           typed.CreatedBy,
 		}
 	}
 	return ShoppingListItemResponse{}

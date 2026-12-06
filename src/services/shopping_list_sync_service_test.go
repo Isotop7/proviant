@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Isotop7/proviant/controllers"
 	"github.com/Isotop7/proviant/controllers/database"
@@ -158,6 +159,65 @@ func TestShoppingListSyncService(t *testing.T) {
 		}
 		if noop.PushCount != beforePushCount+1 {
 			t.Errorf("PushCount delta = %d, want 1 (bring should be skipped because BringEnabled=false)", noop.PushCount-beforePushCount)
+		}
+	})
+
+	t.Run("a replaced cycle leaves one remote entry", func(t *testing.T) {
+		recurrence := &dbModel.ShoppingListRecurrence{
+			HouseholdID: household.ID,
+			Name:        "Oat milk",
+			Quantity:    2,
+			Interval:    util.RecurrenceIntervalWeekly,
+			NextDueAt:   util.DayStart(time.Now()),
+		}
+		if err := repos.ShoppingListRecurrences.Create(recurrence); err != nil {
+			t.Fatalf("create recurrence: %v", err)
+		}
+		item := &dbModel.ShoppingListItem{
+			HouseholdID:     household.ID,
+			RecurringItemID: &recurrence.ID,
+			Name:            "Oat milk",
+			Quantity:        2,
+			CreatedBy:       user.ID,
+		}
+		if err := repos.ShoppingListItems.Create(item); err != nil {
+			t.Fatalf("create item: %v", err)
+		}
+		if err := svc.SyncHousehold(household.ID); err != nil {
+			t.Fatalf("SyncHousehold: %v", err)
+		}
+
+		if _, err := repos.ShoppingListRecurrences.MaterializeDue(household.ID, time.Now()); err != nil {
+			t.Fatalf("MaterializeDue: %v", err)
+		}
+		if err := svc.SyncHousehold(household.ID); err != nil {
+			t.Fatalf("SyncHousehold after the new cycle: %v", err)
+		}
+
+		items, err := repos.ShoppingListItems.ListByHousehold(household.ID)
+		if err != nil {
+			t.Fatalf("list items: %v", err)
+		}
+		cycleItems := 0
+		liveIDs := make(map[uint]bool, len(items))
+		for i := range items {
+			liveIDs[items[i].ID] = true
+			if items[i].Name == "Oat milk" {
+				cycleItems++
+			}
+		}
+		if cycleItems != 1 {
+			t.Errorf("items of the recurrence = %d, want 1 (the cycle that ended is gone)", cycleItems)
+		}
+
+		refs, err := repos.ShoppingListSyncRefs.ListByHouseholdAndProvider(household.ID, util.ShoppingListProviderTodoist)
+		if err != nil {
+			t.Fatalf("list refs: %v", err)
+		}
+		for i := range refs {
+			if !liveIDs[refs[i].ShoppingListItemID] {
+				t.Errorf("ref %+v points at an item that is no longer on the list", refs[i])
+			}
 		}
 	})
 }

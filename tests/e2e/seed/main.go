@@ -189,6 +189,25 @@ func seedHousehold(db *gorm.DB) error {
 		return fmt.Errorf("products: %w", err)
 	}
 
+	// The second list item is the current cycle of a recurrence that has come
+	// due, so the first read of the list writes the next cycle: the seeded row
+	// goes and a new one takes its place. A browser flow cannot wait a week for
+	// a due date, so the fixture is what proves a cycle reappears.
+	recurrence := dbModel.ShoppingListRecurrence{
+		Model:          gorm.Model{ID: 1},
+		HouseholdID:    1,
+		CreatedBy:      1,
+		Name:           "E2E Butter",
+		Category:       "Dairy",
+		Quantity:       2,
+		Interval:       util.RecurrenceIntervalWeekly,
+		CycleStartedAt: now,
+		NextDueAt:      now.AddDate(0, 0, -1),
+	}
+	if err := db.Create(&recurrence).Error; err != nil {
+		return fmt.Errorf("shopping list recurrence: %w", err)
+	}
+
 	// The shopping list page renders its container only when the household has
 	// items, so the check-an-item flow needs a list that is not empty.
 	items := []dbModel.ShoppingListItem{
@@ -201,12 +220,13 @@ func seedHousehold(db *gorm.DB) error {
 			CreatedBy:   1,
 		},
 		{
-			Model:       gorm.Model{ID: 2},
-			HouseholdID: 1,
-			Name:        "E2E Butter",
-			Category:    "Dairy",
-			Quantity:    2,
-			CreatedBy:   1,
+			Model:           gorm.Model{ID: 2},
+			HouseholdID:     1,
+			RecurringItemID: uintPtr(1),
+			Name:            "E2E Butter",
+			Category:        "Dairy",
+			Quantity:        2,
+			CreatedBy:       1,
 		},
 	}
 	if err := db.Create(&items).Error; err != nil {

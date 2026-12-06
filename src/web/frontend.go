@@ -1161,7 +1161,24 @@ func (frontend *Frontend) ShoppingList(ctx *gin.Context) {
 		return
 	}
 
+	// A cycle that is due is written here, where a human reads the list, and
+	// never in the repository: the sync worker reads the list too, and a cycle
+	// nobody has seen yet must not reach a provider.
+	if _, spawnErr := repos.ShoppingListRecurrences.MaterializeDue(householdID, time.Now()); spawnErr != nil {
+		logger.Warn().Msgf("Error writing due shopping list recurrences: %s", spawnErr)
+	}
+
 	items, _ := repos.ShoppingListItems.ListByHousehold(householdID)
+	recurrences, _ := repos.ShoppingListRecurrences.ListByHousehold(householdID)
+
+	// A recurrence is paused, resumed and stopped through the item of its
+	// current cycle, so the section needs to know which item that is.
+	recurrenceItems := make(map[uint]uint, len(items))
+	for i := range items {
+		if items[i].RecurringItemID != nil {
+			recurrenceItems[*items[i].RecurringItemID] = items[i].ID
+		}
+	}
 
 	autoProducts, _ := repos.ProductHousehold.GetSubThresholdProducts(userID)
 
@@ -1217,7 +1234,10 @@ func (frontend *Frontend) ShoppingList(ctx *gin.Context) {
 		"ItemsJSON":     toJSON(unchecked),
 		"CategoriesJSON": toJSON(apiModel.NewHouseholdCategoryResponses(
 			categories)),
-		"Locations": locations,
+		"Locations":       locations,
+		"Recurrences":     recurrences,
+		"HasRecurrences":  len(recurrences) > 0,
+		"RecurrenceItems": recurrenceItems,
 	}
 	templates.Render(ctx, frontend.TemplateCache, http.StatusOK, "base", "shoppingList.tmpl", pageData)
 }

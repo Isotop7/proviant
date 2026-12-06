@@ -189,3 +189,42 @@ func TestMonthWindowStartOpensTheRecentMonthWindow(t *testing.T) {
 		t.Errorf("RecentMonthKeys[0] = %q, want the window start %q", keys[0], MonthKey(start))
 	}
 }
+
+// A due date that lies in the past is walked forward by whole intervals until
+// it is in the future. A backlog of whole cycles lands on the next future date,
+// and a due date further back than the walk reaches falls back to one interval
+// from today instead of spinning over the whole calendar.
+func TestAdvanceRecurrencePast(t *testing.T) {
+	now := time.Date(2026, time.December, 6, 0, 0, 0, 0, time.Local)
+
+	t.Run("a due date in the future stays", func(t *testing.T) {
+		due := now.AddDate(0, 0, 7)
+		if got := AdvanceRecurrencePast(due, now, RecurrenceIntervalWeekly); !got.Equal(due) {
+			t.Errorf("AdvanceRecurrencePast() = %s, want %s", got, due)
+		}
+	})
+
+	t.Run("a backlog of whole cycles lands on the next future date", func(t *testing.T) {
+		got := AdvanceRecurrencePast(now.AddDate(0, 0, -21), now, RecurrenceIntervalWeekly)
+		want := now.AddDate(0, 0, 7)
+		if !got.Equal(want) {
+			t.Errorf("AdvanceRecurrencePast() = %s, want %s", got, want)
+		}
+	})
+
+	t.Run("a due date today is one interval away", func(t *testing.T) {
+		got := AdvanceRecurrencePast(now, now, RecurrenceIntervalFortnightly)
+		want := now.AddDate(0, 0, 14)
+		if !got.Equal(want) {
+			t.Errorf("AdvanceRecurrencePast() = %s, want %s", got, want)
+		}
+	})
+
+	t.Run("a due date further back than the walk reaches falls back", func(t *testing.T) {
+		got := AdvanceRecurrencePast(time.Time{}, now, RecurrenceIntervalWeekly)
+		want := NextRecurrenceDate(now, RecurrenceIntervalWeekly)
+		if !got.Equal(want) {
+			t.Errorf("AdvanceRecurrencePast() = %s, want %s", got, want)
+		}
+	})
+}

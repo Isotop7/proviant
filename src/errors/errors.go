@@ -184,6 +184,24 @@ var (
 	// item points at is gone: the packs of the purchase have nowhere to go.
 	ErrShoppingListItemProductGone = errors.New("the product of the shopping list item no longer exists")
 
+	// ErrInvalidRecurrenceInterval is thrown if a shopping list item is marked
+	// recurring with an interval the app does not know.
+	ErrInvalidRecurrenceInterval = errors.New("invalid recurrence interval (allowed: weekly, fortnightly, monthly)")
+
+	// ErrShoppingListRecurrenceMissing is thrown if a request pauses or resumes
+	// the recurrence of an item that does not recur.
+	ErrShoppingListRecurrenceMissing = errors.New("the shopping list item does not recur")
+
+	// ErrShoppingListRecurrenceNotFound is thrown if the recurrence of a
+	// shopping list item is gone when the item is written: the recurrence was
+	// stopped between the read and the write.
+	ErrShoppingListRecurrenceNotFound = errors.New("the recurrence of the shopping list item no longer exists")
+
+	// ErrShoppingListRecurrenceStopConflict is thrown if a request stops a
+	// recurrence and pauses or resumes it at the same time: the recurrence is
+	// gone, so there is nothing left to pause.
+	ErrShoppingListRecurrenceStopConflict = errors.New("a recurrence cannot be stopped and paused in one request")
+
 	// ErrIntegrationInvalidProvider is thrown if the requested shopping list sync provider is unknown.
 	ErrIntegrationInvalidProvider = errors.New("invalid shopping list sync provider")
 
