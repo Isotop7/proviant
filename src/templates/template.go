@@ -257,6 +257,13 @@ func derefUint(p *uint) uint {
 	return *p
 }
 
+func derefInt(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
 // effectiveExpireAt returns the effective expiry date for a product
 // (earlier of printed ExpireAt and OpenedAt + DaysAfterOpening days).
 // Used by templates to drive status badges and urgency text so the UI
@@ -314,6 +321,7 @@ func templateFunctions(lang string) template.FuncMap {
 		"splitString":          splitString,
 		"flagReplace":          flagReplace,
 		"derefUint":            derefUint,
+		"derefInt":             derefInt,
 		"effectiveExpireAt":    effectiveExpireAt,
 		"quantityLabel": func(quantity int) string {
 			return QuantityLabel(lang, quantity)

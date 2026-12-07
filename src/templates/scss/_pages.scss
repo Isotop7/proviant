@@ -371,3 +371,67 @@
 #categoryList .accordion-body {
   padding: 0 1rem .75rem;
 }
+
+//  Settings — a household category is a collapsed row: the name with the values
+//  that are set, and the form behind it. The list-group item keeps its own
+//  padding, so the accordion header and body carry none of their own.
+#householdCategoryList .accordion-item {
+  background: transparent;
+  border: 0;
+}
+
+#householdCategoryList .accordion-header {
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+}
+
+#householdCategoryList .accordion-body {
+  padding: var(--space-3) 0 0;
+}
+
+#householdCategoryList .cat-summary-name {
+  min-width: 0;
+  font-weight: 600;
+}
+
+#householdCategoryList .cat-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+#householdCategoryList .cat-row--hidden .cat-summary-name {
+  color: var(--muted);
+}
+
+#householdCategoryList .cat-row-actions .btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#householdCategoryList .btn-cat-save {
+  min-height: 44px;
+}
+
+// On a phone the name, the chips and the chevron no longer fit on one line, so
+// the chips take a line of their own under the name and the chevron stays with
+// the name.
+@media (max-width: 575.98px) {
+  #householdCategoryList .accordion-header {
+    flex-wrap: wrap;
+  }
+
+  #householdCategoryList .cat-summary-name {
+    flex: 1 1 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #householdCategoryList .cat-summary-chips {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
