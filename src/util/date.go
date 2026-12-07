@@ -21,6 +21,51 @@ func MonthStart(t time.Time) time.Time {
 	return time.Date(local.Year(), local.Month(), 1, 0, 0, 0, 0, time.Local)
 }
 
+// DayStart returns the first instant of the day t falls in, in the container's
+// zone.
+func DayStart(t time.Time) time.Time {
+	local := t.In(time.Local)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.Local)
+}
+
+// NextRecurrenceDate returns the day one recurrence interval after from, in
+// the container's zone. A month keeps its day of the month, so a monthly item
+// bought on the 31st comes due on the last day of a shorter month. An interval
+// that names none of the three is read as weekly: the column is validated
+// before it is written, so the fallback only keeps the arithmetic total.
+func NextRecurrenceDate(from time.Time, interval string) time.Time {
+	local := from.In(time.Local)
+	switch interval {
+	case RecurrenceIntervalFortnightly:
+		return local.AddDate(0, 0, 14)
+	case RecurrenceIntervalMonthly:
+		return local.AddDate(1, 0, 0)
+	default:
+		return local.AddDate(0, 0, 7)
+	}
+}
+
+// recurrenceCatchUpSteps bounds the walk of a due date that lies far in the
+// past. A corrupt or hand-edited row must not spin a loop over the whole
+// calendar; the cycles that far back were never written anyway.
+const recurrenceCatchUpSteps = 2000
+
+// AdvanceRecurrencePast returns the first due date strictly after now, walking
+// whole intervals from due. An instance that was off for weeks catches up in
+// one step instead of spawning a cycle per missed interval.
+func AdvanceRecurrencePast(due, now time.Time, interval string) time.Time {
+	next := due.In(time.Local)
+	for steps := 0; steps < recurrenceCatchUpSteps && !next.After(now); steps++ {
+		next = NextRecurrenceDate(next, interval)
+	}
+	if next.After(now) {
+		return next
+	}
+	// Further back than the bound reaches: the next cycle is one interval from
+	// today, because the cycles in between were never shown.
+	return NextRecurrenceDate(now, interval)
+}
+
 // MonthShift returns the first instant of the month that lies `months` away
 // from the month t falls in. It differs from time.AddDate on purpose: AddDate
 // carries the day of the month over and normalizes the overflow into the

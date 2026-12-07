@@ -44,6 +44,12 @@ const (
 	// product may carry it: a create that matches an existing row is answered
 	// with a duplicate prompt instead of a new row.
 	ManualAddBarcode = "4006381333900"
+
+	// E2EResetToken is the raw token behind the seeded password reset. The
+	// reset link only reaches the browser through a mail, which no browser flow
+	// can read, so the token is a fixture. It must change together with
+	// E2E_RESET_TOKEN in tests/e2e/fixtures.mjs.
+	E2EResetToken = "e2e-password-reset-token"
 )
 
 func main() {
@@ -132,6 +138,28 @@ func seedHousehold(db *gorm.DB) error {
 		return fmt.Errorf("onboarding state: %w", err)
 	}
 
+	// A pending reset for the seeded user, stored the way the production path
+	// stores it: only the SHA-256 digest of the raw token is persisted.
+	//
+	// The expiry is written in local time, exactly as
+	// controllers.GeneratePasswordResetToken writes it. ApplyPasswordReset
+	// compares expires_at against a local time inside SQL, which under the
+	// sqlite driver is a string comparison — a UTC expiry here reads as expired
+	// on any machine whose zone is not UTC.
+	//
+	// The window is a day rather than the production hour: the template is
+	// written once per run and copied into every test, so an hour would expire
+	// mid-run on a slow machine.
+	reset := dbModel.PasswordReset{
+		Model:     gorm.Model{ID: 1},
+		UserID:    1,
+		TokenHash: dbModel.HashPasswordResetToken(E2EResetToken),
+		ExpiresAt: time.Now().Add(24 * time.Hour),
+	}
+	if err := db.Create(&reset).Error; err != nil {
+		return fmt.Errorf("password reset: %w", err)
+	}
+
 	locations := []dbModel.StorageLocation{
 		{Model: gorm.Model{ID: 1}, HouseholdID: 1, Name: "Fridge", Icon: "🧊", SortOrder: 0},
 		{Model: gorm.Model{ID: 2}, HouseholdID: 1, Name: "Pantry", Icon: "🏪", SortOrder: 1},
@@ -189,6 +217,25 @@ func seedHousehold(db *gorm.DB) error {
 		return fmt.Errorf("products: %w", err)
 	}
 
+	// The second list item is the current cycle of a recurrence that has come
+	// due, so the first read of the list writes the next cycle: the seeded row
+	// goes and a new one takes its place. A browser flow cannot wait a week for
+	// a due date, so the fixture is what proves a cycle reappears.
+	recurrence := dbModel.ShoppingListRecurrence{
+		Model:          gorm.Model{ID: 1},
+		HouseholdID:    1,
+		CreatedBy:      1,
+		Name:           "E2E Butter",
+		Category:       "Dairy",
+		Quantity:       2,
+		Interval:       util.RecurrenceIntervalWeekly,
+		CycleStartedAt: now,
+		NextDueAt:      now.AddDate(0, 0, -1),
+	}
+	if err := db.Create(&recurrence).Error; err != nil {
+		return fmt.Errorf("shopping list recurrence: %w", err)
+	}
+
 	// The shopping list page renders its container only when the household has
 	// items, so the check-an-item flow needs a list that is not empty.
 	items := []dbModel.ShoppingListItem{
@@ -201,12 +248,13 @@ func seedHousehold(db *gorm.DB) error {
 			CreatedBy:   1,
 		},
 		{
-			Model:       gorm.Model{ID: 2},
-			HouseholdID: 1,
-			Name:        "E2E Butter",
-			Category:    "Dairy",
-			Quantity:    2,
-			CreatedBy:   1,
+			Model:           gorm.Model{ID: 2},
+			HouseholdID:     1,
+			RecurringItemID: uintPtr(1),
+			Name:            "E2E Butter",
+			Category:        "Dairy",
+			Quantity:        2,
+			CreatedBy:       1,
 		},
 	}
 	if err := db.Create(&items).Error; err != nil {

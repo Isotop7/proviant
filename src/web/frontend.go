@@ -106,15 +106,23 @@ func (frontend *Frontend) Root(ctx *gin.Context) {
 // @Produce      html
 // @Success      200  {string}  html
 // @Router       /web/auth [get]
+func passwordMinLength(ctx *gin.Context) int {
+	if cfgVal, ok := ctx.Get(util.ContextKeyProviantConfig); ok {
+		if cfg, ok := cfgVal.(*configuration.ProviantConfiguration); ok {
+			return cfg.Server.Authentication.PasswordMinLength
+		}
+	}
+	return authentication.DefaultPasswordMinLength
+}
+
 func (frontend *Frontend) Auth(ctx *gin.Context) {
-	minLength := 12
+	minLength := passwordMinLength(ctx)
 	requireUppercase := false
 	requireDigit := false
 	requireSpecial := false
 
 	if cfgVal, ok := ctx.Get(util.ContextKeyProviantConfig); ok {
 		if cfg, ok := cfgVal.(*configuration.ProviantConfiguration); ok {
-			minLength = cfg.Server.Authentication.PasswordMinLength
 			requireUppercase = cfg.Server.Authentication.PasswordRequireUppercase
 			requireDigit = cfg.Server.Authentication.PasswordRequireDigit
 			requireSpecial = cfg.Server.Authentication.PasswordRequireSpecial
@@ -218,7 +226,7 @@ func (frontend *Frontend) UserSettings(ctx *gin.Context) {
 		logger.Warn().Msgf("User settings: household categories: %s", categoriesErr)
 	}
 
-	minLength := 12
+	minLength := passwordMinLength(ctx)
 	requireUppercase := false
 	requireDigit := false
 	requireSpecial := false
@@ -238,7 +246,6 @@ func (frontend *Frontend) UserSettings(ctx *gin.Context) {
 
 	if cfgVal, ok := ctx.Get(util.ContextKeyProviantConfig); ok {
 		if cfg, ok := cfgVal.(*configuration.ProviantConfiguration); ok {
-			minLength = cfg.Server.Authentication.PasswordMinLength
 			requireUppercase = cfg.Server.Authentication.PasswordRequireUppercase
 			requireDigit = cfg.Server.Authentication.PasswordRequireDigit
 			requireSpecial = cfg.Server.Authentication.PasswordRequireSpecial
@@ -1161,7 +1168,24 @@ func (frontend *Frontend) ShoppingList(ctx *gin.Context) {
 		return
 	}
 
+	// A cycle that is due is written here, where a human reads the list, and
+	// never in the repository: the sync worker reads the list too, and a cycle
+	// nobody has seen yet must not reach a provider.
+	if _, spawnErr := repos.ShoppingListRecurrences.MaterializeDue(householdID, time.Now()); spawnErr != nil {
+		logger.Warn().Msgf("Error writing due shopping list recurrences: %s", spawnErr)
+	}
+
 	items, _ := repos.ShoppingListItems.ListByHousehold(householdID)
+	recurrences, _ := repos.ShoppingListRecurrences.ListByHousehold(householdID)
+
+	// A recurrence is paused, resumed and stopped through the item of its
+	// current cycle, so the section needs to know which item that is.
+	recurrenceItems := make(map[uint]uint, len(items))
+	for i := range items {
+		if items[i].RecurringItemID != nil {
+			recurrenceItems[*items[i].RecurringItemID] = items[i].ID
+		}
+	}
 
 	autoProducts, _ := repos.ProductHousehold.GetSubThresholdProducts(userID)
 
@@ -1217,7 +1241,10 @@ func (frontend *Frontend) ShoppingList(ctx *gin.Context) {
 		"ItemsJSON":     toJSON(unchecked),
 		"CategoriesJSON": toJSON(apiModel.NewHouseholdCategoryResponses(
 			categories)),
-		"Locations": locations,
+		"Locations":       locations,
+		"Recurrences":     recurrences,
+		"HasRecurrences":  len(recurrences) > 0,
+		"RecurrenceItems": recurrenceItems,
 	}
 	templates.Render(ctx, frontend.TemplateCache, http.StatusOK, "base", "shoppingList.tmpl", pageData)
 }
@@ -1328,6 +1355,7 @@ func (frontend *Frontend) ResetPassword(ctx *gin.Context) {
 		"Title":               "Reset Password",
 		"RouteAuth":           util.RouteAuth,
 		"RouteForgotPassword": util.RouteForgotPassword,
+		"PasswordMinLength":   passwordMinLength(ctx),
 		"BrandHeadline":       brand.Headline,
 		"BrandSub":            brand.Sub,
 		"BrandFeatures":       brand.Features,

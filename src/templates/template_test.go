@@ -239,6 +239,16 @@ func TestDerefUint(t *testing.T) {
 	}
 }
 
+func TestDerefInt(t *testing.T) {
+	one := 1
+	if got := derefInt(&one); got != 1 {
+		t.Errorf("derefInt(&1) = %d, want 1", got)
+	}
+	if got := derefInt(nil); got != 0 {
+		t.Errorf("derefInt(nil) = %d, want 0", got)
+	}
+}
+
 func TestEffectiveExpireAtTemplateFunc(t *testing.T) {
 	expire := time.Now().Add(24 * time.Hour)
 	p := &dbModel.Product{ExpireAt: expire}

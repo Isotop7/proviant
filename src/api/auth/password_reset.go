@@ -64,13 +64,13 @@ func ForgotPassword(ctx *gin.Context) {
 
 	var req forgotPasswordRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		api.RespondError(ctx, http.StatusBadRequest, errors.New("mailAddress is required"))
+		api.RespondErrorWithReason(ctx, http.StatusBadRequest, errors.New("mailAddress is required"), api.ReasonPasswordResetRequestInvalid)
 		return
 	}
 
 	mailAddress := strings.ToLower(strings.TrimSpace(req.MailAddress))
 	if mailAddress == "" {
-		api.RespondError(ctx, http.StatusBadRequest, errors.New("mailAddress is required"))
+		api.RespondErrorWithReason(ctx, http.StatusBadRequest, errors.New("mailAddress is required"), api.ReasonPasswordResetRequestInvalid)
 		return
 	}
 
@@ -192,7 +192,7 @@ func ResetPassword(ctx *gin.Context) {
 
 	var req resetPasswordRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		api.RespondError(ctx, http.StatusBadRequest, errors.New("token and password are required"))
+		api.RespondErrorWithReason(ctx, http.StatusBadRequest, errors.New("token and password are required"), api.ReasonPasswordResetRequestInvalid)
 		return
 	}
 
@@ -201,7 +201,7 @@ func ResetPassword(ctx *gin.Context) {
 	reset, lookupErr := repos.Users.GetPasswordResetByToken(req.Token)
 	if lookupErr != nil {
 		if lookupErr == gorm.ErrRecordNotFound {
-			api.RespondError(ctx, http.StatusBadRequest, apperrors.ErrPasswordResetTokenInvalid)
+			api.RespondErrorWithReason(ctx, http.StatusBadRequest, apperrors.ErrPasswordResetTokenInvalid, api.ReasonPasswordResetTokenInvalid)
 			return
 		}
 		logger.Error().Msgf("Error looking up password reset token: %s", lookupErr.Error())
@@ -210,13 +210,13 @@ func ResetPassword(ctx *gin.Context) {
 	}
 
 	if reset.UsedAt != nil {
-		api.RespondError(ctx, http.StatusBadRequest, apperrors.ErrPasswordResetTokenUsed)
+		api.RespondErrorWithReason(ctx, http.StatusBadRequest, apperrors.ErrPasswordResetTokenUsed, api.ReasonPasswordResetTokenUsed)
 		return
 	}
 
 	now := time.Now()
 	if !now.Before(reset.ExpiresAt) {
-		api.RespondError(ctx, http.StatusBadRequest, apperrors.ErrPasswordResetTokenExpired)
+		api.RespondErrorWithReason(ctx, http.StatusBadRequest, apperrors.ErrPasswordResetTokenExpired, api.ReasonPasswordResetTokenExpired)
 		return
 	}
 
@@ -226,7 +226,7 @@ func ResetPassword(ctx *gin.Context) {
 		Password: req.Password,
 	}
 	if validationErr := login.IsValidWithValidator(passwordValidator); validationErr != nil {
-		api.RespondError(ctx, http.StatusBadRequest, validationErr)
+		api.RespondErrorWithReason(ctx, http.StatusBadRequest, validationErr, passwordPolicyReason(validationErr))
 		return
 	}
 
@@ -248,10 +248,31 @@ func ResetPassword(ctx *gin.Context) {
 		// request before our update landed, or it expired between the
 		// check and the transaction. Treat as "already used" — the user
 		// has not had their password changed.
-		api.RespondError(ctx, http.StatusBadRequest, apperrors.ErrPasswordResetTokenUsed)
+		api.RespondErrorWithReason(ctx, http.StatusBadRequest, apperrors.ErrPasswordResetTokenUsed, api.ReasonPasswordResetTokenUsed)
 		return
 	}
 
 	logger.Info().Msgf("Password reset successfully for user ID %d", reset.UserID)
 	ctx.JSON(http.StatusOK, api.APIResponse{Message: passwordResetResponseOK})
+}
+
+// passwordPolicyReason names the policy refusal for the client, so a page can
+// answer in its own language instead of echoing the English prose. An error it
+// does not know leaves the reason empty, and the response then carries the
+// prose alone.
+func passwordPolicyReason(err error) string {
+	switch {
+	case errors.Is(err, apperrors.ErrPasswordTooShort):
+		return api.ReasonPasswordTooShort
+	case errors.Is(err, apperrors.ErrPasswordUppercaseRequired):
+		return api.ReasonPasswordUppercaseRequired
+	case errors.Is(err, apperrors.ErrPasswordDigitRequired):
+		return api.ReasonPasswordDigitRequired
+	case errors.Is(err, apperrors.ErrPasswordSpecialRequired):
+		return api.ReasonPasswordSpecialRequired
+	case errors.Is(err, apperrors.ErrPasswordBreached):
+		return api.ReasonPasswordBreached
+	default:
+		return ""
+	}
 }

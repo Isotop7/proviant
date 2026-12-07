@@ -12,12 +12,20 @@ proviant._getCsrfToken = function () {
   return match ? decodeURIComponent(match[1]) : null;
 };
 
+function catalogHas(key) {
+  const catalog = window.proviantI18n || {};
+  return Object.prototype.hasOwnProperty.call(catalog, key);
+}
+
+function catalogText(key) {
+  return catalogHas(key) ? window.proviantI18n[key] : key;
+}
+
 // Translate a catalog key. The server injects window.proviantI18n per page
 // (see i18n.FuncMap); %s / %d / %v placeholders fill from the remaining args.
 proviant.t = function (key) {
   const args = Array.prototype.slice.call(arguments, 1);
-  const catalog = window.proviantI18n || {};
-  let text = Object.prototype.hasOwnProperty.call(catalog, key) ? catalog[key] : key;
+  let text = catalogText(key);
   args.forEach(function (arg) {
     text = text.replace(/%[sdv]/, String(arg));
   });
@@ -28,10 +36,56 @@ proviant.t = function (key) {
 // n as the first %s / %d placeholder (mirrors i18n.Tn on the server).
 proviant.tn = function (key, n) {
   const suffix = n === 1 ? "_one" : "_other";
-  const catalog = window.proviantI18n || {};
   const suffixed = key + suffix;
-  const lookup = Object.prototype.hasOwnProperty.call(catalog, suffixed) ? suffixed : key;
+  const lookup = catalogHas(suffixed) ? suffixed : key;
   return proviant.t.apply(null, [lookup, n].concat(Array.prototype.slice.call(arguments, 2)));
+};
+
+// hasPlaceholder reports whether a catalog entry still carries a placeholder
+// proviant.t would fill, so a caller can tell an unfilled "%s" from a finished
+// sentence.
+proviant.hasPlaceholder = function (key) {
+  return /%[sdv]/.test(catalogText(key));
+};
+
+// The refusals the password recovery flow can produce, keyed by the reason the
+// API sends. The reason stays stable across rewordings while the prose beside
+// it is English only, so a page that can name the cause answers in its own
+// language. The keys are the ReasonPassword* constants in src/api/api.go, and a
+// test pins the two sets together.
+proviant.passwordRefusalKeys = {
+  PASSWORD_RESET_TOKEN_INVALID: "js.auth.passwordResetTokenInvalid",
+  PASSWORD_RESET_TOKEN_EXPIRED: "js.auth.passwordResetTokenExpired",
+  PASSWORD_RESET_TOKEN_USED: "js.auth.passwordResetTokenUsed",
+  PASSWORD_RESET_REQUEST_INVALID: "js.auth.passwordResetRequestInvalid",
+  PASSWORD_RESET_RATE_LIMITED: "js.auth.passwordResetRateLimited",
+  PASSWORD_TOO_SHORT: "js.auth.passwordMinLength",
+  PASSWORD_UPPERCASE_REQUIRED: "js.auth.passwordRequiresUppercase",
+  PASSWORD_DIGIT_REQUIRED: "js.auth.passwordRequiresDigit",
+  PASSWORD_SPECIAL_REQUIRED: "js.auth.passwordRequiresSpecial",
+  PASSWORD_BREACHED: "js.auth.passwordBreached",
+};
+
+// Answers a refusal in the page's language. A server fault says nothing the
+// user can act on, and an unknown reason keeps the prose the API sent. `arg`
+// fills the one placeholder a catalog entry may carry.
+proviant.passwordRefusalMessage = function (data, status, arg) {
+  if (status >= 500) {
+    return proviant.t("js.auth.genericError");
+  }
+  const reason = data && data.reason;
+  if (reason && Object.prototype.hasOwnProperty.call(proviant.passwordRefusalKeys, reason)) {
+    const key = proviant.passwordRefusalKeys[reason];
+    if (arg !== undefined) {
+      return proviant.t(key, arg);
+    }
+    // An unfilled placeholder would reach the user as "%s", so a caller that
+    // forgot the argument keeps the prose the API sent.
+    if (!proviant.hasPlaceholder(key)) {
+      return proviant.t(key);
+    }
+  }
+  return (data && data.message) || proviant.t("js.auth.genericError");
 };
 
 // wasteCauseLabel names the reason a product was wasted. A cause the catalog

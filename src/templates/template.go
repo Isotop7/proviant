@@ -257,6 +257,13 @@ func derefUint(p *uint) uint {
 	return *p
 }
 
+func derefInt(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
 // effectiveExpireAt returns the effective expiry date for a product
 // (earlier of printed ExpireAt and OpenedAt + DaysAfterOpening days).
 // Used by templates to drive status badges and urgency text so the UI
@@ -271,6 +278,19 @@ func effectiveExpireAt(p *dbModel.Product) time.Time {
 // the templates share one composition of the display rule.
 func QuantityLabel(lang string, quantity int) string {
 	return fmt.Sprintf("%d %s", quantity, i18n.T(lang, "common.qty"))
+}
+
+// RecurrenceLabel renders a recurrence interval the way every surface that
+// names one does, so the row, the section and the dialog cannot disagree.
+func RecurrenceLabel(lang, interval string) string {
+	switch interval {
+	case util.RecurrenceIntervalFortnightly:
+		return i18n.T(lang, "shoppingList.repeatFortnightly")
+	case util.RecurrenceIntervalMonthly:
+		return i18n.T(lang, "shoppingList.repeatMonthly")
+	default:
+		return i18n.T(lang, "shoppingList.repeatWeekly")
+	}
 }
 
 func flagReplace(source string) template.HTML {
@@ -301,9 +321,13 @@ func templateFunctions(lang string) template.FuncMap {
 		"splitString":          splitString,
 		"flagReplace":          flagReplace,
 		"derefUint":            derefUint,
+		"derefInt":             derefInt,
 		"effectiveExpireAt":    effectiveExpireAt,
 		"quantityLabel": func(quantity int) string {
 			return QuantityLabel(lang, quantity)
+		},
+		"recurrenceLabel": func(interval string) string {
+			return RecurrenceLabel(lang, interval)
 		},
 	}
 	maps.Copy(functions, i18n.FuncMap(lang))

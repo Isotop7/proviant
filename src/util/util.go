@@ -3,6 +3,7 @@ package util
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -320,6 +321,16 @@ const (
 	ShoppingListProviderNoop               = "noop"
 	DefaultShoppingListSyncIntervalMinutes = 15
 
+	// The intervals a recurring shopping list item may carry. The calendar
+	// arithmetic that turns one into a date lives in date.go.
+	RecurrenceIntervalWeekly      = "weekly"
+	RecurrenceIntervalFortnightly = "fortnightly"
+	RecurrenceIntervalMonthly     = "monthly"
+
+	// RecurrenceMissLimit is how many cycles in a row may come due without a
+	// purchase before the recurrence pauses itself.
+	RecurrenceMissLimit = 3
+
 	// Scheduled household backup defaults. The target is a local directory
 	// because backup files carry household data in cleartext; the operator is
 	// responsible for where it points and who can read it.
@@ -491,6 +502,15 @@ var CsvImportColumnAliases = map[string]string{
 // format states a pack count, so the importer refuses it instead of reading a
 // net content of 500 as 500 packs.
 var CsvLegacyColumnHeaders = []string{"unit", "amount"}
+
+// RecurrenceIntervals are the intervals a recurring shopping list item may
+// carry, in the order the UI offers them.
+var RecurrenceIntervals = []string{RecurrenceIntervalWeekly, RecurrenceIntervalFortnightly, RecurrenceIntervalMonthly}
+
+// IsRecurrenceInterval reports whether the value names one of them.
+func IsRecurrenceInterval(interval string) bool {
+	return slices.Contains(RecurrenceIntervals, interval)
+}
 
 // OffDumpSQLiteFilename resolves the SQLite dump store for a configured
 // dumpDatabase. A bare name lives beside the main database as data/<name>.db;

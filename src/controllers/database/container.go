@@ -17,36 +17,37 @@ type RepositoryContainer struct {
 	db     *gorm.DB
 	logger *zerolog.Logger
 
-	Products              ProductRepositoryInterface
-	ProductLists          ProductListRepositoryInterface
-	ProductStock          ProductStockRepositoryInterface
-	ProductSearch         ProductSearchRepositoryInterface
-	ProductStats          ProductStatsRepositoryInterface
-	ProductHousehold      ProductHouseholdRepositoryInterface
-	ProductDigest         ProductDigestRepositoryInterface
-	OpenFoodFactsCache    OpenFoodFactsCacheRepositoryInterface
-	Users                 UserRepositoryInterface
-	Households            HouseholdRepositoryInterface
-	Invitations           InvitationRepositoryInterface
-	StorageLocations      StorageLocationRepositoryInterface
-	HouseholdCategories   HouseholdCategoryRepositoryInterface
-	Webhooks              WebhookRepositoryInterface
-	PATs                  PATRepositoryInterface
-	TOTPs                 TOTPRepositoryInterface
-	RecipeCaches          RecipeCacheRepositoryInterface
-	Recipes               RecipeRepositoryInterface
-	MealPlans             MealPlanRepositoryInterface
-	Savings               SavingsRepositoryInterface
-	WasteAnalytics        *WasteAnalyticsRepository
-	Notifications         NotificationRepositoryInterface
-	Streaks               StreakRepositoryInterface
-	ExpiryScan            ExpiryScanRepositoryInterface
-	CalendarTokens        CalendarTokenRepositoryInterface
-	AuditLogs             AuditLogRepositoryInterface
-	ActivityLogs          ActivityLogRepositoryInterface
-	ShoppingListItems     ShoppingListItemRepository
-	HouseholdIntegrations HouseholdIntegrationRepository
-	ShoppingListSyncRefs  ShoppingListItemSyncRefRepository
+	Products                ProductRepositoryInterface
+	ProductLists            ProductListRepositoryInterface
+	ProductStock            ProductStockRepositoryInterface
+	ProductSearch           ProductSearchRepositoryInterface
+	ProductStats            ProductStatsRepositoryInterface
+	ProductHousehold        ProductHouseholdRepositoryInterface
+	ProductDigest           ProductDigestRepositoryInterface
+	OpenFoodFactsCache      OpenFoodFactsCacheRepositoryInterface
+	Users                   UserRepositoryInterface
+	Households              HouseholdRepositoryInterface
+	Invitations             InvitationRepositoryInterface
+	StorageLocations        StorageLocationRepositoryInterface
+	HouseholdCategories     HouseholdCategoryRepositoryInterface
+	Webhooks                WebhookRepositoryInterface
+	PATs                    PATRepositoryInterface
+	TOTPs                   TOTPRepositoryInterface
+	RecipeCaches            RecipeCacheRepositoryInterface
+	Recipes                 RecipeRepositoryInterface
+	MealPlans               MealPlanRepositoryInterface
+	Savings                 SavingsRepositoryInterface
+	WasteAnalytics          *WasteAnalyticsRepository
+	Notifications           NotificationRepositoryInterface
+	Streaks                 StreakRepositoryInterface
+	ExpiryScan              ExpiryScanRepositoryInterface
+	CalendarTokens          CalendarTokenRepositoryInterface
+	AuditLogs               AuditLogRepositoryInterface
+	ActivityLogs            ActivityLogRepositoryInterface
+	ShoppingListItems       ShoppingListItemRepository
+	ShoppingListRecurrences ShoppingListRecurrenceRepository
+	HouseholdIntegrations   HouseholdIntegrationRepository
+	ShoppingListSyncRefs    ShoppingListItemSyncRefRepository
 }
 
 // NewRepositoryContainer creates a RepositoryContainer backed by GORM implementations.
@@ -55,38 +56,39 @@ type RepositoryContainer struct {
 // invisible to every household.
 func NewRepositoryContainer(db *gorm.DB, logger *zerolog.Logger) *RepositoryContainer {
 	return &RepositoryContainer{
-		db:                    db,
-		logger:                logger,
-		Products:              NewProductRepository(db),
-		ProductLists:          NewProductListRepository(db),
-		ProductStock:          NewProductStockRepository(db),
-		ProductSearch:         NewProductSearchRepository(db),
-		ProductStats:          NewProductStatsRepository(db),
-		ProductHousehold:      NewProductHouseholdRepository(db),
-		ProductDigest:         NewProductDigestRepository(db),
-		OpenFoodFactsCache:    NewOpenFoodFactsCacheRepository(db),
-		Users:                 NewUserRepository(db),
-		Households:            NewHouseholdRepository(db),
-		Invitations:           NewInvitationRepository(db),
-		StorageLocations:      NewStorageLocationRepository(db),
-		HouseholdCategories:   NewHouseholdCategoryRepository(db),
-		Webhooks:              NewWebhookRepository(db),
-		PATs:                  NewPATRepository(db),
-		TOTPs:                 NewTOTPRepository(db),
-		RecipeCaches:          NewRecipeCacheRepository(db),
-		Recipes:               NewRecipeRepository(db),
-		MealPlans:             NewMealPlanRepository(db),
-		Savings:               NewSavingsRepository(db),
-		WasteAnalytics:        NewWasteAnalyticsRepository(db),
-		Notifications:         NewNotificationRepositoryWithLogger(db, logger),
-		Streaks:               NewStreakRepository(db),
-		ExpiryScan:            NewExpiryScanRepository(db),
-		CalendarTokens:        NewCalendarTokenRepository(db),
-		AuditLogs:             NewAuditLogRepository(db, logger),
-		ActivityLogs:          NewActivityLogRepository(db),
-		ShoppingListItems:     NewShoppingListItemRepository(db),
-		HouseholdIntegrations: NewHouseholdIntegrationRepository(db),
-		ShoppingListSyncRefs:  NewShoppingListItemSyncRefRepository(db),
+		db:                      db,
+		logger:                  logger,
+		Products:                NewProductRepository(db),
+		ProductLists:            NewProductListRepository(db),
+		ProductStock:            NewProductStockRepository(db),
+		ProductSearch:           NewProductSearchRepository(db),
+		ProductStats:            NewProductStatsRepository(db),
+		ProductHousehold:        NewProductHouseholdRepository(db),
+		ProductDigest:           NewProductDigestRepository(db),
+		OpenFoodFactsCache:      NewOpenFoodFactsCacheRepository(db),
+		Users:                   NewUserRepository(db),
+		Households:              NewHouseholdRepository(db),
+		Invitations:             NewInvitationRepository(db),
+		StorageLocations:        NewStorageLocationRepository(db),
+		HouseholdCategories:     NewHouseholdCategoryRepository(db),
+		Webhooks:                NewWebhookRepository(db),
+		PATs:                    NewPATRepository(db),
+		TOTPs:                   NewTOTPRepository(db),
+		RecipeCaches:            NewRecipeCacheRepository(db),
+		Recipes:                 NewRecipeRepository(db),
+		MealPlans:               NewMealPlanRepository(db),
+		Savings:                 NewSavingsRepository(db),
+		WasteAnalytics:          NewWasteAnalyticsRepository(db),
+		Notifications:           NewNotificationRepositoryWithLogger(db, logger),
+		Streaks:                 NewStreakRepository(db),
+		ExpiryScan:              NewExpiryScanRepository(db),
+		CalendarTokens:          NewCalendarTokenRepository(db),
+		AuditLogs:               NewAuditLogRepository(db, logger),
+		ActivityLogs:            NewActivityLogRepository(db),
+		ShoppingListItems:       NewShoppingListItemRepository(db),
+		ShoppingListRecurrences: NewShoppingListRecurrenceRepository(db),
+		HouseholdIntegrations:   NewHouseholdIntegrationRepository(db),
+		ShoppingListSyncRefs:    NewShoppingListItemSyncRefRepository(db),
 	}
 }
 

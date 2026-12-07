@@ -14,6 +14,7 @@ import (
 	"github.com/Isotop7/proviant/util"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // GetAutoShoppingList returns the products whose stock fell below their minimum amount
@@ -38,11 +39,11 @@ func GetAutoShoppingList(ctx *gin.Context, appCtx *AppContext) {
 
 // CreateShoppingListItem creates a shopping list item for the caller's household
 // @Summary      Creates a shopping list item
-// @Description  Creates a shopping list item either from a product or with a free-text name
+// @Description  Creates a shopping list item either from a product or with a free-text name. A recurrenceInterval of weekly, fortnightly or monthly makes the item recur
 // @Tags         shopping-list
 // @Accept       json
 // @Produce      json
-// @Param        request body apiModel.CreateShoppingListItemRequest true "Item: productId or name, optional category, quantity, notes"
+// @Param        request body apiModel.CreateShoppingListItemRequest true "Item: productId or name, optional category, quantity, notes, recurrenceInterval"
 // @Success      201 {object} apiModel.ShoppingListItemResponse
 // @Failure      400 {object} api.APIResponse
 // @Failure      500 {object} api.APIResponse
@@ -56,6 +57,12 @@ func CreateShoppingListItem(ctx *gin.Context, appCtx *AppContext) {
 
 	if req.Quantity <= 0 {
 		req.Quantity = 1
+	}
+
+	if req.RecurrenceInterval != nil && *req.RecurrenceInterval != "" && !util.IsRecurrenceInterval(*req.RecurrenceInterval) {
+		appCtx.Logger.Warn().Msgf("Invalid recurrence interval '%s'", *req.RecurrenceInterval)
+		api.RespondError(ctx, http.StatusBadRequest, errors.ErrInvalidRecurrenceInterval)
+		return
 	}
 
 	householdID, err := appCtx.Repos.Users.GetUserHouseholdByID(appCtx.UserID)
@@ -90,13 +97,51 @@ func CreateShoppingListItem(ctx *gin.Context, appCtx *AppContext) {
 		CreatedBy:   appCtx.UserID,
 	}
 
-	if err := appCtx.Repos.ShoppingListItems.Create(item); err != nil {
+	if err := createShoppingListItem(appCtx, item, req.RecurrenceInterval); err != nil {
 		appCtx.Logger.Error().Msgf("Error creating shopping list item: %s", err)
 		ctx.JSON(http.StatusInternalServerError, api.InternalError())
 		return
 	}
 
-	ctx.JSON(http.StatusCreated, apiModel.NewShoppingListItemResponse(item))
+	created, err := appCtx.Repos.ShoppingListItems.GetByID(item.ID, householdID)
+	if err != nil {
+		appCtx.Logger.Error().Msgf("Error reloading created shopping list item: %s", err)
+		ctx.JSON(http.StatusInternalServerError, api.InternalError())
+		return
+	}
+
+	ctx.JSON(http.StatusCreated, apiModel.NewShoppingListItemResponse(created))
+}
+
+// createShoppingListItem writes the item and, when the request named an
+// interval, the recurrence that writes its next cycles. The item on the list
+// is the first cycle, so it comes due one interval from today.
+func createShoppingListItem(appCtx *AppContext, item *dbModel.ShoppingListItem, interval *string) error {
+	if interval == nil || *interval == "" {
+		return appCtx.Repos.ShoppingListItems.Create(item)
+	}
+	today := util.DayStart(time.Now())
+	return appCtx.Repos.ShoppingListRecurrences.CreateWithItem(
+		newRecurrenceOf(item, *interval, today, today), item)
+}
+
+// newRecurrenceOf is the template that writes the next cycles of an item: the
+// fields the household typed, the interval that decides when they come back,
+// and the start of the cycle the item on the list belongs to.
+func newRecurrenceOf(item *dbModel.ShoppingListItem, interval string, today, cycleStart time.Time) *dbModel.ShoppingListRecurrence {
+	return &dbModel.ShoppingListRecurrence{
+		HouseholdID:    item.HouseholdID,
+		ProductID:      item.ProductID,
+		CreatedBy:      item.CreatedBy,
+		Name:           item.Name,
+		Category:       item.Category,
+		CategoryKey:    item.CategoryKey,
+		Quantity:       item.Quantity,
+		Notes:          item.Notes,
+		Interval:       interval,
+		CycleStartedAt: cycleStart,
+		NextDueAt:      util.NextRecurrenceDate(today, interval),
+	}
 }
 
 // itemCategoryKey is the canonical category of a shopping list item.
@@ -137,7 +182,7 @@ func linkedProductOf(appCtx *AppContext, productID *uint) *dbModel.Product {
 
 // ListShoppingListItems lists the shopping list items of the caller's household
 // @Summary      Lists shopping list items
-// @Description  Returns all shopping list items of the caller's household
+// @Description  Returns all shopping list items of the caller's household. A recurrence that has come due is written before the list is read
 // @Tags         shopping-list
 // @Produce      json
 // @Success      200 {array} apiModel.ShoppingListItemResponse
@@ -152,6 +197,14 @@ func ListShoppingListItems(ctx *gin.Context, appCtx *AppContext) {
 		return
 	}
 
+	// A cycle that is due is written here, where a human reads the list, and
+	// never in the repository: the sync worker reads the list too, and a cycle
+	// nobody has seen yet must not reach a provider. A failed cycle does not
+	// fail the read.
+	if _, spawnErr := appCtx.Repos.ShoppingListRecurrences.MaterializeDue(householdID, time.Now()); spawnErr != nil {
+		appCtx.Logger.Warn().Msgf("Error writing due shopping list recurrences: %s", spawnErr)
+	}
+
 	items, err := appCtx.Repos.ShoppingListItems.ListByHousehold(householdID)
 	if err != nil {
 		appCtx.Logger.Error().Msgf("Error listing shopping list items: %s", err)
@@ -164,12 +217,12 @@ func ListShoppingListItems(ctx *gin.Context, appCtx *AppContext) {
 
 // UpdateShoppingListItem updates a shopping list item of the caller's household
 // @Summary      Updates a shopping list item
-// @Description  Updates name, category, quantity, checked state and notes of a shopping list item
+// @Description  Updates name, category, quantity, checked state and notes of a shopping list item. A recurrenceInterval marks the item recurring, changes its interval or stops it with an empty string; recurrencePaused pauses the recurrence and resumes it
 // @Tags         shopping-list
 // @Accept       json
 // @Produce      json
 // @Param        id path int true "Shopping list item ID"
-// @Param        request body apiModel.UpdateShoppingListItemRequest true "Fields to update: name, category, quantity, checked, notes"
+// @Param        request body apiModel.UpdateShoppingListItemRequest true "Fields to update: name, category, quantity, checked, notes, recurrenceInterval, recurrencePaused"
 // @Success      200 {object} apiModel.ShoppingListItemResponse
 // @Failure      400 {object} api.APIResponse
 // @Failure      404 {object} api.APIResponse
@@ -201,6 +254,12 @@ func UpdateShoppingListItem(ctx *gin.Context, appCtx *AppContext) {
 		return
 	}
 
+	if req.RecurrenceInterval != nil && *req.RecurrenceInterval != "" && !util.IsRecurrenceInterval(*req.RecurrenceInterval) {
+		appCtx.Logger.Warn().Msgf("Invalid recurrence interval '%s'", *req.RecurrenceInterval)
+		api.RespondError(ctx, http.StatusBadRequest, errors.ErrInvalidRecurrenceInterval)
+		return
+	}
+
 	if req.Name != nil {
 		item.Name = *req.Name
 	}
@@ -223,13 +282,106 @@ func UpdateShoppingListItem(ctx *gin.Context, appCtx *AppContext) {
 		item.Notes = *req.Notes
 	}
 
-	if err := appCtx.Repos.ShoppingListItems.Update(item); err != nil {
-		appCtx.Logger.Error().Msgf("Error updating shopping list item: %s", err)
+	if err := saveItemWithRecurrence(appCtx, item, req, util.DayStart(time.Now())); err != nil {
+		switch err {
+		case errors.ErrShoppingListRecurrenceMissing, errors.ErrShoppingListRecurrenceStopConflict:
+			appCtx.Logger.Warn().Msgf("Recurrence update of shopping list item %d: %s", item.ID, err)
+			api.RespondError(ctx, http.StatusBadRequest, err)
+		case errors.ErrShoppingListItemNotFound, errors.ErrShoppingListRecurrenceNotFound:
+			appCtx.Logger.Warn().Msgf("Shopping list item %d or its recurrence is gone: %s", item.ID, err)
+			api.RespondError(ctx, http.StatusNotFound, err)
+		default:
+			appCtx.Logger.Error().Msgf("Error saving shopping list item %d: %s", item.ID, err)
+			ctx.JSON(http.StatusInternalServerError, api.InternalError())
+		}
+		return
+	}
+
+	updated, err := appCtx.Repos.ShoppingListItems.GetByID(item.ID, householdID)
+	if err != nil {
+		appCtx.Logger.Error().Msgf("Error reloading updated shopping list item: %s", err)
 		ctx.JSON(http.StatusInternalServerError, api.InternalError())
 		return
 	}
 
-	ctx.JSON(http.StatusOK, apiModel.NewShoppingListItemResponse(item))
+	ctx.JSON(http.StatusOK, apiModel.NewShoppingListItemResponse(updated))
+}
+
+// saveItemWithRecurrence writes the item and keeps the recurrence it belongs to
+// in step with it, in one transaction. The fields of a recurring item are the
+// fields of its next cycle, so an edit of the item edits the template; the
+// interval decides when that cycle comes due, and an empty interval stops the
+// recurrence and leaves the item as an ordinary one.
+//
+// An interval change moves the next due date and nothing else: a paused
+// recurrence stays paused, and the missed cycles stay counted. Resuming is a
+// deliberate act and clears them.
+func saveItemWithRecurrence(appCtx *AppContext, item *dbModel.ShoppingListItem, req apiModel.UpdateShoppingListItemRequest, today time.Time) error {
+	repos := appCtx.Repos.ShoppingListRecurrences
+
+	var recurrence *dbModel.ShoppingListRecurrence
+	if item.RecurringItemID != nil {
+		loaded, err := repos.GetByID(*item.RecurringItemID, item.HouseholdID)
+		switch err {
+		case nil:
+			recurrence = loaded
+		case gorm.ErrRecordNotFound:
+			// The recurrence was stopped while the item was on the list.
+			item.RecurringItemID = nil
+		default:
+			return err
+		}
+	}
+
+	if req.RecurrenceInterval != nil && *req.RecurrenceInterval == "" {
+		if req.RecurrencePaused != nil {
+			return errors.ErrShoppingListRecurrenceStopConflict
+		}
+		return repos.SaveItemWithRecurrence(item, recurrence, true)
+	}
+
+	if recurrence == nil {
+		if req.RecurrenceInterval == nil && req.RecurrencePaused == nil {
+			return repos.SaveItemWithRecurrence(item, nil, false)
+		}
+		if req.RecurrenceInterval == nil {
+			return errors.ErrShoppingListRecurrenceMissing
+		}
+		// The cycle starts with the item that is already on the list, so a
+		// purchase of that item still counts as this cycle's purchase.
+		created := newRecurrenceOf(item, *req.RecurrenceInterval, today, item.CreatedAt)
+		if req.RecurrencePaused != nil {
+			created.Paused = *req.RecurrencePaused
+		}
+		return repos.SaveItemWithRecurrence(item, created, false)
+	}
+
+	recurrence.Name = item.Name
+	recurrence.Category = item.Category
+	recurrence.CategoryKey = item.CategoryKey
+	recurrence.Quantity = item.Quantity
+	recurrence.Notes = item.Notes
+
+	if req.RecurrenceInterval != nil && *req.RecurrenceInterval != recurrence.Interval {
+		recurrence.Interval = *req.RecurrenceInterval
+		from := today
+		if recurrence.LastPurchasedAt != nil {
+			from = util.DayStart(*recurrence.LastPurchasedAt)
+		}
+		recurrence.NextDueAt = util.NextRecurrenceDate(from, recurrence.Interval)
+	}
+
+	if req.RecurrencePaused != nil && *req.RecurrencePaused != recurrence.Paused {
+		recurrence.Paused = *req.RecurrencePaused
+		if !recurrence.Paused {
+			recurrence.MissedCycles = 0
+			if !recurrence.NextDueAt.After(today) {
+				recurrence.NextDueAt = util.NextRecurrenceDate(today, recurrence.Interval)
+			}
+		}
+	}
+
+	return repos.SaveItemWithRecurrence(item, recurrence, false)
 }
 
 // DeleteShoppingListItem deletes a shopping list item of the caller's household

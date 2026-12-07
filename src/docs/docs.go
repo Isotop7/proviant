@@ -5023,7 +5023,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Returns all shopping list items of the caller's household",
+                "description": "Returns all shopping list items of the caller's household. A recurrence that has come due is written before the list is read",
                 "produces": [
                     "application/json"
                 ],
@@ -5055,7 +5055,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Creates a shopping list item either from a product or with a free-text name",
+                "description": "Creates a shopping list item either from a product or with a free-text name. A recurrenceInterval of weekly, fortnightly or monthly makes the item recur",
                 "consumes": [
                     "application/json"
                 ],
@@ -5068,7 +5068,7 @@ const docTemplate = `{
                 "summary": "Creates a shopping list item",
                 "parameters": [
                     {
-                        "description": "Item: productId or name, optional category, quantity, notes",
+                        "description": "Item: productId or name, optional category, quantity, notes, recurrenceInterval",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -5215,7 +5215,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "Updates name, category, quantity, checked state and notes of a shopping list item",
+                "description": "Updates name, category, quantity, checked state and notes of a shopping list item. A recurrenceInterval marks the item recurring, changes its interval or stops it with an empty string; recurrencePaused pauses the recurrence and resumes it",
                 "consumes": [
                     "application/json"
                 ],
@@ -5235,7 +5235,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "Fields to update: name, category, quantity, checked, notes",
+                        "description": "Fields to update: name, category, quantity, checked, notes, recurrenceInterval, recurrencePaused",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -8005,6 +8005,10 @@ const docTemplate = `{
                 },
                 "quantity": {
                     "type": "integer"
+                },
+                "recurrenceInterval": {
+                    "description": "RecurrenceInterval makes the item recur. It is one of weekly,\nfortnightly or monthly; without it the item is bought once.",
+                    "type": "string"
                 }
             }
         },
@@ -9346,6 +9350,20 @@ const docTemplate = `{
                 },
                 "quantity": {
                     "type": "integer"
+                },
+                "recurrenceInterval": {
+                    "description": "The interval, the paused state and the next due date of the recurrence,\nempty for an entry that does not recur.",
+                    "type": "string"
+                },
+                "recurrenceNextDueAt": {
+                    "type": "string"
+                },
+                "recurrencePaused": {
+                    "type": "boolean"
+                },
+                "recurringItemId": {
+                    "description": "RecurringItemID is the recurrence this entry is the current cycle of,\nnil for an entry that is bought once.",
+                    "type": "integer"
                 }
             }
         },
@@ -9662,6 +9680,14 @@ const docTemplate = `{
                 },
                 "quantity": {
                     "type": "integer"
+                },
+                "recurrenceInterval": {
+                    "description": "RecurrenceInterval marks an item recurring, changes its interval, or\nstops it with an empty string.",
+                    "type": "string"
+                },
+                "recurrencePaused": {
+                    "description": "RecurrencePaused pauses a recurrence and resumes it. Resuming clears\nthe cycles that were missed.",
+                    "type": "boolean"
                 }
             }
         },

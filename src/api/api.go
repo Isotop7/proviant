@@ -151,6 +151,31 @@ const (
 	// ReasonTwoFactorSetupRequired marks a household that demands a second
 	// factor the account has not enrolled yet.
 	ReasonTwoFactorSetupRequired = "TWO_FACTOR_SETUP_REQUIRED"
+	// ReasonPasswordResetTokenInvalid marks a reset link the server does not
+	// know.
+	ReasonPasswordResetTokenInvalid = "PASSWORD_RESET_TOKEN_INVALID"
+	// ReasonPasswordResetTokenExpired marks a reset link past its expiry.
+	ReasonPasswordResetTokenExpired = "PASSWORD_RESET_TOKEN_EXPIRED"
+	// ReasonPasswordResetTokenUsed marks a reset link that was already consumed.
+	ReasonPasswordResetTokenUsed = "PASSWORD_RESET_TOKEN_USED"
+	// ReasonPasswordResetRequestInvalid marks a recovery request whose body is
+	// missing the address, the token or the password.
+	ReasonPasswordResetRequestInvalid = "PASSWORD_RESET_REQUEST_INVALID"
+	// ReasonPasswordResetRateLimited marks a recovery request the limiter
+	// refused.
+	ReasonPasswordResetRateLimited = "PASSWORD_RESET_RATE_LIMITED"
+	// ReasonPasswordTooShort marks a password below the configured minimum.
+	ReasonPasswordTooShort = "PASSWORD_TOO_SHORT"
+	// ReasonPasswordUppercaseRequired marks a password without an uppercase
+	// letter.
+	ReasonPasswordUppercaseRequired = "PASSWORD_UPPERCASE_REQUIRED"
+	// ReasonPasswordDigitRequired marks a password without a digit.
+	ReasonPasswordDigitRequired = "PASSWORD_DIGIT_REQUIRED"
+	// ReasonPasswordSpecialRequired marks a password without a special
+	// character.
+	ReasonPasswordSpecialRequired = "PASSWORD_SPECIAL_REQUIRED"
+	// ReasonPasswordBreached marks a password found in a data breach.
+	ReasonPasswordBreached = "PASSWORD_BREACHED"
 )
 
 // RespondErrorWithReason answers an error with a stable machine-readable reason

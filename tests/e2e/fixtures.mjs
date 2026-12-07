@@ -23,6 +23,11 @@ export const MANUAL_ADD_NAME = 'E2E Manual Product';
 export const E2E_USERNAME = 'e2e';
 export const E2E_PASSWORD = 'E2e-Harness-Pass1!';
 
+// The raw token behind the seeded password-reset row. Only its SHA-256 digest
+// is persisted, so it must change together with E2EResetToken in
+// tests/e2e/seed/main.go.
+export const E2E_RESET_TOKEN = 'e2e-password-reset-token';
+
 // Matches the expect timeout in playwright.config.mjs, so a dialog that never
 // opens fails as fast as any other assertion in the suite.
 const DIALOG_OPEN_TIMEOUT_MS = 15_000;

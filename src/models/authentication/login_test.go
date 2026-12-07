@@ -2,6 +2,14 @@ package authentication
 
 import "testing"
 
+// The web handlers gate on DefaultPasswordMinLength, so the validator the
+// server falls back to has to enforce the same number.
+func TestDefaultPasswordValidatorUsesTheExportedMinimum(t *testing.T) {
+	if got := defaultPasswordValidator.config.MinLength; got != DefaultPasswordMinLength {
+		t.Errorf("defaultPasswordValidator min length = %d, want %d", got, DefaultPasswordMinLength)
+	}
+}
+
 func TestLoginIsValid(t *testing.T) {
 	tests := []struct {
 		name    string

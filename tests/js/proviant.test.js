@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadClassicScript } from "./helpers/loadScript.js";
 
@@ -399,5 +402,125 @@ describe("proviant.js waste cause label", () => {
     const { proviant } = freshProviant();
 
     expect(proviant.wasteCauseLabel("")).toBe("No reason");
+  });
+});
+
+// Every reason the API defines, read from the Go source so a renamed wire value
+// cannot leave a page answering in English prose.
+const apiSource = readFileSync(
+  resolve(dirname(fileURLToPath(import.meta.url)), "../../src/api/api.go"),
+  "utf8",
+);
+const apiReasons = new Set(
+  [...apiSource.matchAll(/Reason\w+\s*=\s*"([^"]+)"/g)].map((match) => match[1]),
+);
+
+// proviant.t falls back to the key itself, and the i18n suite only sees keys
+// reached through a proviant.t("…") call, so the map is checked against the
+// catalog directly.
+const authCatalog = JSON.parse(
+  readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), "../../src/i18n/catalogs/en/jsAuth.json"),
+    "utf8",
+  ),
+);
+
+describe("proviant.js password refusal", () => {
+  let proviant;
+  beforeEach(() => {
+    proviant = freshProviant().proviant;
+  });
+
+  it("names only reasons the API defines", () => {
+    expect(
+      apiReasons.size,
+      "no Reason* constant found in src/api/api.go — the reasons moved",
+    ).toBeGreaterThan(0);
+    const unknown = Object.keys(proviant.passwordRefusalKeys).filter(
+      (reason) => !apiReasons.has(reason),
+    );
+    expect(
+      unknown,
+      "proviant.passwordRefusalKeys names reasons src/api/api.go does not define — if the constants moved, update this scan",
+    ).toEqual([]);
+  });
+
+  it("maps every reason to a catalog key that exists", () => {
+    const missing = Object.values(proviant.passwordRefusalKeys).filter(
+      (key) => !(key in authCatalog),
+    );
+    expect(
+      missing,
+      "proviant.passwordRefusalKeys points at catalog keys that do not exist",
+    ).toEqual([]);
+  });
+
+  it("answers every refusal it knows from the catalog", () => {
+    const answered = Object.entries(proviant.passwordRefusalKeys).map(([reason, messageKey]) => [
+      reason,
+      proviant.passwordRefusalMessage(
+        { message: "password reset link is invalid or has expired", reason },
+        400,
+        12,
+      ),
+      proviant.t(messageKey, 12),
+    ]);
+
+    expect(answered).not.toHaveLength(0);
+    for (const [reason, answer, want] of answered) {
+      expect(answer, reason).toBe(want);
+    }
+  });
+
+  it("fills the placeholder a catalog entry carries", () => {
+    const answer = proviant.passwordRefusalMessage({ reason: "PASSWORD_TOO_SHORT" }, 400, 16);
+
+    expect(answer).toBe(proviant.t("js.auth.passwordMinLength", 16));
+  });
+
+  // A caller that forgets the argument would otherwise show "%s" to the user.
+  it("keeps the prose when a placeholder has no argument", () => {
+    const answer = proviant.passwordRefusalMessage(
+      { message: "password must be at least 16 characters long", reason: "PASSWORD_TOO_SHORT" },
+      400,
+    );
+
+    expect(answer).toBe("password must be at least 16 characters long");
+  });
+
+  it.each([
+    ["js.auth.passwordMinLength", true],
+    ["js.auth.genericError", false],
+    ["js.auth.noSuchKey", false],
+  ])("reports whether %s carries a placeholder", (key, want) => {
+    expect(proviant.hasPlaceholder(key)).toBe(want);
+  });
+
+  it("keeps the prose for a reason it does not know", () => {
+    const answer = proviant.passwordRefusalMessage(
+      { message: "Too many attempts.", reason: "SOMETHING_NEW" },
+      400,
+    );
+
+    expect(answer).toBe("Too many attempts.");
+  });
+
+  it.each([
+    ["no reason at all", { message: "Too many attempts." }],
+    ["neither reason nor message", {}],
+  ])("keeps the prose for a refusal with %s", (_label, body) => {
+    expect(proviant.passwordRefusalMessage(body, 400)).toBe(
+      body.message ?? proviant.t("js.auth.genericError"),
+    );
+  });
+
+  // A server fault carries English prose the user cannot act on.
+  it("answers a server fault with the generic message", () => {
+    const answer = proviant.passwordRefusalMessage(
+      { message: "An error occurred. Please try again or contact support if the problem persists." },
+      500,
+    );
+
+    expect(answer).toBe(proviant.t("js.auth.genericError"));
   });
 });

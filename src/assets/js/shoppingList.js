@@ -4,6 +4,8 @@
   var debounceTimer = null;
   var purchaseItemId = null;
   var categoryTouched = false;
+  var recurrenceItemId = null;
+  var recurringDeleteItemId = null;
 
   document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('click', function (event) {
@@ -41,6 +43,40 @@
         var notesEl = document.getElementById('notes-' + notesId);
         if (notesEl) {
           notesEl.classList.toggle('expanded');
+        }
+        return;
+      }
+
+      var recurrenceToggle = event.target.closest('[data-recurrence-toggle]');
+      if (recurrenceToggle) {
+        openRecurrenceDialog(recurrenceToggle.dataset.recurrenceToggle);
+        return;
+      }
+
+      var recurrenceAction = event.target.closest('[data-recurrence-action]');
+      if (recurrenceAction) {
+        handleRecurrenceAction(recurrenceAction.dataset.recurrenceAction, recurrenceAction.dataset.recurrenceItem);
+        return;
+      }
+
+      var deleteOnlyBtn = event.target.closest('#btnDeleteItemOnly');
+      if (deleteOnlyBtn) {
+        var onlyId = recurringDeleteItemId;
+        closeRecurringDeleteDialog();
+        if (onlyId !== null) {
+          // The recurrence stays, and the section keeps its actions for the
+          // item of the current cycle — so the page has to reload to drop them.
+          doDeleteItem(onlyId, reloadAfterRecurrenceChange);
+        }
+        return;
+      }
+
+      var deleteAndStopBtn = event.target.closest('#btnDeleteAndStop');
+      if (deleteAndStopBtn) {
+        var stopId = recurringDeleteItemId;
+        closeRecurringDeleteDialog();
+        if (stopId !== null) {
+          deleteAndStopRecurrence(stopId);
         }
         return;
       }
@@ -108,6 +144,14 @@
       });
     }
 
+    var recurrenceForm = document.getElementById('recurrenceForm');
+    if (recurrenceForm) {
+      recurrenceForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        submitRecurrence();
+      });
+    }
+
     var nameInput = document.getElementById('inputItemName');
     if (nameInput) {
       nameInput.addEventListener('keydown', function (event) {
@@ -166,12 +210,17 @@
   }
 
   function deleteItem(itemId) {
+    var entry = entryByID(itemId);
+    if (entry && entry.recurrenceInterval) {
+      openRecurringDeleteDialog(itemId, entry);
+      return;
+    }
     proviant.showConfirm(proviant.t("js.shoppingList.deleteConfirmTitle"), proviant.t("js.shoppingList.deleteConfirmBody"), function() {
       doDeleteItem(itemId);
     }, proviant.t("common.delete"), 'danger');
   }
 
-  function doDeleteItem(itemId) {
+  function doDeleteItem(itemId, onDeleted) {
     fetch('/api/v1/shopping-list/' + itemId, {
       method: 'DELETE'
     }).then(function(res) {
@@ -185,6 +234,7 @@
         var notesEl = document.getElementById('notes-' + itemId);
         if (notesEl) notesEl.remove();
         updateItemCount();
+        if (onDeleted) onDeleted();
       } else {
         proviant.showFeedback('error', proviant.t("js.shoppingList.deleteFailedTitle"));
       }
@@ -231,6 +281,10 @@
       name: nameInput.value.trim(),
       quantity: Number.parseInt(qtyInput ? qtyInput.value : '1', 10) || 1
     };
+    var recurrenceSelect = document.getElementById('inputItemRecurrence');
+    if (recurrenceSelect && recurrenceSelect.value) {
+      payload.recurrenceInterval = recurrenceSelect.value;
+    }
     fetch('/api/v1/shopping-list', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -240,6 +294,7 @@
     }).then(function() {
       nameInput.value = '';
       if (qtyInput) qtyInput.value = '1';
+      if (recurrenceSelect) recurrenceSelect.value = '';
       nameInput.focus();
       proviant.showFeedback('success', proviant.t("js.shoppingList.itemAddedTitle"));
       setTimeout(function() { location.reload(); }, 300);
@@ -338,6 +393,214 @@
     if (!entry) return null;
     var value = entry.ProductID !== undefined && entry.ProductID !== null ? entry.ProductID : entry.productId;
     return value === undefined ? null : value;
+  }
+
+  function entryByID(itemId) {
+    return shoppingListItems().find(function (entry) {
+      return String(itemID(entry)) === String(itemId);
+    });
+  }
+
+  // The day a recurrence comes due, in the language of the page. The value is
+  // the server's midnight in its own zone, so the calendar day is read from the
+  // string instead of being converted: a browser in another zone would shift it.
+  function recurrenceDate(value) {
+    if (!value) return '';
+    var match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+    if (!match) return '';
+    var date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    return date.toLocaleDateString(document.documentElement.lang || 'en', { timeZone: 'UTC' });
+  }
+
+  // Every recurrence gesture ends in a PATCH of the item of the current cycle:
+  // the recurrence is reached through that item, not through an id of its own.
+  function patchRecurrence(itemId, body) {
+    return fetch('/api/v1/shopping-list/' + itemId, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (!res.ok) {
+        proviant.showFeedback('error', proviant.t("js.shoppingList.recurrenceFailedTitle"));
+        return false;
+      }
+      return true;
+    }).catch(function () {
+      proviant.showFeedback('error', proviant.t("js.shoppingList.recurrenceFailedTitle"));
+      return false;
+    });
+  }
+
+  function openRecurrenceDialog(itemId) {
+    var entry = entryByID(itemId);
+    if (!entry) {
+      proviant.showFeedback('error', proviant.t("js.shoppingList.recurrenceFailedTitle"));
+      return;
+    }
+    recurrenceItemId = itemID(entry);
+
+    var nameEl = document.getElementById('recurrenceItemName');
+    if (nameEl) nameEl.textContent = entry.name || '';
+
+    var select = document.getElementById('recurrenceInterval');
+    if (select) select.value = entry.recurrenceInterval || '';
+
+    var hint = document.getElementById('recurrenceHint');
+    if (hint) {
+      var nextDue = recurrenceDate(entry.recurrenceNextDueAt);
+      var text = '';
+      if (entry.recurrencePaused) {
+        text = proviant.t("shoppingList.recurrencePaused");
+      } else if (nextDue) {
+        text = proviant.t("js.shoppingList.recurrenceNextDue", nextDue);
+      }
+      hint.textContent = text;
+      hint.classList.toggle('d-none', !text);
+    }
+
+    var dialog = document.getElementById('recurrenceDialog');
+    if (dialog && typeof bootstrap !== 'undefined' && bootstrap.Dialog) {
+      bootstrap.Dialog.getOrCreateInstance(dialog).show();
+    }
+  }
+
+  function closeRecurrenceDialog(itemId) {
+    if (itemId !== undefined && recurrenceItemId !== itemId) return;
+    var dialog = document.getElementById('recurrenceDialog');
+    if (dialog && typeof bootstrap !== 'undefined' && bootstrap.Dialog) {
+      bootstrap.Dialog.getOrCreateInstance(dialog).hide();
+    }
+  }
+
+  function setRecurrenceBusy(busy) {
+    var btn = document.getElementById('btnRecurrenceSave');
+    if (!btn) return;
+    btn.disabled = busy;
+    btn.classList.toggle('loading', busy);
+  }
+
+  // An empty interval stops the recurrence: the dialog offers "never" next to
+  // the three intervals, so one control covers marking, changing and stopping.
+  // Stopping deletes the recurrence, so it asks first.
+  function submitRecurrence() {
+    if (recurrenceItemId === null) return;
+    var itemId = recurrenceItemId;
+    var select = document.getElementById('recurrenceInterval');
+    var interval = select ? select.value : '';
+    if (interval === '') {
+      proviant.showConfirm(
+        proviant.t("js.shoppingList.stopRecurrenceConfirmTitle"),
+        proviant.t("js.shoppingList.stopRecurrenceConfirmBody"),
+        function () { doSubmitRecurrence(itemId, interval); },
+        proviant.t("shoppingList.recurrenceStop"),
+        'danger'
+      );
+      return;
+    }
+    doSubmitRecurrence(itemId, interval);
+  }
+
+  function doSubmitRecurrence(itemId, interval) {
+    setRecurrenceBusy(true);
+    patchRecurrence(itemId, { recurrenceInterval: interval }).then(function (ok) {
+      setRecurrenceBusy(false);
+      if (!ok) return;
+      closeRecurrenceDialog(itemId);
+      proviant.showFeedback('success', interval
+        ? proviant.t("js.shoppingList.recurrenceSavedTitle")
+        : proviant.t("js.shoppingList.recurrenceStoppedTitle"));
+      reloadAfterRecurrenceChange();
+    });
+  }
+
+  function handleRecurrenceAction(action, itemId) {
+    if (!itemId) return;
+    if (action === 'pause') {
+      setRecurrencePaused(itemId, true);
+      return;
+    }
+    if (action === 'resume') {
+      setRecurrencePaused(itemId, false);
+      return;
+    }
+    if (action === 'stop') {
+      stopRecurrence(itemId);
+    }
+  }
+
+  function setRecurrencePaused(itemId, paused) {
+    patchRecurrence(itemId, { recurrencePaused: paused }).then(function (ok) {
+      if (!ok) return;
+      proviant.showFeedback('success', paused
+        ? proviant.t("js.shoppingList.recurrencePausedTitle")
+        : proviant.t("js.shoppingList.recurrenceResumedTitle"));
+      reloadAfterRecurrenceChange();
+    });
+  }
+
+  // Stopping a recurrence deletes it: the item stays on the list, but it will
+  // not come back on its own and the interval is gone. That is worth a
+  // confirmation, like the delete of a row.
+  function stopRecurrence(itemId) {
+    proviant.showConfirm(
+      proviant.t("js.shoppingList.stopRecurrenceConfirmTitle"),
+      proviant.t("js.shoppingList.stopRecurrenceConfirmBody"),
+      function () { doStopRecurrence(itemId); },
+      proviant.t("shoppingList.recurrenceStop"),
+      'danger'
+    );
+  }
+
+  function doStopRecurrence(itemId) {
+    patchRecurrence(itemId, { recurrenceInterval: '' }).then(function (ok) {
+      if (!ok) return;
+      proviant.showFeedback('success', proviant.t("js.shoppingList.recurrenceStoppedTitle"));
+      reloadAfterRecurrenceChange();
+    });
+  }
+
+  // Deleting a recurring item is two different decisions: the item of this
+  // cycle alone comes back on its own, and the recurrence with it does not.
+  function openRecurringDeleteDialog(itemId, entry) {
+    recurringDeleteItemId = itemID(entry);
+
+    var nameEl = document.getElementById('recurringDeleteItemName');
+    if (nameEl) nameEl.textContent = entry.name || '';
+
+    var bodyEl = document.getElementById('recurringDeleteBody');
+    if (bodyEl) {
+      var nextDue = recurrenceDate(entry.recurrenceNextDueAt);
+      bodyEl.textContent = nextDue
+        ? proviant.t("js.shoppingList.deleteRecurringBody", nextDue)
+        : proviant.t("js.shoppingList.deleteRecurringBodyNoDate");
+    }
+
+    var dialog = document.getElementById('recurringDeleteDialog');
+    if (dialog && typeof bootstrap !== 'undefined' && bootstrap.Dialog) {
+      bootstrap.Dialog.getOrCreateInstance(dialog).show();
+    }
+  }
+
+  function closeRecurringDeleteDialog() {
+    recurringDeleteItemId = null;
+    var dialog = document.getElementById('recurringDeleteDialog');
+    if (dialog && typeof bootstrap !== 'undefined' && bootstrap.Dialog) {
+      bootstrap.Dialog.getOrCreateInstance(dialog).hide();
+    }
+  }
+
+  // The recurrence is stopped before the item goes: the other order would leave
+  // a recurrence that writes the item again on its next due date.
+  function deleteAndStopRecurrence(itemId) {
+    patchRecurrence(itemId, { recurrenceInterval: '' }).then(function (ok) {
+      if (!ok) return;
+      proviant.showFeedback('success', proviant.t("js.shoppingList.recurrenceStoppedTitle"));
+      doDeleteItem(itemId, reloadAfterRecurrenceChange);
+    });
+  }
+
+  function reloadAfterRecurrenceChange() {
+    setTimeout(function() { location.reload(); }, 300);
   }
 
   function openPurchaseDialog(itemId) {

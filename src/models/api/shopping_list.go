@@ -7,6 +7,9 @@ type CreateShoppingListItemRequest struct {
 	Category  string `json:"category"`
 	Quantity  int    `json:"quantity"`
 	Notes     string `json:"notes"`
+	// RecurrenceInterval makes the item recur. It is one of weekly,
+	// fortnightly or monthly; without it the item is bought once.
+	RecurrenceInterval *string `json:"recurrenceInterval"`
 }
 
 // UpdateShoppingListItemRequest is the request body for PATCH /api/v1/shopping-list/{id}.
@@ -16,6 +19,12 @@ type UpdateShoppingListItemRequest struct {
 	Quantity *int    `json:"quantity"`
 	Checked  *bool   `json:"checked"`
 	Notes    *string `json:"notes"`
+	// RecurrenceInterval marks an item recurring, changes its interval, or
+	// stops it with an empty string.
+	RecurrenceInterval *string `json:"recurrenceInterval"`
+	// RecurrencePaused pauses a recurrence and resumes it. Resuming clears
+	// the cycles that were missed.
+	RecurrencePaused *bool `json:"recurrencePaused"`
 }
 
 // PurchaseShoppingListItemRequest is the request body for

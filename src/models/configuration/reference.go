@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/Isotop7/proviant/controllers/database"
+	"github.com/Isotop7/proviant/models/authentication"
 	"github.com/Isotop7/proviant/util"
 )
 
@@ -54,7 +55,7 @@ func Defaults() map[string]any {
 		"recipe_api.timeout":                               10,
 		"recipe_api.cache_enabled":                         true,
 		"recipe_api.cache_ttl":                             24,
-		"server.authentication.password_min_length":        12,
+		"server.authentication.password_min_length":        authentication.DefaultPasswordMinLength,
 		"server.authentication.password_require_uppercase": true,
 		"server.authentication.password_require_digit":     true,
 		"server.authentication.password_require_special":   false,

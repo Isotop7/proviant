@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Isotop7/proviant/i18n"
 	"github.com/Isotop7/proviant/models/configuration"
 	"github.com/Isotop7/proviant/models/configuration/static"
 	dbModel "github.com/Isotop7/proviant/models/database"
@@ -344,9 +345,11 @@ func TestPagesFollowTheDocumentContract(t *testing.T) {
 // shoppingListPayload is the shape the shopping list hands its rows to the
 // client-side script.
 type shoppingListPayload struct {
-	Name        string  `json:"name"`
-	Quantity    int     `json:"quantity"`
-	CategoryKey *string `json:"categoryKey"`
+	Name                string     `json:"name"`
+	Quantity            int        `json:"quantity"`
+	CategoryKey         *string    `json:"categoryKey"`
+	RecurrenceInterval  string     `json:"recurrenceInterval"`
+	RecurrenceNextDueAt *time.Time `json:"recurrenceNextDueAt"`
 }
 
 // categoryPayload is the shape the shopping list hands the household's
@@ -418,8 +421,32 @@ func TestShoppingListEmbedsItsPayloads(t *testing.T) {
 		CategoryKey: &categoryKey,
 		CreatedBy:   user.ID,
 	}
+	recurrence := dbModel.ShoppingListRecurrence{
+		HouseholdID: household.ID,
+		Name:        "Milk",
+		Quantity:    2,
+		Interval:    util.RecurrenceIntervalWeekly,
+		NextDueAt:   util.NextRecurrenceDate(util.DayStart(time.Now()), util.RecurrenceIntervalWeekly),
+	}
+	if err := env.db.Create(&recurrence).Error; err != nil {
+		t.Fatalf("failed to create the recurrence of the item: %v", err)
+	}
+	item.RecurringItemID = &recurrence.ID
 	if err := env.db.Create(&item).Error; err != nil {
 		t.Fatalf("failed to create shopping list item: %v", err)
+	}
+
+	// A recurrence whose item was deleted still belongs to the household, so it
+	// reaches the section without an item to act through.
+	orphan := dbModel.ShoppingListRecurrence{
+		HouseholdID: household.ID,
+		Name:        "Oat milk",
+		Quantity:    1,
+		Interval:    util.RecurrenceIntervalFortnightly,
+		NextDueAt:   util.NextRecurrenceDate(util.DayStart(time.Now()), util.RecurrenceIntervalFortnightly),
+	}
+	if err := env.db.Create(&orphan).Error; err != nil {
+		t.Fatalf("failed to create a recurrence without an item: %v", err)
 	}
 
 	w := env.run(user.ID, "/web/shopping-list", nil, env.frontend.ShoppingList)
@@ -438,6 +465,18 @@ func TestShoppingListEmbedsItsPayloads(t *testing.T) {
 	}
 	if items[0].CategoryKey == nil || *items[0].CategoryKey != "dairy" {
 		t.Errorf("categoryKey = %v, want %q", items[0].CategoryKey, "dairy")
+	}
+	if items[0].RecurrenceInterval != util.RecurrenceIntervalWeekly {
+		t.Errorf("recurrenceInterval = %q, want %q", items[0].RecurrenceInterval, util.RecurrenceIntervalWeekly)
+	}
+	if items[0].RecurrenceNextDueAt == nil {
+		t.Error("recurrenceNextDueAt is nil, want the day the cycle comes due")
+	}
+	if !strings.Contains(body, `id="shoppingListRecurrences"`) {
+		t.Error("the page does not render the recurring items section")
+	}
+	if !strings.Contains(body, i18n.T(i18n.DefaultLanguage, "shoppingList.recurrenceNotOnList")) {
+		t.Error("the section does not mark a recurrence whose item is gone")
 	}
 
 	categories := decodeEmbeddedJSON[categoryPayload](t, body, "shoppingListCategories")

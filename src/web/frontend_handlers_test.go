@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -24,6 +25,11 @@ import (
 func fmtUint(id uint) string {
 	return strconv.FormatUint(uint64(id), 10)
 }
+
+var (
+	categorySummaryPattern   = regexp.MustCompile(`(?s)<span class="cat-summary-chips"[^>]*>(.*?)<svg class="accordion-icon"`)
+	categoryShelfLifePattern = regexp.MustCompile(`id="categoryShelfLife-0"[^>]*value="([^"]*)"`)
+)
 
 // handlerEnv bundles a test database with a Frontend backed by the shared
 // template cache.
@@ -205,6 +211,66 @@ func TestUserSettingsHandler(t *testing.T) {
 		user := testutil.CreateTestUser(env.db, 0)
 		w := env.run(user.ID, "/web/user/settings", nil, env.frontend.UserSettings)
 		requireStatus(t, w, http.StatusBadRequest)
+	})
+
+	t.Run("renders the summary of a household category override", func(t *testing.T) {
+		categoryEnv := newHandlerEnv(t)
+		household, user := seedHouseholdUser(t, categoryEnv.db)
+		canonical := dbModel.ProductCategoryPrice{CategoryKey: "dairy products", DisplayName: "Dairy Products", AvgPriceEUR: 1.8, CO2KgPerKg: 3.2, WeightGrams: 500}
+		if err := categoryEnv.db.Create(&canonical).Error; err != nil {
+			t.Fatalf("failed to create canonical category: %v", err)
+		}
+		shelfLife := 14
+		daysAfterOpening := 1
+		override := dbModel.HouseholdCategory{
+			HouseholdID:             household.ID,
+			CategoryKey:             canonical.CategoryKey,
+			DisplayName:             "Milk",
+			Hidden:                  true,
+			DefaultShelfLifeDays:    &shelfLife,
+			DefaultDaysAfterOpening: &daysAfterOpening,
+		}
+		if err := categoryEnv.db.Create(&override).Error; err != nil {
+			t.Fatalf("failed to create household category: %v", err)
+		}
+
+		w := categoryEnv.run(user.ID, "/web/user/settings", nil, categoryEnv.frontend.UserSettings)
+		requireStatus(t, w, http.StatusOK)
+		requireContains(t, w, "cat-row--hidden", `data-chip-class="badge badge--neutral"`, "Milk", "14 days", "1 day after opening", "Hidden")
+	})
+
+	t.Run("renders no summary for a stored zero shelf life", func(t *testing.T) {
+		zeroEnv := newHandlerEnv(t)
+		household, user := seedHouseholdUser(t, zeroEnv.db)
+		canonical := dbModel.ProductCategoryPrice{CategoryKey: "milk", DisplayName: "Milk", AvgPriceEUR: 0.9, CO2KgPerKg: 3.2, WeightGrams: 1000}
+		if err := zeroEnv.db.Create(&canonical).Error; err != nil {
+			t.Fatalf("failed to create canonical category: %v", err)
+		}
+		zero := 0
+		override := dbModel.HouseholdCategory{
+			HouseholdID:          household.ID,
+			CategoryKey:          canonical.CategoryKey,
+			DisplayName:          "Milk",
+			DefaultShelfLifeDays: &zero,
+		}
+		if err := zeroEnv.db.Create(&override).Error; err != nil {
+			t.Fatalf("failed to create household category: %v", err)
+		}
+
+		w := zeroEnv.run(user.ID, "/web/user/settings", nil, zeroEnv.frontend.UserSettings)
+		requireStatus(t, w, http.StatusOK)
+		body := w.Body.String()
+		summary := categorySummaryPattern.FindStringSubmatch(body)
+		if summary == nil {
+			t.Fatalf("body carries no category summary; body: %s", body)
+		}
+		if strings.Contains(summary[1], `class="badge`) {
+			t.Errorf("summary carries a chip for a stored zero shelf life; summary: %s", summary[1])
+		}
+		shelfLife := categoryShelfLifePattern.FindStringSubmatch(body)
+		if shelfLife == nil || shelfLife[1] != "" {
+			t.Errorf("shelf life input value = %v, want empty", shelfLife)
+		}
 	})
 }
 
@@ -631,6 +697,15 @@ func TestResetPasswordHandler(t *testing.T) {
 		w := env.run(0, "/web/reset-password?token=abc", nil, env.frontend.ResetPassword)
 		requireStatus(t, w, http.StatusOK)
 		requireContains(t, w, "Reset Password")
+	})
+
+	t.Run("renders the configured minimum", func(t *testing.T) {
+		cfg := &configuration.ProviantConfiguration{}
+		cfg.Server.Authentication.PasswordMinLength = 16
+		w := env.run(0, "/web/reset-password?token=abc", cfg, env.frontend.ResetPassword)
+		requireStatus(t, w, http.StatusOK)
+		requireContains(t, w, `data-min-length="16"`)
+		requireContains(t, w, `minlength="16"`)
 	})
 }
 

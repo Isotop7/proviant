@@ -2,8 +2,13 @@ package authentication
 
 import "github.com/Isotop7/proviant/errors"
 
+// DefaultPasswordMinLength is the minimum a password has to reach when no
+// configuration supplies one. The page handlers that gate on the minimum read
+// the same value.
+const DefaultPasswordMinLength = 12
+
 var defaultPasswordConfig = PasswordConfig{
-	MinLength:        12,
+	MinLength:        DefaultPasswordMinLength,
 	RequireUppercase: true,
 	RequireDigit:     true,
 	RequireSpecial:   false,

@@ -1,12 +1,14 @@
 package router
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/Isotop7/proviant/api"
 	"github.com/Isotop7/proviant/util"
 
 	"github.com/gin-gonic/gin"
@@ -213,6 +215,41 @@ func TestImportRateLimitMiddleware_AbortsOnRejection(t *testing.T) {
 	}
 	if handlerHits != importBurstCap {
 		t.Errorf("handler ran %d times, want %d (a rejected request must abort the chain)", handlerHits, importBurstCap)
+	}
+}
+
+// The recovery limiter must name the refusal, so a page can answer in its own
+// language instead of echoing the English prose.
+func TestPublicPasswordRateLimitMiddleware_NamesTheRefusal(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	passwordLimiters = &sync.Map{}
+	originalRate := passwordRate
+	passwordRate = rate.Every(time.Hour)
+	t.Cleanup(func() { passwordRate = originalRate })
+
+	engine := gin.New()
+	engine.POST("/auth/forgot-password", publicPasswordRateLimitMiddleware, func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	// The default burst is int(limit*60)+1, which for one request an hour is a
+	// single token: the second call is the refused one.
+	var recorder *httptest.ResponseRecorder
+	for range 2 {
+		recorder = httptest.NewRecorder()
+		request := httptest.NewRequest(http.MethodPost, "/auth/forgot-password", nil)
+		engine.ServeHTTP(recorder, request)
+	}
+
+	if recorder.Code != http.StatusTooManyRequests {
+		t.Fatalf("Status = %v, want %v", recorder.Code, http.StatusTooManyRequests)
+	}
+	var response api.APIResponse
+	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if response.Reason != "PASSWORD_RESET_RATE_LIMITED" {
+		t.Errorf("reason = %q, want %q", response.Reason, "PASSWORD_RESET_RATE_LIMITED")
 	}
 }
 

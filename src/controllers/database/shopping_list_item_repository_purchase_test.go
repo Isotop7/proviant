@@ -2,10 +2,12 @@ package database
 
 import (
 	"testing"
+	"time"
 
 	"github.com/Isotop7/proviant/errors"
 	"github.com/Isotop7/proviant/models/database"
 	"github.com/Isotop7/proviant/testutil"
+	"github.com/Isotop7/proviant/util"
 )
 
 // A purchase writes the product and the check together: a failure between
@@ -204,5 +206,102 @@ func TestPurchaseWithProductStampsTheHouseholdOfTheItem(t *testing.T) {
 	}
 	if stored.HouseholdID != household.ID {
 		t.Errorf("householdId = %d, want %d", stored.HouseholdID, household.ID)
+	}
+}
+
+// The purchase resets the cycle of the recurrence the item belongs to, in the
+// same transaction as the check: the interval is counted from the purchase, and
+// a paused recurrence starts again.
+func TestPurchaseResetsTheRecurrenceOfTheItem(t *testing.T) {
+	db := testutil.SetupTestDB(t)
+	household := testutil.CreateTestHousehold(db, 0)
+	user := testutil.CreateTestUser(db, household.ID)
+
+	recurrence := database.ShoppingListRecurrence{
+		HouseholdID:  household.ID,
+		Name:         "Milk",
+		Quantity:     2,
+		Interval:     util.RecurrenceIntervalWeekly,
+		NextDueAt:    util.DayStart(time.Now()),
+		MissedCycles: 2,
+		Paused:       true,
+	}
+	if err := db.Create(&recurrence).Error; err != nil {
+		t.Fatalf("create recurrence: %v", err)
+	}
+
+	item := database.ShoppingListItem{HouseholdID: household.ID, RecurringItemID: &recurrence.ID, Name: "Milk", Quantity: 2, CreatedBy: user.ID}
+	if err := db.Create(&item).Error; err != nil {
+		t.Fatalf("create item: %v", err)
+	}
+
+	repo := NewShoppingListItemRepository(db)
+	product := database.Product{ProductName: "Milk", Quantity: 2, UserID: user.ID}
+	if err := repo.PurchaseWithProduct(&item, &product); err != nil {
+		t.Fatalf("PurchaseWithProduct() error = %v", err)
+	}
+
+	var stored database.ShoppingListRecurrence
+	if err := db.First(&stored, recurrence.ID).Error; err != nil {
+		t.Fatalf("load recurrence: %v", err)
+	}
+	if stored.MissedCycles != 0 {
+		t.Errorf("missedCycles = %d, want 0", stored.MissedCycles)
+	}
+	if stored.Paused {
+		t.Error("the recurrence is paused, want resumed by the purchase")
+	}
+	if stored.LastPurchasedAt == nil {
+		t.Fatal("lastPurchasedAt is nil, want the time of the purchase")
+	}
+	if !stored.NextDueAt.After(util.DayStart(time.Now())) {
+		t.Errorf("nextDueAt = %s, want a day after today", stored.NextDueAt)
+	}
+	if stored.ProductID == nil || *stored.ProductID != product.ID {
+		t.Errorf("productId = %v, want %d (the recurrence adopts the product)", stored.ProductID, product.ID)
+	}
+}
+
+// A purchase that does not land leaves the cycle alone: the reset is part of
+// the transaction that writes the check.
+func TestPurchaseLeavesTheRecurrenceAloneWhenTheCheckFails(t *testing.T) {
+	db := testutil.SetupTestDB(t)
+	household := testutil.CreateTestHousehold(db, 0)
+	user := testutil.CreateTestUser(db, household.ID)
+
+	recurrence := database.ShoppingListRecurrence{
+		HouseholdID:  household.ID,
+		Name:         "Milk",
+		Quantity:     2,
+		Interval:     util.RecurrenceIntervalWeekly,
+		NextDueAt:    util.DayStart(time.Now()),
+		MissedCycles: 2,
+	}
+	if err := db.Create(&recurrence).Error; err != nil {
+		t.Fatalf("create recurrence: %v", err)
+	}
+
+	item := database.ShoppingListItem{HouseholdID: household.ID, RecurringItemID: &recurrence.ID, Name: "Milk", Quantity: 2, CreatedBy: user.ID}
+	if err := db.Create(&item).Error; err != nil {
+		t.Fatalf("create item: %v", err)
+	}
+
+	failUpdatesOnTable(t, db, "shopping_list_items")
+
+	repo := NewShoppingListItemRepository(db)
+	product := database.Product{ProductName: "Milk", Quantity: 2, UserID: user.ID}
+	if err := repo.PurchaseWithProduct(&item, &product); err == nil {
+		t.Fatal("PurchaseWithProduct() error = nil, want the injected failure")
+	}
+
+	var stored database.ShoppingListRecurrence
+	if err := db.First(&stored, recurrence.ID).Error; err != nil {
+		t.Fatalf("load recurrence: %v", err)
+	}
+	if stored.MissedCycles != 2 {
+		t.Errorf("missedCycles = %d, want 2 (the purchase rolled back)", stored.MissedCycles)
+	}
+	if stored.LastPurchasedAt != nil {
+		t.Errorf("lastPurchasedAt = %v, want nil (the purchase rolled back)", stored.LastPurchasedAt)
 	}
 }
