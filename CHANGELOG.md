@@ -1,5 +1,57 @@
 # Changelog
 
+## [0.26.0] - 2026-12-06
+
+### Added
+- (47d8b234): Feat(metrics): export worker, delivery and pool state
+Closes: #427
+- (92278491): Feat(deploy): warn when the database password is a published placeholder
+Closes: #429
+- (8070e069): Feat(backup): drill the newest backup into a throwaway database
+Closes: #431
+- (12127238): Feat(backup): drill every household and catch a stopped backup job
+Closes: #431
+
+
+### CI/CD
+- (3c70884b): Ci: propose weekly dependency updates with Dependabot
+Closes: #428
+- (7505a0ec): Install npm deps without lifecycle scripts
+
+
+### Changed
+- (db508973): Refactor(database): split the product repository into domain
+repositories
+Closes: #433
+
+
+### Fixed
+- (c5562b81): Fix(design-system): name the mockup switches, keep the sheets out of
+Sonar
+Closes: #430
+- (2e8358b3): Fix(config): apply the configuration defaults under the keys the struct
+reads
+Closes: #432
+- (87f38350): Fix(deps): close the dev npm advisories and bump the vulnerable Go
+modules
+- (4e6ca5b6): **deps:** Pin glob and minimatch past the December advisories
+
+
+### Miscellaneous
+- (760cda3b): Update CHANGELOG.md for v0.25.0
+- (1deec9a6): Pin the Node toolchain to 24 and gate it against drift
+- (dae232fe): **deps:** Bump bootstrap from 6.0.0-alpha.1 to 6.0.0-alpha.2
+- (93672b61): Pin the Go toolchain to 1.27.4 and gate the go directive
+- (8f2305f8): **deps-dev:** Bump cross-spawn from 7.0.6 to 7.1.2
+- (bae6af8e): **assets:** Vendor frontend bundles from node_modules
+
+
+### Testing
+- (84e55637): **web:** Cover the server-rendered web handlers
+- (a8d6c490): Test(e2e): add Playwright browser suite for the web flows
+Closes: #425
+
+
 ## [0.25.0] - 2026-11-02
 
 ### Added
