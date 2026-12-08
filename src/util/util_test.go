@@ -259,6 +259,12 @@ func TestStringConstants(t *testing.T) {
 			t.Errorf("CsvImportTemplateFilename = %q, want .csv suffix", CsvImportTemplateFilename)
 		}
 	})
+
+	t.Run("PipelineSelfTestMarker is the self-test marker", func(t *testing.T) {
+		if PipelineSelfTestMarker != "proviant-pipeline-selftest" {
+			t.Errorf("PipelineSelfTestMarker = %q, want %q", PipelineSelfTestMarker, "proviant-pipeline-selftest")
+		}
+	})
 }
 
 func TestOffDumpSQLiteFilename(t *testing.T) {

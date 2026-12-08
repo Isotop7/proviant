@@ -469,6 +469,9 @@ const (
 	// replaced the amount and the unit of a product by a count of packs. It
 	// marks the savings records written before that change.
 	CountModelCutover = "count_model"
+
+	// PipelineSelfTestMarker is the marker the pipeline self-test looks for.
+	PipelineSelfTestMarker = "proviant-pipeline-selftest"
 )
 
 // CsvImportColumnAliases maps an accepted alternative column header to its
