@@ -88,6 +88,25 @@ proviant.passwordRefusalMessage = function (data, status, arg) {
   return (data && data.message) || proviant.t("js.auth.genericError");
 };
 
+// The refusals the recipe import can produce, keyed by the reason the API
+// sends. The reason stays stable across rewordings while the prose beside it
+// is English only, so the page can name the cause in its own language. The key
+// is the ReasonRecipeImport* constant in src/api/api.go, and a test pins the
+// two sets together.
+proviant.recipeImportRefusalKeys = {
+  RECIPE_IMPORT_RATE_LIMITED: "js.savedRecipes.importRateLimited",
+};
+
+// recipeImportRefusalMessage answers a refusal in the page's language. A
+// reason the map does not know keeps the prose the API sent.
+proviant.recipeImportRefusalMessage = function (data) {
+  const reason = data && data.reason;
+  if (reason && Object.prototype.hasOwnProperty.call(proviant.recipeImportRefusalKeys, reason)) {
+    return proviant.t(proviant.recipeImportRefusalKeys[reason]);
+  }
+  return (data && data.message) || proviant.t("js.savedRecipes.importFailedTitle");
+};
+
 // wasteCauseLabel names the reason a product was wasted. A cause the catalog
 // does not know keeps its raw token: the key would show up as text otherwise.
 proviant.wasteCauseLabel = function (cause) {
@@ -1251,6 +1270,14 @@ proviant.cookRecipe = async function (id, servings) {
   const res = await fetch(`${globalThis.location.protocol}//${globalThis.location.host}/api/v1/recipes/${id}/cook`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ servings: servings || 0 }) });
   const body = await res.json();
   return { code: res.status, consumed: body.consumed, partial: body.partial, errors: body.errors || [], message: body.message };
+};
+
+/* importRecipe fetches a recipe page and returns the draft it carries. The
+   draft is not saved: the user reviews it and saves it as a recipe. */
+proviant.importRecipe = async function (url) {
+  const res = await fetch(`${globalThis.location.protocol}//${globalThis.location.host}/api/v1/recipes/import`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url }) });
+  const body = await res.json();
+  return { code: res.status, recipe: body, message: body.message, reason: body.reason };
 };
 
 /* ── Meal plan API ───────────────────────────────────────────────────────────── */

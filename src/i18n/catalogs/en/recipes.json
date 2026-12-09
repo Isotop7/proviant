@@ -3,6 +3,7 @@
   "recipes.descriptionLabel": "Description",
   "recipes.error.desc": "We couldn't fetch recipe suggestions at this time. Please try again later.",
   "recipes.error.title": "Unable to load recipes",
+  "recipes.importFromUrl": "Import",
   "recipes.ingredients": "Ingredients",
   "recipes.instructionsLabel": "Instructions",
   "recipes.loading": "Loading...",

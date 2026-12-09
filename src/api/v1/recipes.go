@@ -10,6 +10,7 @@ import (
 	apiModel "github.com/Isotop7/proviant/models/api"
 	dbModel "github.com/Isotop7/proviant/models/database"
 	"github.com/Isotop7/proviant/services"
+	"github.com/Isotop7/proviant/util"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
@@ -97,7 +98,7 @@ func CreateRecipe(ctx *gin.Context, appCtx *AppContext) {
 		Description:  req.Description,
 		Instructions: req.Instructions,
 		Servings:     req.Servings,
-		SourceURL:    req.SourceURL,
+		SourceURL:    util.StripURLCredentials(req.SourceURL),
 		ImageURL:     req.ImageURL,
 		CreatedBy:    appCtx.UserID,
 		Ingredients:  recipeIngredientInputsToModels(req.Ingredients),
@@ -207,7 +208,7 @@ func UpdateRecipe(ctx *gin.Context, appCtx *AppContext) {
 		recipe.Servings = *req.Servings
 	}
 	if req.SourceURL != nil {
-		recipe.SourceURL = *req.SourceURL
+		recipe.SourceURL = util.StripURLCredentials(*req.SourceURL)
 	}
 	if req.ImageURL != nil {
 		recipe.ImageURL = *req.ImageURL

@@ -333,6 +333,9 @@ func SetupRouter(logger *zerolog.Logger, proviantConfiguration *configuration.Pr
 	recipeAPI.GET("/:id", v1.WrapHandler(v1.GetRecipe))
 	recipeMemberAPI := recipeAPI.Group("")
 	recipeMemberAPI.Use(RequireHouseholdRole(authentication.RoleAdmin, authentication.RoleMember))
+	// The import route is static and registered before the /:id routes: it
+	// shares the prefix with them and must not be read as an id.
+	recipeMemberAPI.POST("/import", recipeImportRateLimitMiddleware, v1.WrapHandler(v1.ImportRecipeFromURL))
 	recipeMemberAPI.POST("", v1.WrapHandler(v1.CreateRecipe))
 	recipeMemberAPI.PATCH("/:id", v1.WrapHandler(v1.UpdateRecipe))
 	recipeMemberAPI.DELETE("/:id", v1.WrapHandler(v1.DeleteRecipe))

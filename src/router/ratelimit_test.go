@@ -218,6 +218,96 @@ func TestImportRateLimitMiddleware_AbortsOnRejection(t *testing.T) {
 	}
 }
 
+// The import limiter must stop a second import from starting while the first
+// is still in flight: recipeImportBurstCap is 1, so the repeat has to abort
+// before the handler runs. The rate is pinned to once per hour so the
+// assertion is about recipeImportBurstCap alone, not about how fast the
+// limiter would refill.
+func TestRecipeImportRateLimitMiddleware_AbortsOnRejection(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	recipeImportLimiters = &sync.Map{}
+	originalRate := recipeImportRate
+	recipeImportRate = rate.Every(time.Hour)
+	t.Cleanup(func() { recipeImportRate = originalRate })
+
+	handlerHits := 0
+	engine := gin.New()
+	engine.Use(func(c *gin.Context) {
+		c.Set(util.ContextKeyUserID, uint(4242))
+		c.Next()
+	})
+	engine.POST("/api/v1/recipes/import", recipeImportRateLimitMiddleware, func(c *gin.Context) {
+		handlerHits++
+		c.JSON(http.StatusOK, gin.H{"ok": true})
+	})
+
+	limited := 0
+	var refused *httptest.ResponseRecorder
+	for range recipeImportBurstCap + 2 {
+		recorder := httptest.NewRecorder()
+		request := httptest.NewRequest(http.MethodPost, "/api/v1/recipes/import", nil)
+		engine.ServeHTTP(recorder, request)
+		if recorder.Code == http.StatusTooManyRequests {
+			limited++
+			refused = recorder
+		}
+	}
+
+	if limited != 2 {
+		t.Errorf("got %d rate-limited responses, want 2", limited)
+	}
+	if handlerHits != recipeImportBurstCap {
+		t.Errorf("handler ran %d times, want %d (a rejected request must abort the chain)", handlerHits, recipeImportBurstCap)
+	}
+	if refused == nil || refused.Header().Get(headerRetryAfter) == "" {
+		t.Error("a refused import must carry Retry-After — the client paces itself on it")
+	}
+	if refused != nil {
+		var response api.APIResponse
+		if err := json.Unmarshal(refused.Body.Bytes(), &response); err != nil {
+			t.Fatalf("unmarshal: %v", err)
+		}
+		if response.Reason != api.ReasonRecipeImportRateLimited {
+			t.Errorf("reason = %q, want %q — the page names the refusal in its own language", response.Reason, api.ReasonRecipeImportRateLimited)
+		}
+	}
+}
+
+// The two budgets must not draw on each other: an import makes the server
+// fetch a page, while the suggestions fan out into provider calls. One must
+// not be able to refuse the other.
+//
+// The test keys on a user of its own instead of resetting the shared stores:
+// a reset would wipe the limiters another test in this package is holding.
+func TestRecipeImportRateLimitMiddleware_DoesNotShareTheRecipesBudget(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	engine := gin.New()
+	engine.Use(func(c *gin.Context) {
+		c.Set(util.ContextKeyUserID, uint(987654))
+		c.Next()
+	})
+	engine.POST("/api/v1/recipes/suggestions", recipesRateLimitMiddleware, func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{}) })
+	engine.POST("/api/v1/recipes/import", recipeImportRateLimitMiddleware, func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{}) })
+
+	call := func(path string) int {
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, path, nil))
+		return recorder.Code
+	}
+
+	if code := call("/api/v1/recipes/import"); code != http.StatusOK {
+		t.Fatalf("first import got HTTP %d, want 200", code)
+	}
+	if code := call("/api/v1/recipes/import"); code != http.StatusTooManyRequests {
+		t.Fatalf("second import got HTTP %d, want 429 — the burst should be spent", code)
+	}
+
+	if code := call("/api/v1/recipes/suggestions"); code != http.StatusOK {
+		t.Errorf("suggestions got HTTP %d after the import budget was spent, want 200", code)
+	}
+}
+
 // The recovery limiter must name the refusal, so a page can answer in its own
 // language instead of echoing the English prose.
 func TestPublicPasswordRateLimitMiddleware_NamesTheRefusal(t *testing.T) {

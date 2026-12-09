@@ -210,11 +210,13 @@ func warnIfInsecureReceiptEndpoint(appCtx *AppContext, endpoint string) {
 		appCtx.Logger.Warn().Msgf(
 			"receipt scan endpoint %q uses http://; the API key and receipt photos are sent unencrypted. "+
 				"Use https:// unless the endpoint is reachable only over a trusted network",
-			redactReceiptEndpoint(endpoint))
+			redactEndpointForLog(endpoint))
 	}
 }
 
-func redactReceiptEndpoint(endpoint string) string {
+// redactEndpointForLog strips the parts of a URL that must not reach the log:
+// the credentials, the query and the fragment.
+func redactEndpointForLog(endpoint string) string {
 	parsed, err := url.Parse(endpoint)
 	if err != nil {
 		return "<invalid endpoint>"

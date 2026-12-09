@@ -176,6 +176,8 @@ const (
 	ReasonPasswordSpecialRequired = "PASSWORD_SPECIAL_REQUIRED"
 	// ReasonPasswordBreached marks a password found in a data breach.
 	ReasonPasswordBreached = "PASSWORD_BREACHED"
+	// ReasonRecipeImportRateLimited marks a recipe import the limiter refused.
+	ReasonRecipeImportRateLimited = "RECIPE_IMPORT_RATE_LIMITED"
 )
 
 // RespondErrorWithReason answers an error with a stable machine-readable reason

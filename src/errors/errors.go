@@ -665,6 +665,32 @@ var (
 	// ErrRecipeNotFound is thrown when the requested saved recipe does not exist in the caller's household
 	ErrRecipeNotFound = errors.New("recipe not found")
 
+	// ErrRecipeImportInvalidURL is thrown when a recipe import names a URL that
+	// is not an absolute http:// or https:// URL with a host
+	ErrRecipeImportInvalidURL = errors.New("recipe import URL must be an absolute http:// or https:// URL")
+
+	// ErrRecipeImportPrivateIP is thrown when a recipe import names a private
+	// or internal address, either literally or through a name that resolves to
+	// one
+	ErrRecipeImportPrivateIP = errors.New("recipe import URL must not point to a private or internal IP address")
+
+	// ErrRecipeImportFetchFailed is thrown when the recipe page could not be
+	// fetched: the connection failed, the answer was not a success or the
+	// request ran into its deadline
+	ErrRecipeImportFetchFailed = errors.New("the recipe page could not be fetched")
+
+	// ErrRecipeImportNotHTML is thrown when the recipe page is not an HTML
+	// document
+	ErrRecipeImportNotHTML = errors.New("the recipe page is not HTML")
+
+	// ErrRecipeImportTooLarge is thrown when the recipe page is larger than the
+	// import accepts
+	ErrRecipeImportTooLarge = errors.New("the recipe page is too large")
+
+	// ErrRecipeImportNoRecipe is thrown when the recipe page carries no
+	// schema.org recipe
+	ErrRecipeImportNoRecipe = errors.New("no recipe was found on this page")
+
 	// ErrMealPlanEntryNotFound is thrown when the requested meal plan entry does not exist in the caller's household
 	ErrMealPlanEntryNotFound = errors.New("meal plan entry not found")
 

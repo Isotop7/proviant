@@ -51,6 +51,7 @@
 - 📈 **Waste analytics** - consumed vs wasted breakdown, monthly trends and the cost of waste.
 - 🛒 **Shopping list** - shared household list that can import low-stock items.
 - 🍽️ **Recipe suggestions** - recipe ideas based on the products you have (TheMealDB, or a self-hosted [Mealie](https://mealie.io/) / [Tandoor](https://tandoor.dev/) instance).
+- 🔗 **Recipe import** - paste a recipe page URL into the recipe editor and the name, the servings, the instructions and the ingredients are filled in for review; the recipe is saved only when the member confirms it. The page has to carry a schema.org recipe.
 - ⏰ **Notifications** - expiration reminders, monthly waste reports and streak updates via email (SMTP), web push, [Ntfy](https://ntfy.sh/) or a [Telegram](https://telegram.org/) bot, with per-user preferences and an in-app notification centre.
 - 📆 **Calendar feed** - subscribe to household expiry dates from any calendar app via an iCal (`.ics`) feed.
 - 👥 **Combined Household** - multi-user households with invitations, roles and household-scoped data.

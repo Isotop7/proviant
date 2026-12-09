@@ -25,6 +25,11 @@ document.addEventListener("click", function (e) {
         void saveRecipe();
         return;
     }
+    if (target.closest("#btnImportRecipe")) {
+        e.preventDefault();
+        void importRecipeFromUrl();
+        return;
+    }
     if (target.closest("#btnAddIngredient")) {
         e.preventDefault();
         addIngredientRow();
@@ -158,14 +163,16 @@ function addIngredientRow() {
 async function openRecipeEditor(recipe) {
     const editor = document.getElementById("recipeEditor");
     if (!editor) return;
-    editingRecipeID = recipe ? recipe.id : null;
+    // A draft carries no id: it is a recipe that does not exist yet, so it is
+    // titled and saved like a new one.
+    editingRecipeID = recipe && recipe.id ? recipe.id : null;
     editor.dataset.imageUrl = recipe && recipe.imageUrl ? recipe.imageUrl : "";
-    document.getElementById("recipeEditorTitle").textContent = recipe ? proviant.t("js.savedRecipes.editRecipeTitle") : proviant.t("js.savedRecipes.newRecipe");
-    document.getElementById("recipeName").value = recipe ? recipe.name : "";
+    document.getElementById("recipeEditorTitle").textContent = editingRecipeID ? proviant.t("js.savedRecipes.editRecipeTitle") : proviant.t("js.savedRecipes.newRecipe");
+    document.getElementById("recipeName").value = recipe && recipe.name ? recipe.name : "";
     document.getElementById("recipeServings").value = recipe && recipe.servings ? recipe.servings : 2;
-    document.getElementById("recipeSourceUrl").value = recipe ? (recipe.sourceUrl || "") : "";
-    document.getElementById("recipeDescription").value = recipe ? (recipe.description || "") : "";
-    document.getElementById("recipeInstructions").value = recipe ? (recipe.instructions || "") : "";
+    document.getElementById("recipeSourceUrl").value = recipe && recipe.sourceUrl ? recipe.sourceUrl : "";
+    document.getElementById("recipeDescription").value = recipe && recipe.description ? recipe.description : "";
+    document.getElementById("recipeInstructions").value = recipe && recipe.instructions ? recipe.instructions : "";
     const products = await loadProductOptions();
     const ingredients = recipe && Array.isArray(recipe.ingredients) && recipe.ingredients.length > 0 ? recipe.ingredients : [null];
     document.getElementById("ingredientRows").innerHTML = ingredients.map(function (ingredient) {
@@ -193,6 +200,99 @@ async function editRecipe(recipeID) {
     } catch (error) {
         proviant.showFeedback("error", proviant.t("js.savedRecipes.notLoadedTitle"), error.message);
     }
+}
+
+// recipeEditorHasContent reports whether the editor holds something an import
+// would overwrite. The source URL field is left out on purpose: it is where
+// the import URL is typed, so it is never content of its own.
+function recipeEditorHasContent() {
+    const editor = document.getElementById("recipeEditor");
+    if (!editor || editor.classList.contains("d-none")) return false;
+    if (editingRecipeID) return true;
+    const hasText = ["recipeName", "recipeDescription", "recipeInstructions"].some(function (id) {
+        const field = document.getElementById(id);
+        return Boolean(field && field.value.trim() !== "");
+    });
+    if (hasText) return true;
+    return Array.from(document.querySelectorAll("#ingredientRows [data-ingredient-row]")).some(function (row) {
+        const nameInput = row.querySelector("[data-ingredient-name]");
+        return Boolean(nameInput && nameInput.value.trim() !== "");
+    });
+}
+
+// importRecipeFromUrl fetches the recipe page in the source URL field and
+// loads what it carries into the editor. The draft is not saved: the user
+// reviews it and saves it with the save button.
+async function importRecipeFromUrl() {
+    if (!sourceUrlValue()) {
+        proviant.showFeedback("error", proviant.t("js.savedRecipes.importFailedTitle"), proviant.t("js.savedRecipes.importUrlRequired"));
+        return;
+    }
+    if (recipeEditorHasContent()) {
+        proviant.showConfirm(
+            proviant.t("js.savedRecipes.importReplaceTitle"),
+            proviant.t("js.savedRecipes.importReplaceBody"),
+            function () { void runRecipeImport(); },
+            proviant.t("recipes.importFromUrl"),
+            "warning"
+        );
+        return;
+    }
+    await runRecipeImport();
+}
+
+// sourceUrlValue reads the URL the import fetches. It is read when the import
+// runs, not when the dialog was opened: the member may still correct the
+// field while the dialog stands.
+function sourceUrlValue() {
+    const urlField = document.getElementById("recipeSourceUrl");
+    return urlField ? urlField.value.trim() : "";
+}
+
+async function runRecipeImport() {
+    const url = sourceUrlValue();
+    if (!url) {
+        proviant.showFeedback("error", proviant.t("js.savedRecipes.importFailedTitle"), proviant.t("js.savedRecipes.importUrlRequired"));
+        return;
+    }
+    const work = async function () {
+        const res = await proviant.importRecipe(url);
+        if (res.code !== 200 || !res.recipe) {
+            throw new Error(proviant.recipeImportRefusalMessage(res));
+        }
+        await openRecipeEditor({
+            id: null,
+            name: res.recipe.name || "",
+            description: res.recipe.description || "",
+            instructions: res.recipe.instructions || "",
+            servings: res.recipe.servings || 0,
+            // The URL the member pasted stays in the field: it is what the next
+            // import fetches, and a page behind a basic auth needs its
+            // credentials. The server strips them when the recipe is saved.
+            sourceUrl: url,
+            imageUrl: res.recipe.imageUrl || "",
+            ingredients: (res.recipe.ingredients || []).map(function (ingredient) {
+                return { productId: null, name: ingredient.name || "", portion: ingredient.portion || "" };
+            }),
+        });
+        proviant.showFeedback("success", proviant.t("js.savedRecipes.prefilledTitle"), proviant.t("js.savedRecipes.prefilledBody"));
+    };
+    const onError = function (error) {
+        proviant.showFeedback("error", proviant.t("js.savedRecipes.importFailedTitle"), error.message);
+    };
+
+    const button = document.getElementById("btnImportRecipe");
+    if (!button) {
+        // Without a button there is no busy state to show, but the import still
+        // has to run.
+        try {
+            await work();
+        } catch (error) {
+            onError(error);
+        }
+        return;
+    }
+    await proviant.runWithButtonBusyState(button, work, undefined, onError);
 }
 
 function collectRecipePayload() {

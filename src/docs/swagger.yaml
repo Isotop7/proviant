@@ -645,6 +645,14 @@ definitions:
       totalRows:
         type: integer
     type: object
+  api.ImportRecipeRequest:
+    properties:
+      url:
+        maxLength: 2048
+        type: string
+    required:
+    - url
+    type: object
   api.ImportRowError:
     properties:
       barcode:
@@ -1086,6 +1094,37 @@ definitions:
         items:
           $ref: '#/definitions/api.ReceiptItem'
         type: array
+    type: object
+  api.RecipeImportIngredient:
+    properties:
+      name:
+        type: string
+      portion:
+        type: string
+    type: object
+  api.RecipeImportResponse:
+    properties:
+      description:
+        type: string
+      imageUrl:
+        type: string
+      ingredients:
+        items:
+          $ref: '#/definitions/api.RecipeImportIngredient'
+        type: array
+      instructions:
+        type: string
+      name:
+        type: string
+      servings:
+        type: integer
+      sourceUrl:
+        description: |-
+          SourceURL is the URL the page was finally read from — after the
+          redirects the fetch followed and without the credentials it carried. The
+          member's own URL stays in the editor field: a page behind a basic auth
+          needs its credentials for the next import.
+        type: string
     type: object
   api.RecipeIngredientInput:
     properties:
@@ -5470,6 +5509,60 @@ paths:
       security:
       - BearerAuth: []
       summary: Cook a saved recipe
+      tags:
+      - recipes
+  /api/v1/recipes/import:
+    post:
+      consumes:
+      - application/json
+      description: 'Fetches the given http(s) URL, extracts the recipe it carries
+        and returns it as a draft. Nothing is saved: the client shows the draft and
+        the user saves it through POST /api/v1/recipes.'
+      parameters:
+      - description: Source URL of the recipe page
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/api.ImportRecipeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.RecipeImportResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "408":
+          description: Request Timeout
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "504":
+          description: Gateway Timeout
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Imports a recipe draft from a URL
       tags:
       - recipes
   /api/v1/recipes/suggestions:

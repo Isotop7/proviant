@@ -127,3 +127,33 @@ func NewRecipeResponses(recipes []dbModel.Recipe) []RecipeResponse {
 	}
 	return out
 }
+
+// ImportRecipeRequest is the request body for POST /api/v1/recipes/import.
+type ImportRecipeRequest struct {
+	URL string `json:"url" binding:"required,max=2048"`
+}
+
+// RecipeImportIngredient is one ingredient line of an imported draft: the
+// name as the page wrote it and the quantity the page called for, as free
+// text. A draft links no product, so there is no product id to carry.
+type RecipeImportIngredient struct {
+	Name    string `json:"name"`
+	Portion string `json:"portion"`
+}
+
+// RecipeImportResponse is the draft an import returns. Nothing is persisted:
+// the client shows it, the user corrects it and the save happens through
+// POST /api/v1/recipes.
+type RecipeImportResponse struct {
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	Instructions string `json:"instructions"`
+	Servings     int    `json:"servings"`
+	// SourceURL is the URL the page was finally read from — after the
+	// redirects the fetch followed and without the credentials it carried. The
+	// member's own URL stays in the editor field: a page behind a basic auth
+	// needs its credentials for the next import.
+	SourceURL   string                   `json:"sourceUrl"`
+	ImageURL    string                   `json:"imageUrl"`
+	Ingredients []RecipeImportIngredient `json:"ingredients"`
+}

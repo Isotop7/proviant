@@ -66,6 +66,36 @@ func TestSetupRouter_BuildsEngineWithRoutes(t *testing.T) {
 	if w.Code != http.StatusNotFound {
 		t.Errorf("GET unknown route = %d, want %d", w.Code, http.StatusNotFound)
 	}
+
+	// The recipe import must be reachable: the handler tests call the handler
+	// directly, so a typo in the path or the wrong group would only surface
+	// when a member pastes a URL.
+	importRegistered := false
+	for _, route := range engine.Routes() {
+		if route.Method == http.MethodPost && route.Path == "/api/v1/recipes/import" {
+			importRegistered = true
+			break
+		}
+	}
+	if !importRegistered {
+		t.Error("POST /api/v1/recipes/import is not registered")
+	}
+
+	// The route belongs to the member group, so it must refuse an anonymous
+	// caller exactly like the create route does.
+	anonymousStatus := func(path string) int {
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, path, nil))
+		return recorder.Code
+	}
+	importStatus := anonymousStatus("/api/v1/recipes/import")
+	createStatus := anonymousStatus("/api/v1/recipes")
+	if importStatus != createStatus {
+		t.Errorf("POST /api/v1/recipes/import without a token = %d, want %d — the import must sit behind the same protection as the create", importStatus, createStatus)
+	}
+	if importStatus == http.StatusOK || importStatus == http.StatusCreated {
+		t.Errorf("POST /api/v1/recipes/import without a token = %d, want a refusal", importStatus)
+	}
 }
 
 // TestSetupRouter_MetricsEnabled covers the opt-in branch: with the toggle on,

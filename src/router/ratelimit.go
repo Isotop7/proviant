@@ -43,16 +43,17 @@ func (cl *clientLimiter) idleFor(now time.Time) time.Duration {
 }
 
 var (
-	loginLimiters       = &sync.Map{}
-	signupLimiters      = &sync.Map{}
-	exportLimiters      = &sync.Map{}
-	passwordLimiters    = &sync.Map{}
-	scanLimiters        = &sync.Map{}
-	recipesLimiters     = &sync.Map{}
-	importLimiters      = &sync.Map{}
-	bulkLimiters        = &sync.Map{}
-	receiptLimiters     = &sync.Map{}
-	offlineSyncLimiters = &sync.Map{}
+	loginLimiters        = &sync.Map{}
+	signupLimiters       = &sync.Map{}
+	exportLimiters       = &sync.Map{}
+	passwordLimiters     = &sync.Map{}
+	scanLimiters         = &sync.Map{}
+	recipesLimiters      = &sync.Map{}
+	importLimiters       = &sync.Map{}
+	bulkLimiters         = &sync.Map{}
+	receiptLimiters      = &sync.Map{}
+	offlineSyncLimiters  = &sync.Map{}
+	recipeImportLimiters = &sync.Map{}
 
 	loginRate    = rate.Limit(5.0 / 60.0)
 	signupRate   = rate.Limit(3.0 / 60.0)
@@ -130,6 +131,16 @@ var (
 	// already rejects a non-positive RecipesPerMinute, so the floor of 1 here is
 	// only a guard against the default value preceding that validation.
 	recipesBurst = recipesBurstCap
+
+	// recipeImportRate and recipeImportBurstCap bound the recipe import. Every
+	// import makes the server fetch a page the member picked, so it gets its
+	// own budget instead of sharing the recipes budget with the suggestion
+	// fan-out: that budget is tuned for the requests the recipes page makes on
+	// its own, and an import would eat it. The rate stays a package constant,
+	// same reasoning as importRate — a config key defaulting to zero would
+	// break startup validation for existing deployments.
+	recipeImportRate     = rate.Limit(5.0 / 60.0)
+	recipeImportBurstCap = 1
 )
 
 func InitRateLimits(cfg configuration.RateLimitConfiguration) {
@@ -385,6 +396,30 @@ func receiptRateLimitMiddleware(ctx *gin.Context) {
 	ctx.Next()
 }
 
+// recipeImportRateLimitMiddleware rate-limits recipe imports per user. One
+// import makes the server fetch a page from the internet, so it gets a budget
+// of its own rather than sharing the recipes budget with the suggestion
+// fan-out.
+func recipeImportRateLimitMiddleware(ctx *gin.Context) {
+	key := ctx.ClientIP()
+	if raw, ok := ctx.Get(util.ContextKeyUserID); ok {
+		if userID, ok := raw.(uint); ok && userID > 0 {
+			key = strconv.FormatUint(uint64(userID), 10)
+		}
+	}
+
+	limiter := getLimiterBurst(recipeImportLimiters, key, recipeImportRate, recipeImportBurstCap)
+	reservation := limiter.Reserve()
+	if delay := reservation.Delay(); delay > 0 {
+		reservation.Cancel()
+		ctx.Header(headerRetryAfter, strconv.Itoa(int(delay.Seconds())))
+		api.RespondErrorWithReason(ctx, http.StatusTooManyRequests, errors.New("too many recipe import requests, please try again later"), api.ReasonRecipeImportRateLimited)
+		ctx.Abort()
+		return
+	}
+	ctx.Next()
+}
+
 // offlineSyncRateLimitMiddleware rate-limits POST /api/v1/products/sync-offline
 // per user, on its own budget rather than sharing bulkRateLimitMiddleware's. The
 // receipt review UI and the offline outbox drain from different moments — one
@@ -418,7 +453,7 @@ func cleanupLimiters() {
 		for _, store := range []*sync.Map{
 			loginLimiters, signupLimiters, exportLimiters, passwordLimiters,
 			scanLimiters, recipesLimiters, importLimiters, bulkLimiters, receiptLimiters,
-			offlineSyncLimiters,
+			offlineSyncLimiters, recipeImportLimiters,
 		} {
 			cleanupLimiterStore(store, now)
 		}

@@ -2,6 +2,7 @@
 package util
 
 import (
+	"net/url"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -179,6 +180,43 @@ const (
 	RecipeProviderThemealDB = "themealdb"
 	RecipeProviderMealie    = "mealie"
 	RecipeProviderTandoor   = "tandoor"
+
+	// Recipe import from a URL. The limits are package constants and not
+	// configuration keys: a key that defaults to zero would make
+	// ValidateServerConfiguration reject every existing config.yaml that
+	// predates it.
+	RecipeImportTimeoutSeconds = 20
+
+	// RecipeImportMaxResponseBytes caps the page one import reads. The HTTP
+	// timeout bounds the duration of a request, not its size, so a page that
+	// streams without an end would otherwise fill memory.
+	RecipeImportMaxResponseBytes = 2 << 20
+
+	// RecipeImportMaxIngredients mirrors the binding of
+	// apiModel.CreateRecipeRequest.ingredients: a draft with more rows would
+	// be refused by the save that follows it.
+	RecipeImportMaxIngredients = 100
+
+	// RecipeImportMaxNameRunes and RecipeImportMaxPortionRunes mirror the
+	// bindings of apiModel.RecipeIngredientInput.name and .portion.
+	RecipeImportMaxNameRunes    = 255
+	RecipeImportMaxPortionRunes = 40
+
+	// RecipeImportMaxTextRunes caps the description and the instructions of a
+	// draft. Neither field carries a binding limit, so a page with a huge
+	// article would otherwise be stored as it stands.
+	RecipeImportMaxTextRunes = 8000
+
+	// RecipeImportMaxServings caps the servings a draft may state. A page can
+	// carry any number, and a number the editor cannot show is a number the
+	// user cannot check.
+	RecipeImportMaxServings = 10000
+
+	// RecipeImportMaxRedirects bounds the redirect chain one import follows.
+	RecipeImportMaxRedirects = 5
+
+	// RecipeImportUserAgent identifies the server to the pages it imports.
+	RecipeImportUserAgent = "Proviant recipe import"
 
 	// DefaultTheMealDBRecipeAPIURL is the public TheMealDB endpoint. It MUST
 	// stay in sync with viper.SetDefault("recipe_api.url", …) in
@@ -560,4 +598,17 @@ func PublishedMariaDBPasswordSource(password string) string {
 		return MariaDBTemplateFile
 	}
 	return ""
+}
+
+// StripURLCredentials returns the URL without the credentials it carries. A
+// URL a member pasted may hold a password, and such a URL must not reach a
+// stored record that every member of the household can read. A URL that does
+// not parse is returned unchanged.
+func StripURLCredentials(raw string) string {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return raw
+	}
+	parsed.User = nil
+	return parsed.String()
 }

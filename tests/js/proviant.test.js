@@ -303,6 +303,38 @@ describe("proviant.js runWithButtonBusyState", () => {
   });
 });
 
+describe("proviant.js recipe import", () => {
+  it("posts the source URL and hands the draft back", async () => {
+    const { proviant, realm } = freshProviant();
+    const sent = [];
+    realm.fetch = async (url, options) => {
+      sent.push({ url, body: JSON.parse(options.body) });
+      return { status: 200, json: async () => ({ name: "Pancakes" }) };
+    };
+
+    const result = await proviant.importRecipe("https://recipes.test/pancakes");
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0].url).toContain("/api/v1/recipes/import");
+    expect(sent[0].body).toEqual({ url: "https://recipes.test/pancakes" });
+    expect(result.code).toBe(200);
+    expect(result.recipe).toEqual({ name: "Pancakes" });
+  });
+
+  it("hands the refusal of the server back", async () => {
+    const { proviant, realm } = freshProviant();
+    realm.fetch = async () => ({
+      status: 422,
+      json: async () => ({ message: "no recipe was found on this page" }),
+    });
+
+    const result = await proviant.importRecipe("https://recipes.test/nothing");
+
+    expect(result.code).toBe(422);
+    expect(result.message).toBe("no recipe was found on this page");
+  });
+});
+
 describe("proviant.js pure helpers", () => {
   let proviant;
   beforeEach(() => {
@@ -425,6 +457,13 @@ const authCatalog = JSON.parse(
   ),
 );
 
+const recipeCatalog = JSON.parse(
+  readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), "../../src/i18n/catalogs/en/jsMisc.json"),
+    "utf8",
+  ),
+);
+
 describe("proviant.js password refusal", () => {
   let proviant;
   beforeEach(() => {
@@ -522,5 +561,44 @@ describe("proviant.js password refusal", () => {
     );
 
     expect(answer).toBe(proviant.t("js.auth.genericError"));
+  });
+});
+
+describe("proviant.js recipe import refusal", () => {
+  let proviant;
+  beforeEach(() => {
+    proviant = freshProviant().proviant;
+  });
+
+  it("names only reasons the API defines", () => {
+    const unknown = Object.keys(proviant.recipeImportRefusalKeys).filter(
+      (reason) => !apiReasons.has(reason),
+    );
+    expect(
+      unknown,
+      "proviant.recipeImportRefusalKeys names reasons src/api/api.go does not define — if the constants moved, update this scan",
+    ).toEqual([]);
+  });
+
+  it("maps every reason to a catalog key that exists", () => {
+    const missing = Object.values(proviant.recipeImportRefusalKeys).filter(
+      (key) => !(key in recipeCatalog),
+    );
+    expect(
+      missing,
+      "proviant.recipeImportRefusalKeys points at catalog keys that do not exist",
+    ).toEqual([]);
+  });
+
+  it("answers a known reason in the page's language", () => {
+    expect(
+      proviant.recipeImportRefusalMessage({ reason: "RECIPE_IMPORT_RATE_LIMITED" }),
+    ).toBe(proviant.t("js.savedRecipes.importRateLimited"));
+  });
+
+  it("keeps the prose of a reason it does not know", () => {
+    expect(
+      proviant.recipeImportRefusalMessage({ message: "Too many imports.", reason: "SOMETHING_NEW" }),
+    ).toBe("Too many imports.");
   });
 });

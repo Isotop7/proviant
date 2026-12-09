@@ -94,9 +94,9 @@ func TestReceiptScanSSRFProtection(t *testing.T) {
 		t.Fatal("receipt scan transport must not use an environment proxy")
 	}
 
-	got := redactReceiptEndpoint("http://user:secret@example.com/v1?key=secret#token")
+	got := redactEndpointForLog("http://user:secret@example.com/v1?key=secret#token")
 	if got != "http://example.com/v1" {
-		t.Errorf("redactReceiptEndpoint() = %q, want %q", got, "http://example.com/v1")
+		t.Errorf("redactEndpointForLog() = %q, want %q", got, "http://example.com/v1")
 	}
 }
 

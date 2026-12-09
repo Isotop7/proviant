@@ -86,6 +86,8 @@ const (
     ReasonPasswordSpecialRequired = "PASSWORD_SPECIAL_REQUIRED"
     // ReasonPasswordBreached marks a password found in a data breach.
     ReasonPasswordBreached = "PASSWORD_BREACHED"
+    // ReasonRecipeImportRateLimited marks a recipe import the limiter refused.
+    ReasonRecipeImportRateLimited = "RECIPE_IMPORT_RATE_LIMITED"
 )
 ```
 
@@ -121,7 +123,7 @@ func RespondError(ctx *gin.Context, status int, err error)
 
 
 <a name="RespondErrorWithReason"></a>
-## func [RespondErrorWithReason](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L184>)
+## func [RespondErrorWithReason](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L186>)
 
 ```go
 func RespondErrorWithReason(ctx *gin.Context, status int, err error, reason string)
@@ -257,7 +259,7 @@ type ProductConflictResponse struct {
 ```
 
 <a name="TwoFactorRequiredResponse"></a>
-## type [TwoFactorRequiredResponse](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L190-L194>)
+## type [TwoFactorRequiredResponse](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L192-L196>)
 
 TwoFactorRequiredResponse tells the client that a second factor is needed before the sign\-in can succeed.
 
@@ -270,7 +272,7 @@ type TwoFactorRequiredResponse struct {
 ```
 
 <a name="TwoFactorSetupRequiredResponse"></a>
-## type [TwoFactorSetupRequiredResponse](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L199-L204>)
+## type [TwoFactorSetupRequiredResponse](<https://github.com/Isotop7/proviant/blob/develop/src/api/api.go#L201-L206>)
 
 TwoFactorSetupRequiredResponse tells the client that the household demands a second factor and that the account has none enrolled yet. The QR code lets the member set one up without holding a session.
 
@@ -424,6 +426,9 @@ import "github.com/Isotop7/proviant/controllers"
   - [func \(e \*EmailNotificationProvider\) SendStreakReset\(previousStreak int, recipient string, lang string\) error](<#EmailNotificationProvider.SendStreakReset>)
   - [func \(e \*EmailNotificationProvider\) SendTwoFactorEnabledEmail\(email, username, lang string\) error](<#EmailNotificationProvider.SendTwoFactorEnabledEmail>)
   - [func \(e \*EmailNotificationProvider\) SendTwoFactorRemovedEmail\(email, username, lang string\) error](<#EmailNotificationProvider.SendTwoFactorRemovedEmail>)
+- [type ImportedRecipe](<#ImportedRecipe>)
+  - [func \(r \*ImportedRecipe\) ToAPIResponse\(\) apiModel.RecipeImportResponse](<#ImportedRecipe.ToAPIResponse>)
+- [type ImportedRecipeIngredient](<#ImportedRecipeIngredient>)
 - [type MealieProvider](<#MealieProvider>)
   - [func \(p \*MealieProvider\) FetchRecipes\(keywords \[\]string\) \(\[\]Recipe, bool, error\)](<#MealieProvider.FetchRecipes>)
   - [func \(p \*MealieProvider\) Name\(\) string](<#MealieProvider.Name>)
@@ -489,6 +494,9 @@ import "github.com/Isotop7/proviant/controllers"
 - [type RecipeController](<#RecipeController>)
   - [func NewRecipeController\(config configuration.RecipeAPIConfiguration, logger \*zerolog.Logger, db \*gorm.DB, disabled bool\) \*RecipeController](<#NewRecipeController>)
   - [func \(rc \*RecipeController\) GetSuggestions\(expiringProducts \[\]dbModel.Product, products ProductSource, limit int, refresh bool\) \(\[\]RecipeSuggestion, error\)](<#RecipeController.GetSuggestions>)
+- [type RecipeImporter](<#RecipeImporter>)
+  - [func NewRecipeImporter\(client \*http.Client\) \*RecipeImporter](<#NewRecipeImporter>)
+  - [func \(ri \*RecipeImporter\) Import\(ctx context.Context, rawURL string\) \(\*ImportedRecipe, error\)](<#RecipeImporter.Import>)
 - [type RecipeProvider](<#RecipeProvider>)
   - [func NewRecipeProvider\(config configuration.RecipeAPIConfiguration, logger \*zerolog.Logger, client \*http.Client\) \(RecipeProvider, error\)](<#NewRecipeProvider>)
 - [type RecipeSuggestion](<#RecipeSuggestion>)
@@ -1362,6 +1370,44 @@ func (e *EmailNotificationProvider) SendTwoFactorRemovedEmail(email, username, l
 
 SendTwoFactorRemovedEmail tells the recipient that a second factor was removed from their account. An admin can clear a member's second factor, and that happens behind the member's back — they have to learn about it.
 
+<a name="ImportedRecipe"></a>
+## type [ImportedRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/recipe_import.go#L32-L40>)
+
+ImportedRecipe is the recipe a page carries, extracted for the editor. A draft links no product: an ingredient the page names is not a pack in the household's cupboard.
+
+```go
+type ImportedRecipe struct {
+    Name         string
+    Description  string
+    Instructions string
+    Servings     int
+    SourceURL    string
+    ImageURL     string
+    Ingredients  []ImportedRecipeIngredient
+}
+```
+
+<a name="ImportedRecipe.ToAPIResponse"></a>
+### func \(\*ImportedRecipe\) [ToAPIResponse](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/recipe_import.go#L43>)
+
+```go
+func (r *ImportedRecipe) ToAPIResponse() apiModel.RecipeImportResponse
+```
+
+ToAPIResponse projects the draft onto the wire shape.
+
+<a name="ImportedRecipeIngredient"></a>
+## type [ImportedRecipeIngredient](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/recipe_import.go#L24-L27>)
+
+ImportedRecipeIngredient is one ingredient line of an imported draft: the name as the page wrote it and the portion the page called for. The portion is free text and is never converted, exactly like the portion of a saved recipe.
+
+```go
+type ImportedRecipeIngredient struct {
+    Name    string
+    Portion string
+}
+```
+
 <a name="MealieProvider"></a>
 ## type [MealieProvider](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/mealie_provider.go#L15-L19>)
 
@@ -2036,6 +2082,35 @@ func (rc *RecipeController) GetSuggestions(expiringProducts []dbModel.Product, p
 ```
 
 GetSuggestions returns up to limit recipe suggestions based on expiring products. When refresh is true, the suggestion cache is bypassed.
+
+<a name="RecipeImporter"></a>
+## type [RecipeImporter](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/recipe_import.go#L68-L70>)
+
+RecipeImporter fetches a recipe page and extracts the recipe it carries. The client is injected so the caller can hand in the transport that refuses requests to internal addresses.
+
+```go
+type RecipeImporter struct {
+    HTTPClient *http.Client
+}
+```
+
+<a name="NewRecipeImporter"></a>
+### func [NewRecipeImporter](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/recipe_import.go#L75>)
+
+```go
+func NewRecipeImporter(client *http.Client) *RecipeImporter
+```
+
+NewRecipeImporter creates an importer that fetches with the given client. The client has to carry the guard that refuses internal addresses: an import is a fetch of a URL the member chose.
+
+<a name="RecipeImporter.Import"></a>
+### func \(\*RecipeImporter\) [Import](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/recipe_import.go#L80>)
+
+```go
+func (ri *RecipeImporter) Import(ctx context.Context, rawURL string) (*ImportedRecipe, error)
+```
+
+Import fetches the page at rawURL and returns the recipe it carries.
 
 <a name="RecipeProvider"></a>
 ## type [RecipeProvider](<https://github.com/Isotop7/proviant/blob/develop/src/controllers/recipe_provider.go#L46-L55>)
@@ -3295,6 +3370,32 @@ var (
     // ErrRecipeNotFound is thrown when the requested saved recipe does not exist in the caller's household
     ErrRecipeNotFound = errors.New("recipe not found")
 
+    // ErrRecipeImportInvalidURL is thrown when a recipe import names a URL that
+    // is not an absolute http:// or https:// URL with a host
+    ErrRecipeImportInvalidURL = errors.New("recipe import URL must be an absolute http:// or https:// URL")
+
+    // ErrRecipeImportPrivateIP is thrown when a recipe import names a private
+    // or internal address, either literally or through a name that resolves to
+    // one
+    ErrRecipeImportPrivateIP = errors.New("recipe import URL must not point to a private or internal IP address")
+
+    // ErrRecipeImportFetchFailed is thrown when the recipe page could not be
+    // fetched: the connection failed, the answer was not a success or the
+    // request ran into its deadline
+    ErrRecipeImportFetchFailed = errors.New("the recipe page could not be fetched")
+
+    // ErrRecipeImportNotHTML is thrown when the recipe page is not an HTML
+    // document
+    ErrRecipeImportNotHTML = errors.New("the recipe page is not HTML")
+
+    // ErrRecipeImportTooLarge is thrown when the recipe page is larger than the
+    // import accepts
+    ErrRecipeImportTooLarge = errors.New("the recipe page is too large")
+
+    // ErrRecipeImportNoRecipe is thrown when the recipe page carries no
+    // schema.org recipe
+    ErrRecipeImportNoRecipe = errors.New("no recipe was found on this page")
+
     // ErrMealPlanEntryNotFound is thrown when the requested meal plan entry does not exist in the caller's household
     ErrMealPlanEntryNotFound = errors.New("meal plan entry not found")
 
@@ -3423,7 +3524,7 @@ var (
 ```
 
 <a name="ReceiptEndpointError"></a>
-## type [ReceiptEndpointError](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L797-L799>)
+## type [ReceiptEndpointError](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L823-L825>)
 
 ReceiptEndpointError marks an OCR scan failure as originating from the upstream vision endpoint rather than from Proviant itself. The API layer maps it to 502 Bad Gateway instead of 500 via errors.As.
 
@@ -3434,7 +3535,7 @@ type ReceiptEndpointError struct {
 ```
 
 <a name="ReceiptEndpointError.Error"></a>
-### func \(\*ReceiptEndpointError\) [Error](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L801>)
+### func \(\*ReceiptEndpointError\) [Error](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L827>)
 
 ```go
 func (e *ReceiptEndpointError) Error() string
@@ -3443,7 +3544,7 @@ func (e *ReceiptEndpointError) Error() string
 
 
 <a name="ReceiptEndpointError.Unwrap"></a>
-### func \(\*ReceiptEndpointError\) [Unwrap](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L803>)
+### func \(\*ReceiptEndpointError\) [Unwrap](<https://github.com/Isotop7/proviant/blob/develop/src/errors/errors.go#L829>)
 
 ```go
 func (e *ReceiptEndpointError) Unwrap() error
@@ -4241,7 +4342,7 @@ func CSRFMiddleware(cfg *configuration.ProviantConfiguration) gin.HandlerFunc
 CSRFMiddleware implements the double\-submit cookie CSRF protection pattern. It sets a csrf\_token cookie on all responses and validates the X\-CSRF\-Token request header against that cookie on state\-mutating requests. Requests that include an Authorization header are exempt because non\-browser programmatic clients \(PAT, Bearer token in header\) are not subject to CSRF.
 
 <a name="InitRateLimits"></a>
-## func [InitRateLimits](<https://github.com/Isotop7/proviant/blob/develop/src/router/ratelimit.go#L135>)
+## func [InitRateLimits](<https://github.com/Isotop7/proviant/blob/develop/src/router/ratelimit.go#L146>)
 
 ```go
 func InitRateLimits(cfg configuration.RateLimitConfiguration)
@@ -4768,7 +4869,7 @@ var TemplateFiles embed.FS
 ```
 
 <a name="NewTemplateCache"></a>
-## func [NewTemplateCache](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L347>)
+## func [NewTemplateCache](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L355>)
 
 ```go
 func NewTemplateCache() (map[string]*template.Template, error)
@@ -4777,7 +4878,7 @@ func NewTemplateCache() (map[string]*template.Template, error)
 
 
 <a name="QuantityLabel"></a>
-## func [QuantityLabel](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L272>)
+## func [QuantityLabel](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L279>)
 
 ```go
 func QuantityLabel(lang string, quantity int) string
@@ -4786,7 +4887,7 @@ func QuantityLabel(lang string, quantity int) string
 QuantityLabel renders a pack count the way every quantity surface does: the count and the localized pack noun \("2 Stk."\). It carries the language because only the label needs it, and it lives here so the web handler and the templates share one composition of the display rule.
 
 <a name="RecurrenceLabel"></a>
-## func [RecurrenceLabel](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L278>)
+## func [RecurrenceLabel](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L285>)
 
 ```go
 func RecurrenceLabel(lang, interval string) string
@@ -4795,7 +4896,7 @@ func RecurrenceLabel(lang, interval string) string
 RecurrenceLabel renders a recurrence interval the way every surface that names one does, so the row, the section and the dialog cannot disagree.
 
 <a name="Render"></a>
-## func [Render](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L443>)
+## func [Render](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L451>)
 
 ```go
 func Render(ctx *gin.Context, tc map[string]*template.Template, status int, base, page string, data map[string]any)
@@ -4804,7 +4905,7 @@ func Render(ctx *gin.Context, tc map[string]*template.Template, status int, base
 
 
 <a name="RenderError"></a>
-## func [RenderError](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L488>)
+## func [RenderError](<https://github.com/Isotop7/proviant/blob/develop/src/templates/template.go#L496>)
 
 ```go
 func RenderError(ctx *gin.Context, tc map[string]*template.Template, code int, message string)
@@ -5096,6 +5197,7 @@ util contains helper functions and generic vars
 - [func ProductNameLabel\(raw string\) string](<#ProductNameLabel>)
 - [func PublishedMariaDBPasswordSource\(password string\) string](<#PublishedMariaDBPasswordSource>)
 - [func RecentMonthKeys\(anchor time.Time, months int\) \[\]string](<#RecentMonthKeys>)
+- [func StripURLCredentials\(raw string\) string](<#StripURLCredentials>)
 - [func UpcomingMonthKeys\(anchor time.Time, count int\) \[\]string](<#UpcomingMonthKeys>)
 
 
@@ -5275,6 +5377,43 @@ const (
     RecipeProviderThemealDB = "themealdb"
     RecipeProviderMealie    = "mealie"
     RecipeProviderTandoor   = "tandoor"
+
+    // Recipe import from a URL. The limits are package constants and not
+    // configuration keys: a key that defaults to zero would make
+    // ValidateServerConfiguration reject every existing config.yaml that
+    // predates it.
+    RecipeImportTimeoutSeconds = 20
+
+    // RecipeImportMaxResponseBytes caps the page one import reads. The HTTP
+    // timeout bounds the duration of a request, not its size, so a page that
+    // streams without an end would otherwise fill memory.
+    RecipeImportMaxResponseBytes = 2 << 20
+
+    // RecipeImportMaxIngredients mirrors the binding of
+    // apiModel.CreateRecipeRequest.ingredients: a draft with more rows would
+    // be refused by the save that follows it.
+    RecipeImportMaxIngredients = 100
+
+    // RecipeImportMaxNameRunes and RecipeImportMaxPortionRunes mirror the
+    // bindings of apiModel.RecipeIngredientInput.name and .portion.
+    RecipeImportMaxNameRunes    = 255
+    RecipeImportMaxPortionRunes = 40
+
+    // RecipeImportMaxTextRunes caps the description and the instructions of a
+    // draft. Neither field carries a binding limit, so a page with a huge
+    // article would otherwise be stored as it stands.
+    RecipeImportMaxTextRunes = 8000
+
+    // RecipeImportMaxServings caps the servings a draft may state. A page can
+    // carry any number, and a number the editor cannot show is a number the
+    // user cannot check.
+    RecipeImportMaxServings = 10000
+
+    // RecipeImportMaxRedirects bounds the redirect chain one import follows.
+    RecipeImportMaxRedirects = 5
+
+    // RecipeImportUserAgent identifies the server to the pages it imports.
+    RecipeImportUserAgent = "Proviant recipe import"
 
     // DefaultTheMealDBRecipeAPIURL is the public TheMealDB endpoint. It MUST
     // stay in sync with viper.SetDefault("recipe_api.url", …) in
@@ -5671,7 +5810,7 @@ func IsCountUnit(raw string) bool
 IsCountUnit reports whether a unit symbol counts items instead of measuring them. An empty or unrecognised symbol is not a count: it is a unit this build cannot read, and treating it as one would silently drop a net content.
 
 <a name="IsHTTPSBaseURL"></a>
-## func [IsHTTPSBaseURL](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L545>)
+## func [IsHTTPSBaseURL](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L583>)
 
 ```go
 func IsHTTPSBaseURL(baseURL string) bool
@@ -5680,7 +5819,7 @@ func IsHTTPSBaseURL(baseURL string) bool
 IsHTTPSBaseURL reports whether the deployment's public URL is reached over TLS. The server itself never terminates TLS — it always listens on plain HTTP and a reverse proxy in front of it does the encryption — so the scheme of the configured base URL is the only statement about the transport to the browser. It decides whether a cookie may carry the Secure attribute: a plain\-HTTP deployment must not set it, or the browser drops the cookie and every state\-changing request fails.
 
 <a name="IsRecurrenceInterval"></a>
-## func [IsRecurrenceInterval](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L511>)
+## func [IsRecurrenceInterval](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L549>)
 
 ```go
 func IsRecurrenceInterval(interval string) bool
@@ -5736,7 +5875,7 @@ func NextRecurrenceDate(from time.Time, interval string) time.Time
 NextRecurrenceDate returns the day one recurrence interval after from, in the container's zone. A month keeps its day of the month, so a monthly item bought on the 31st comes due on the last day of a shorter month. An interval that names none of the three is read as weekly: the column is validated before it is written, so the fallback only keeps the arithmetic total.
 
 <a name="OffDumpSQLiteFilename"></a>
-## func [OffDumpSQLiteFilename](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L519>)
+## func [OffDumpSQLiteFilename](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L557>)
 
 ```go
 func OffDumpSQLiteFilename(databaseName string) string
@@ -5745,7 +5884,7 @@ func OffDumpSQLiteFilename(databaseName string) string
 OffDumpSQLiteFilename resolves the SQLite dump store for a configured dumpDatabase. A bare name lives beside the main database as data/\<name\>.db; a value that names a path is used verbatim, matching database.sqlite.filepath. An empty name falls back to OffDumpDBFilename.
 
 <a name="OffDumpStagingFilename"></a>
-## func [OffDumpStagingFilename](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L531>)
+## func [OffDumpStagingFilename](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L569>)
 
 ```go
 func OffDumpStagingFilename(databaseName string) string
@@ -5790,7 +5929,7 @@ func ProductNameLabel(raw string) string
 ProductNameLabel normalises a product name for storage: the whitespace is collapsed and the text is capped, because the source is a free\-text field that a client fills in.
 
 <a name="PublishedMariaDBPasswordSource"></a>
-## func [PublishedMariaDBPasswordSource](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L555>)
+## func [PublishedMariaDBPasswordSource](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L593>)
 
 ```go
 func PublishedMariaDBPasswordSource(password string) string
@@ -5806,6 +5945,15 @@ func RecentMonthKeys(anchor time.Time, months int) []string
 ```
 
 RecentMonthKeys returns the keys of the \`months\` months of the window that ends with the month \`anchor\` falls in, oldest first. A window of no months names no month.
+
+<a name="StripURLCredentials"></a>
+## func [StripURLCredentials](<https://github.com/Isotop7/proviant/blob/develop/src/util/util.go#L607>)
+
+```go
+func StripURLCredentials(raw string) string
+```
+
+StripURLCredentials returns the URL without the credentials it carries. A URL a member pasted may hold a password, and such a URL must not reach a stored record that every member of the household can read. A URL that does not parse is returned unchanged.
 
 <a name="UpcomingMonthKeys"></a>
 ## func [UpcomingMonthKeys](<https://github.com/Isotop7/proviant/blob/develop/src/util/date.go#L116>)
@@ -6421,6 +6569,7 @@ v1 implements version 1 of the proviant API
 - [func GetWebhookDeliveries\(ctx \*gin.Context, appCtx \*AppContext\)](<#GetWebhookDeliveries>)
 - [func ImportAutoListToShoppingList\(ctx \*gin.Context, appCtx \*AppContext\)](<#ImportAutoListToShoppingList>)
 - [func ImportProducts\(ctx \*gin.Context, appCtx \*AppContext\)](<#ImportProducts>)
+- [func ImportRecipeFromURL\(ctx \*gin.Context, appCtx \*AppContext\)](<#ImportRecipeFromURL>)
 - [func ImportTemplateCSV\(ctx \*gin.Context, \_ \*AppContext\)](<#ImportTemplateCSV>)
 - [func LeaveHousehold\(ctx \*gin.Context, appCtx \*AppContext\)](<#LeaveHousehold>)
 - [func ListHouseholdCategories\(ctx \*gin.Context, appCtx \*AppContext\)](<#ListHouseholdCategories>)
@@ -6696,7 +6845,7 @@ func CookProducts(ctx *gin.Context, appCtx *AppContext)
 CookProducts consumes multiple products, partially or fully \(cook workflow\) @Summary Cook products @Description Consumes the given products by reducing their pack counts. A count of 0 or one that reaches or exceeds the current count fully consumes \(archives\) the product. @Tags product @Accept json @Produce json @Param request body apiModel.CookProductsAPIModel true "Cook items" @Success 200 \{object\} apiModel.CookResponse @Failure 400 \{object\} apiModel.CookResponse "Returned when no item was processed \(invalid body or all items failed\)" @Failure 500 \{object\} api.APIResponse "Returned when no item was processed and a server\-side error occurred" @Router /api/v1/products/cook \[post\]
 
 <a name="CookRecipe"></a>
-## func [CookRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L275>)
+## func [CookRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L276>)
 
 ```go
 func CookRecipe(ctx *gin.Context, appCtx *AppContext)
@@ -6759,7 +6908,7 @@ func CreateProduct(ctx *gin.Context, appCtx *AppContext)
 CreateProduct creates a new product of a user @Summary Creates a new product @Description Creates a new product of a user. The body carries the pack count and the size of one pack \("1 l"\); a count below one is stored as one. The price is the price of one pack, so the savings of the product are that price times the number of packs. When the body carries a clientSyncId that already exists in the household, the existing product is returned with 200 instead of creating a duplicate. A clientSyncId held by another member's private product is answered with 409: the id is taken, but the row is not the caller's to read. A create that duplicates an active row of the household — the same barcode in the same storage location with the same effective expiry — is answered with 409 and the matched product in the body, so the client can ask whether to add a pack to it, to create a separate product, or to cancel. Archived rows and other members' private products are never matches. A body that sets allowDuplicate skips the duplicate check and writes the row as it is. @Tags product @Accept json @Produce json @Param product body database.Product true "Product" @Success 201 \{object\} apiModel.ProductResponse @Success 200 \{object\} apiModel.ProductResponse @Failure 400 \{object\} api.APIResponse @Failure 409 \{object\} api.ProductConflictResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/products \[post\]
 
 <a name="CreateRecipe"></a>
-## func [CreateRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L72>)
+## func [CreateRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L73>)
 
 ```go
 func CreateRecipe(ctx *gin.Context, appCtx *AppContext)
@@ -6849,7 +6998,7 @@ func DeleteProduct(ctx *gin.Context, appCtx *AppContext)
 DeleteProduct deletes a product of a user @Summary Deletes a product @Description Deletes a product of a user @Tags product @Accept json @Produce json @Param id path int true "Product ID" @Param archiveOnly query bool false "Archive only" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/products/\{id\} \[delete\]
 
 <a name="DeleteRecipe"></a>
-## func [DeleteRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L239>)
+## func [DeleteRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L240>)
 
 ```go
 func DeleteRecipe(ctx *gin.Context, appCtx *AppContext)
@@ -7139,7 +7288,7 @@ func GetProductsByBarcode(ctx *gin.Context, appCtx *AppContext)
 GetProductsByBarcode returns a list of products of a user matching a barcode @Summary Returns a list of products @Description Returns a list of products of user matching the given barcode @Tags product @Produce json @Param barcode path string true "Barcode" @Success 200 \{object\} \[\]apiModel.ProductResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/products/byBarcode/\{barcode\} \[get\]
 
 <a name="GetRecipe"></a>
-## func [GetRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L127>)
+## func [GetRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L128>)
 
 ```go
 func GetRecipe(ctx *gin.Context, appCtx *AppContext)
@@ -7273,6 +7422,15 @@ func ImportProducts(ctx *gin.Context, appCtx *AppContext)
 
 ImportProducts imports products from an uploaded CSV file @Summary Import products from CSV @Description Creates products from an uploaded CSV file. Insert\-only: a barcode that already exists among the household's active products is reported as a row error and never modified. Unknown storage locations are created. Rows without a name are completed from the Open Food Facts cache, and at most a bounded number of them may additionally trigger a live Open Food Facts lookup. The quantity column counts the packs of a product and the pack\_size column states the size of one pack; a file written before products were counted in packs is rejected. @Tags import @Accept multipart/form\-data @Produce json @Param file formData file true "CSV file" @Success 200 \{object\} apiModel.ImportProductsResponse @Failure 400 \{object\} apiModel.ImportProductsResponse @Failure 500 \{object\} apiModel.ImportProductsResponse @Router /api/v1/products/import \[post\]
 
+<a name="ImportRecipeFromURL"></a>
+## func [ImportRecipeFromURL](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipe_import.go#L59>)
+
+```go
+func ImportRecipeFromURL(ctx *gin.Context, appCtx *AppContext)
+```
+
+ImportRecipeFromURL imports a recipe from a page and returns it as a draft @Summary Imports a recipe draft from a URL @Description Fetches the given http\(s\) URL, extracts the recipe it carries and returns it as a draft. Nothing is saved: the client shows the draft and the user saves it through POST /api/v1/recipes. @Tags recipes @Accept json @Produce json @Param request body apiModel.ImportRecipeRequest true "Source URL of the recipe page" @Success 200 \{object\} apiModel.RecipeImportResponse @Failure 400 \{object\} api.APIResponse @Failure 408 \{object\} api.APIResponse @Failure 422 \{object\} api.APIResponse @Failure 429 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Failure 502 \{object\} api.APIResponse @Failure 504 \{object\} api.APIResponse @Router /api/v1/recipes/import \[post\] @Security BearerAuth
+
 <a name="ImportTemplateCSV"></a>
 ## func [ImportTemplateCSV](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/product_import.go#L275>)
 
@@ -7319,7 +7477,7 @@ func ListMealPlanEntries(ctx *gin.Context, appCtx *AppContext)
 ListMealPlanEntries lists the planned meals in a date range @Summary Lists planned meals @Description Returns all meal plan entries of the caller's household within the given date range @Tags mealplans @Produce json @Param from query string true "Range start \(YYYY\-MM\-DD\)" @Param to query string true "Range end \(YYYY\-MM\-DD\)" @Success 200 \{array\} apiModel.MealPlanEntryResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/mealplans \[get\] @Security BearerAuth
 
 <a name="ListRecipes"></a>
-## func [ListRecipes](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L42>)
+## func [ListRecipes](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L43>)
 
 ```go
 func ListRecipes(ctx *gin.Context, appCtx *AppContext)
@@ -7690,7 +7848,7 @@ func UpdateProductReplace(ctx *gin.Context, appCtx *AppContext)
 UpdateProductReplace replaces a product of a user @Summary Replaces a product @Description Replaces a product with new values. A field the request does not carry is cleared, so the request states the whole product. The pack count must be at least 1. The pack size is free text and may be set to an empty string to clear it. The price is the price of one pack, so the savings of the product are that price times the number of packs. @Tags product @Accept json @Produce json @Param id path int true "Product ID" @Param product body database.ProductDTOPatch true "Product" @Success 200 \{object\} database.ProductDTOPatch @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/products/\{id\} \[put\]
 
 <a name="UpdateRecipe"></a>
-## func [UpdateRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L168>)
+## func [UpdateRecipe](<https://github.com/Isotop7/proviant/blob/develop/src/api/v1/recipes.go#L169>)
 
 ```go
 func UpdateRecipe(ctx *gin.Context, appCtx *AppContext)
@@ -12833,6 +12991,7 @@ import "github.com/Isotop7/proviant/models/api"
   - [func NewHouseholdUserResponse\(user \*authentication.User\) HouseholdUserResponse](<#NewHouseholdUserResponse>)
   - [func NewHouseholdUserResponses\[T authentication.User | \*authentication.User\]\(users \[\]T\) \[\]HouseholdUserResponse](<#NewHouseholdUserResponses>)
 - [type ImportProductsResponse](<#ImportProductsResponse>)
+- [type ImportRecipeRequest](<#ImportRecipeRequest>)
 - [type ImportRowError](<#ImportRowError>)
 - [type IngredientMatch](<#IngredientMatch>)
 - [type MealPlanEntryResponse](<#MealPlanEntryResponse>)
@@ -12864,6 +13023,8 @@ import "github.com/Isotop7/proviant/models/api"
 - [type PurchaseShoppingListItemResponse](<#PurchaseShoppingListItemResponse>)
 - [type ReceiptItem](<#ReceiptItem>)
 - [type ReceiptScanResponse](<#ReceiptScanResponse>)
+- [type RecipeImportIngredient](<#RecipeImportIngredient>)
+- [type RecipeImportResponse](<#RecipeImportResponse>)
 - [type RecipeIngredientInput](<#RecipeIngredientInput>)
 - [type RecipeIngredientResponse](<#RecipeIngredientResponse>)
 - [type RecipeResponse](<#RecipeResponse>)
@@ -13715,6 +13876,17 @@ type ImportProductsResponse struct {
 }
 ```
 
+<a name="ImportRecipeRequest"></a>
+## type [ImportRecipeRequest](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/recipe.go#L132-L134>)
+
+ImportRecipeRequest is the request body for POST /api/v1/recipes/import.
+
+```go
+type ImportRecipeRequest struct {
+    URL string `json:"url" binding:"required,max=2048"`
+}
+```
+
 <a name="ImportRowError"></a>
 ## type [ImportRowError](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/import.go#L7-L12>)
 
@@ -14161,6 +14333,39 @@ ReceiptScanResponse is the response of POST /api/v1/products/scan\-receipt. An e
 ```go
 type ReceiptScanResponse struct {
     Items []ReceiptItem `json:"items"`
+}
+```
+
+<a name="RecipeImportIngredient"></a>
+## type [RecipeImportIngredient](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/recipe.go#L139-L142>)
+
+RecipeImportIngredient is one ingredient line of an imported draft: the name as the page wrote it and the quantity the page called for, as free text. A draft links no product, so there is no product id to carry.
+
+```go
+type RecipeImportIngredient struct {
+    Name    string `json:"name"`
+    Portion string `json:"portion"`
+}
+```
+
+<a name="RecipeImportResponse"></a>
+## type [RecipeImportResponse](<https://github.com/Isotop7/proviant/blob/develop/src/models/api/recipe.go#L147-L159>)
+
+RecipeImportResponse is the draft an import returns. Nothing is persisted: the client shows it, the user corrects it and the save happens through POST /api/v1/recipes.
+
+```go
+type RecipeImportResponse struct {
+    Name         string `json:"name"`
+    Description  string `json:"description"`
+    Instructions string `json:"instructions"`
+    Servings     int    `json:"servings"`
+    // SourceURL is the URL the page was finally read from — after the
+    // redirects the fetch followed and without the credentials it carried. The
+    // member's own URL stays in the editor field: a page behind a basic auth
+    // needs its credentials for the next import.
+    SourceURL   string                   `json:"sourceUrl"`
+    ImageURL    string                   `json:"imageUrl"`
+    Ingredients []RecipeImportIngredient `json:"ingredients"`
 }
 ```
 
@@ -15216,7 +15421,7 @@ const DefaultServerPort = 5114
 ```
 
 <a name="Defaults"></a>
-## func [Defaults](<https://github.com/Isotop7/proviant/blob/develop/src/models/configuration/reference.go#L45>)
+## func [Defaults](<https://github.com/Isotop7/proviant/blob/develop/src/models/configuration/reference.go#L46>)
 
 ```go
 func Defaults() map[string]any
@@ -15302,7 +15507,7 @@ type CalendarConfiguration struct {
 ```
 
 <a name="ConfigKey"></a>
-## type [ConfigKey](<https://github.com/Isotop7/proviant/blob/develop/src/models/configuration/reference.go#L120-L137>)
+## type [ConfigKey](<https://github.com/Isotop7/proviant/blob/develop/src/models/configuration/reference.go#L121-L138>)
 
 ConfigKey describes one configuration key for the operator reference.
 
@@ -15328,7 +15533,7 @@ type ConfigKey struct {
 ```
 
 <a name="ConfigKeys"></a>
-### func [ConfigKeys](<https://github.com/Isotop7/proviant/blob/develop/src/models/configuration/reference.go#L659>)
+### func [ConfigKeys](<https://github.com/Isotop7/proviant/blob/develop/src/models/configuration/reference.go#L660>)
 
 ```go
 func ConfigKeys() []ConfigKey

@@ -160,6 +160,53 @@ func TestUpdateRecipe(t *testing.T) {
 	})
 }
 
+// The source URL is returned to every member of the household, so a URL that
+// carries a password must not be stored with the recipe.
+func TestRecipeSourceURLLosesItsCredentials(t *testing.T) {
+	t.Run("on create", func(t *testing.T) {
+		env := setupHandlerTest(t)
+		testutil.CreateTestRequest(env.Ctx, map[string]any{
+			"name":      "Pancakes",
+			"sourceUrl": "https://user:token@example.test/pancakes",
+		})
+
+		CreateRecipe(env.Ctx, env.AppCtx)
+
+		if env.W.Code != http.StatusCreated {
+			t.Fatalf("status = %d, want 201; body = %s", env.W.Code, env.W.Body.String())
+		}
+		var got apiModel.RecipeResponse
+		if err := json.Unmarshal(env.W.Body.Bytes(), &got); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if got.SourceURL != "https://example.test/pancakes" {
+			t.Errorf("sourceUrl = %q, want the URL without its credentials", got.SourceURL)
+		}
+	})
+
+	t.Run("on update", func(t *testing.T) {
+		env := setupHandlerTest(t)
+		recipe := testutil.CreateTestRecipe(env.DB, env.Household.ID, env.User.ID)
+		testutil.CreateTestRequest(env.Ctx, map[string]any{
+			"sourceUrl": "https://user:token@example.test/pancakes",
+		})
+		env.Ctx.Params = gin.Params{{Key: "id", Value: itoa(recipe.ID)}}
+
+		UpdateRecipe(env.Ctx, env.AppCtx)
+
+		if env.W.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200; body = %s", env.W.Code, env.W.Body.String())
+		}
+		var got apiModel.RecipeResponse
+		if err := json.Unmarshal(env.W.Body.Bytes(), &got); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if got.SourceURL != "https://example.test/pancakes" {
+			t.Errorf("sourceUrl = %q, want the URL without its credentials", got.SourceURL)
+		}
+	})
+}
+
 func TestDeleteRecipe(t *testing.T) {
 	t.Run("deletes recipe", func(t *testing.T) {
 		env := setupHandlerTest(t)

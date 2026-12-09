@@ -3,6 +3,7 @@
   "recipes.descriptionLabel": "Beschreibung",
   "recipes.error.desc": "Rezeptvorschläge konnten gerade nicht geladen werden. Bitte versuchen Sie es später erneut.",
   "recipes.error.title": "Rezepte konnten nicht geladen werden",
+  "recipes.importFromUrl": "Importieren",
   "recipes.ingredients": "Zutaten",
   "recipes.instructionsLabel": "Zubereitung",
   "recipes.loading": "Wird geladen...",
