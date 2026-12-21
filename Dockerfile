@@ -1,4 +1,4 @@
-FROM docker.io/golang:1.27.4-alpine AS buildenv
+FROM docker.io/golang:1.27.5-alpine AS buildenv
 WORKDIR /app
 
 RUN apk add --no-cache --update g++ gcc go nodejs=~24 npm
