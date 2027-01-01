@@ -15,7 +15,7 @@ set -euo pipefail
 in_nix_shell="${IN_NIX_SHELL:-}"
 
 # Check if nix-shell is available
-if command -v nix-shell &>/dev/null && [ -z "$in_nix_shell" ]; then
+if command -v nix-shell &>/dev/null && [[ -z "$in_nix_shell" ]]; then
     # Get the directory containing this script (project root)
     script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
    
