@@ -38,8 +38,9 @@
     "postcss-cli": "^12.0.0",
     "sass": "^2.3.0",
     "scslre": "^0.3.0",
-    "stylelint": "^18.3.0",
+    "stylelint": "^16.26.1",
     "stylelint-config-twbs-bootstrap": "^16.1.0",
+    "vite": "^8.4.4",
     "vitest": "^5.0.3"
   },
   "engines": {

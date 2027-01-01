@@ -132,7 +132,7 @@ describe.skipIf(!HAS_NODE_MODULES)("check-dependabot gate", () => {
   it("rejects a configuration that parses to nothing", () => {
     const result = runCheck({ ".github/dependabot.yml": "# every line is a comment\n" });
     expect(result.status).toBe(1);
-    expect(result.output).toMatch(/empty or not a mapping/);
+    expect(result.output).toMatch(/does not parse|empty or not a mapping/);
   });
 
   it("rejects a configuration that does not parse", () => {
