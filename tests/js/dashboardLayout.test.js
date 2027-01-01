@@ -102,6 +102,15 @@ function stubAnimations() {
   };
 }
 
+/**
+ * jsdom 31 implements setPointerCapture but throws without a real pointer.
+ * The tests dispatch synthetic events, so the capture is a no-op.
+ */
+function stubPointerCapture() {
+  realm.Element.prototype.setPointerCapture = function () {};
+  realm.Element.prototype.releasePointerCapture = function () {};
+}
+
 beforeAll(() => {
   getDashboardLayout = vi.fn();
   saveDashboardLayout = vi.fn().mockResolvedValue({ code: 200, message: "Dashboard layout updated" });
@@ -118,6 +127,7 @@ beforeAll(() => {
   });
   realm = loaded.realm;
   stubAnimations();
+  stubPointerCapture();
 });
 
 beforeEach(() => {
