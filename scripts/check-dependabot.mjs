@@ -41,7 +41,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -154,7 +154,7 @@ function parseYaml(file, check) {
   }
   let parsed;
   try {
-    parsed = yaml.load(raw);
+    parsed = load(raw);
   } catch (error) {
     fail(check, `${file} does not parse: ${error.message}`);
     return null;
@@ -213,7 +213,7 @@ function parseConfig() {
 
   let parsed;
   try {
-    parsed = yaml.load(raw);
+    parsed = load(raw);
   } catch (error) {
     fail('config', `.github/dependabot.yml does not parse: ${error.message}`);
     return null;

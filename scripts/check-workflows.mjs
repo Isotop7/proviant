@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -57,7 +57,7 @@ for (const file of files) {
   const relative = path.relative(ROOT, file);
   let document;
   try {
-    document = yaml.load(fs.readFileSync(file, 'utf8'));
+    document = load(fs.readFileSync(file, 'utf8'));
   } catch (error) {
     failures.push(`${relative}: does not parse — ${error.message.split('\n')[0]}`);
     continue;

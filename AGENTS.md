@@ -4,6 +4,10 @@ Agent coding guidelines for Proviant codebase.
 
 **Keep accurate.** Cite symbols not line numbers (`AutoMigrate` in `proviant.go`, not "line 188") — they rot. Cite durable code + docs not issue numbers — `#123` closes, means nothing later; state rule. Exception: underivable exact facts — pinned digests, advisory IDs, version strings — live in script they govern, not here.
 
+## Overview
+
+Proviant: household food-expiry tracking web app. Go (Gin router, GORM over SQLite or MariaDB) backend under `src/`, Bootstrap 6 alpha frontend compiled from `src/templates/scss/` into `src/assets/`. JWT auth with PAT support, multi-household scoping, notifications via SMTP, Web Push, Ntfy and Telegram, barcode and receipt scanning, i18n catalogs in `src/i18n/catalogs/{en,de}/`. `CLAUDE.md` in the repo root imports this file (`@AGENTS.md`) and holds nothing else; change this file, not `CLAUDE.md`.
+
 ## Search order (mandatory)
 
 1. Architecture, relationships, "what calls this", blast radius, onboarding: search the codebase before reading, and never guess at call relationships.

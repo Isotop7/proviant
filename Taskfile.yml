@@ -19,75 +19,75 @@ tasks:
   init:
     desc: Install npm deps, build CSS/JS, copy assets
     cmds:
-      - npm install
+      - bash scripts/with-nix.sh npm install
       - task: css
       - task: js
       - task: icons
-      - cmd: cd src && go get -u
+      - cmd: cd src && bash ../scripts/with-nix.sh go get -u
 
   vet:
     desc: Run go vet
     dir: src
     cmds:
-      - go vet
+      - bash ../scripts/with-nix.sh go vet
 
   tidy:
     desc: Format code and tidy modfile
     dir: src
     cmds:
-      - go fmt ./...
-      - go mod tidy -v
+      - bash ../scripts/with-nix.sh go fmt ./...
+      - bash ../scripts/with-nix.sh go mod tidy -v
 
   modernize:
     desc: Report the Go modernizations the code is missing (read-only, fails when any are pending)
     cmds:
-      - bash scripts/check-modernize.sh
+      - bash scripts/with-nix.sh bash scripts/check-modernize.sh
 
   modernize-fix:
     desc: Apply the Go modernizations (go fix)
     cmds:
-      - bash scripts/check-modernize.sh --fix
+      - bash scripts/with-nix.sh bash scripts/check-modernize.sh --fix
 
   test:
     desc: Run code tests
     dir: src
     deps: [test-perf, test-published-passwords, configdoc-check]
     cmds:
-      - go test -race -vet=off ./...
-      - go mod verify
+      - bash ../scripts/with-nix.sh go test -race -vet=off ./...
+      - bash ../scripts/with-nix.sh go mod verify
 
   configdoc-check:
     desc: Check the configuration reference against the configuration (uncached)
     dir: src
     cmds:
-      - go run ./cmd/configdoc --output ../docs/configuration.md --check
-      - go test -count=1 ./models/configuration/
+      - bash ../scripts/with-nix.sh go run ./cmd/configdoc --output ../docs/configuration.md --check
+      - bash ../scripts/with-nix.sh go test -count=1 ./models/configuration/
 
   test-perf:
     desc: Run the wall-clock budget test on a clean build (the race detector inflates it beyond usefulness)
     dir: src
     cmds:
-      - go test -vet=off -count=1 -run TestProductListPerformance10k ./controllers/database/
+      - bash ../scripts/with-nix.sh go test -vet=off -count=1 -run TestProductListPerformance10k ./controllers/database/
 
   test-js:
     desc: Run frontend (vitest) tests
     cmds:
-      - npm run test-js
+      - bash scripts/with-nix.sh npm run test-js
 
   test-e2e:
     desc: Run the browser (playwright) end-to-end tests against Chromium
     cmds:
-      - npm run test-e2e
+      - bash scripts/with-nix.sh npm run test-e2e
 
   test-e2e-deps:
     desc: Download the Chromium build the browser end-to-end tests need (not its system libraries)
     cmds:
-      - npm run test-e2e-install
+      - bash scripts/with-nix.sh npm run test-e2e-install
 
   test-e2e-system-deps:
     desc: Install the system libraries Chromium links against (Debian/Ubuntu only, shells out to apt-get)
     cmds:
-      - npm run test-e2e-install-deps
+      - bash scripts/with-nix.sh npm run test-e2e-install-deps
 
   test-published-passwords:
     desc: Check the published database passwords against the shipped files (uncached)
@@ -96,7 +96,7 @@ tasks:
       - |
         output=$(mktemp)
         trap 'rm -f "$output"' EXIT
-        go test -v -count=1 -run TestPublishedMariaDBPasswordsMatchShippedFiles ./util/... > "$output" || true
+        bash ../scripts/with-nix.sh go test -v -count=1 -run TestPublishedMariaDBPasswordsMatchShippedFiles ./util/... > "$output" || true
         cat "$output"
         grep -q -- '--- PASS: TestPublishedMariaDBPasswordsMatchShippedFiles' "$output"
 
@@ -104,15 +104,15 @@ tasks:
     desc: Validate message catalogs (load, key parity, referenced keys)
     dir: src
     cmds:
-      - go test ./i18n/
+      - bash ../scripts/with-nix.sh go test ./i18n/
 
   cover:
     desc: Get code coverage report
     dir: src
     cmds:
-      - go test -coverprofile=coverage.out ./...
-      - go tool cover -html=coverage.out
-      - go mod verify
+      - bash ../scripts/with-nix.sh go test -coverprofile=coverage.out ./...
+      - bash ../scripts/with-nix.sh go tool cover -html=coverage.out
+      - bash ../scripts/with-nix.sh go mod verify
 
   check:
     desc: Run quality control checks (requires podman or docker)
@@ -160,7 +160,7 @@ tasks:
       - sh: '[ -d ./node_modules/js-yaml ]'
         msg: "Dependencies are not installed. Please run 'task init' first."
     cmds:
-      - node scripts/check-dependabot.mjs
+      - bash scripts/with-nix.sh node scripts/check-dependabot.mjs
 
   check-workflows:
     desc: Check that the GitHub Actions workflow files parse
@@ -168,25 +168,25 @@ tasks:
       - sh: '[ -d ./node_modules/js-yaml ]'
         msg: "Dependencies are not installed. Please run 'task init' first."
     cmds:
-      - node scripts/check-workflows.mjs
+      - bash scripts/with-nix.sh node scripts/check-workflows.mjs
 
   packagedoc:
     desc: Generate package documentation as markdown
     dir: src
     cmds:
-      - go run github.com/princjef/gomarkdoc/cmd/gomarkdoc@latest --output ./docs/README.md ./...
+      - bash ../scripts/with-nix.sh go run github.com/princjef/gomarkdoc/cmd/gomarkdoc@latest --output ./docs/README.md ./...
 
   apidoc:
     desc: Generate API documentation (Swagger)
     dir: src
     cmds:
-      - go run github.com/swaggo/swag/cmd/swag@latest init -g api/api.go --parseDependency --quiet -o ./docs/
+      - bash ../scripts/with-nix.sh go run github.com/swaggo/swag/cmd/swag@latest init -g api/api.go --parseDependency --quiet -o ./docs/
 
   configdoc:
     desc: Generate the configuration reference (docs/configuration.md)
     dir: src
     cmds:
-      - go run ./cmd/configdoc --output ../docs/configuration.md
+      - bash ../scripts/with-nix.sh go run ./cmd/configdoc --output ../docs/configuration.md
 
   doc:
     desc: Generate all documentation
@@ -213,7 +213,7 @@ tasks:
     deps: [css, js]
     dir: src
     cmds:
-      - go run proviant.go
+      - bash ../scripts/with-nix.sh go run proviant.go
 
   runcontainer:
     desc: Build and run container (requires podman or docker)
@@ -244,7 +244,7 @@ tasks:
         # failure onto its own exit code 201, so the drill's code is printed.
         workdir="$(mktemp -d)"
         trap 'rm -rf "$workdir"' EXIT
-        go build -o "$workdir/proviant" .
+        bash ../scripts/with-nix.sh go build -o "$workdir/proviant" .
         set +e
         "$workdir/proviant" backup-drill {{if .CLI_ARGS}}{{.CLI_ARGS}}{{end}}
         code=$?
@@ -267,49 +267,49 @@ tasks:
       - cp ./res/icons/proviant_logo.ico ./src/assets/icons/favicon.ico
       - cp ./res/icons/proviant_logo_256.png ./src/assets/icons/favicon.png
       - cp ./res/icons/header_transparent.png ./src/assets/icons/hero.png
-      - magick ./res/icons/proviant_logo_256.png -resize 192x192 ./src/assets/icons/proviant_logo_192.png
+      - bash scripts/with-nix.sh magick ./res/icons/proviant_logo_256.png -resize 192x192 ./src/assets/icons/proviant_logo_192.png
       - cp ./res/icons/header*.png ./src/assets/icons/
 
   design-tokens:
     desc: Regenerate the design-system token artifacts from the canonical SCSS source
     cmds:
-      - node scripts/design-tokens.mjs
+      - bash scripts/with-nix.sh node scripts/design-tokens.mjs
 
   design-check:
     desc: Verify the design token contract, contrast targets and manifest counts
     cmds:
-      - node scripts/check-design-tokens.mjs --phase {{.DESIGN_PHASE}}
+      - bash scripts/with-nix.sh node scripts/check-design-tokens.mjs --phase {{.DESIGN_PHASE}}
 
   css:
     desc: Compile SCSS to CSS
     deps: [fonts]
     cmds:
-      - npm run css
+      - bash scripts/with-nix.sh npm run css
 
   js:
     desc: Copy JS vendor files to assets
     cmds:
-      - npm run js
+      - bash scripts/with-nix.sh npm run js
 
   lint-css:
     desc: Lint SCSS files
     cmds:
-      - npm run lint-css
+      - bash scripts/with-nix.sh npm run lint-css
 
   lint-js:
     desc: Lint JavaScript files
     cmds:
-      - npm run lint-js
+      - bash scripts/with-nix.sh npm run lint-js
 
   lint-html:
     desc: Lint HTML templates
     cmds:
-      - npm run lint-html
+      - bash scripts/with-nix.sh npm run lint-html
 
   lint-selectors:
     desc: Check that every class the JavaScript queries still exists
     cmds:
-      - python3 scripts/check-js-class-selectors.py
+      - bash scripts/with-nix.sh python3 scripts/check-js-class-selectors.py
 
   lint:
     desc: Run all frontend linters (CSS, JS, HTML)
@@ -319,12 +319,12 @@ tasks:
     desc: Scan Go dependencies for vulnerabilities
     dir: src
     cmds:
-      - go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - bash ../scripts/with-nix.sh go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   vuln-npm:
     desc: Audit frontend dependencies for vulnerabilities
     cmds:
-      - bash scripts/npm-audit.sh
+      - bash scripts/with-nix.sh bash scripts/npm-audit.sh
 
   vuln-image:
     desc: Scan container image for vulnerabilities (requires podman or docker)
@@ -364,7 +364,7 @@ tasks:
   seed-products:
     desc: "Fill the pack size of the demo products from Open Food Facts. Usage: task seed-products [-- --dry-run]"
     cmds:
-      - python3 scripts/seed-products.py {{if .CLI_ARGS}}{{.CLI_ARGS}}{{end}}
+      - bash scripts/with-nix.sh python3 scripts/seed-products.py {{if .CLI_ARGS}}{{.CLI_ARGS}}{{end}}
 
   seed:
     desc: "Seed demo products from seed-products.csv into SQLite. Usage: task seed -- <username>"
@@ -377,7 +377,7 @@ tasks:
         USERNAME="{{if .CLI_ARGS}}{{.CLI_ARGS}}{{else}}demo{{end}}"
         if [ ! -f "{{.DB}}" ]; then echo "DB not found at {{.DB}} — start the server once first."; exit 1; fi
         if [ ! -f "{{.SEED_CSV}}" ]; then echo "CSV not found at {{.SEED_CSV}}"; exit 1; fi
-        python3 - "{{.DB}}" "$USERNAME" "{{.SEED_CSV}}" <<'PYEOF'
+        bash ../scripts/with-nix.sh python3 - "{{.DB}}" "$USERNAME" "{{.SEED_CSV}}" <<'PYEOF'
         import csv, sqlite3, sys, datetime
         db_path, username, csv_path = sys.argv[1], sys.argv[2], sys.argv[3]
         conn = sqlite3.connect(db_path)
@@ -425,7 +425,7 @@ tasks:
   uicapture:
     desc: "Capture UI screenshots/video. Usage: task uicapture -- --preset dashboard [--no-video] [--gif] [--mp4]"
     cmds:
-      - bash scripts/uicapture.sh {{.CLI_ARGS}}
+      - bash scripts/with-nix.sh bash scripts/uicapture.sh {{.CLI_ARGS}}
 
   uicapture-publish:
     desc: Regenerate screenshots/ and the README gallery (requires podman or docker)
@@ -433,12 +433,12 @@ tasks:
       - sh: '[ -n "{{.CONTAINER_RUNTIME}}" ]'
         msg: "No container runtime found. Please install podman or docker."
     cmds:
-      - bash scripts/uicapture.sh --publish
+      - bash scripts/with-nix.sh bash scripts/uicapture.sh --publish
 
   uicapture-all:
     desc: "Capture every page as stills + video. Usage: task uicapture-all -- [--viewport mobile] [--gif]"
     cmds:
-      - bash scripts/uicapture.sh --preset all {{.CLI_ARGS}}
+      - bash scripts/with-nix.sh bash scripts/uicapture.sh --preset all {{.CLI_ARGS}}
 
   seed-reset:
     desc: "Remove all products for a user's household. Usage: task seed-reset -- <username>"
@@ -448,7 +448,7 @@ tasks:
     cmds:
       - |
         USERNAME="{{if .CLI_ARGS}}{{.CLI_ARGS}}{{else}}demo{{end}}"
-        python3 - "{{.DB}}" "$USERNAME" <<'PYEOF'
+        bash ../scripts/with-nix.sh python3 - "{{.DB}}" "$USERNAME" <<'PYEOF'
         import sqlite3, sys
         db_path, username = sys.argv[1], sys.argv[2]
         conn = sqlite3.connect(db_path)
