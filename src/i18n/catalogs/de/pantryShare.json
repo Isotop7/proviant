@@ -1,0 +1,14 @@
+{
+  "pantryShare.title": "Geteilter Vorrat",
+  "pantryShare.errorTitle": "Fehler beim Freigabe-Link",
+  "pantryShare.errorTokenMissing": "Kein Freigabe-Token angegeben.",
+  "pantryShare.errorInvalid": "Dieser Freigabe-Link ist ungültig oder wurde widerrufen.",
+  "pantryShare.errorExpired": "Dieser Freigabe-Link ist abgelaufen.",
+  "pantryShare.errorInternal": "Ein interner Fehler ist aufgetreten.",
+  "pantryShare.scopeAll": "Alle Standorte",
+  "pantryShare.columnProduct": "Produkt",
+  "pantryShare.columnQuantity": "Menge",
+  "pantryShare.columnExpiry": "Läuft ab",
+  "pantryShare.columnLocation": "Standort",
+  "pantryShare.empty": "Keine Produkte vorhanden."
+}

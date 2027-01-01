@@ -146,6 +146,12 @@ func DeleteHouseholdUser(ctx *gin.Context, appCtx *AppContext) {
 		return
 	}
 
+	if shareErr := appCtx.Repos.PantryShareTokens.DeleteByUserID(targetUserID); shareErr != nil {
+		appCtx.Logger.Error().Msgf("Error deleting pantry share tokens for user %d: %s", targetUserID, shareErr)
+		ctx.JSON(http.StatusInternalServerError, api.InternalError())
+		return
+	}
+
 	deleteErr := appCtx.Repos.Users.DeleteUser(targetUserID)
 	if deleteErr != nil {
 		appCtx.Logger.Error().Msgf("Error deleting user: %s", deleteErr)

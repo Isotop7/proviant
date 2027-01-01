@@ -1,0 +1,57 @@
+{{ define "content" }}
+<div class="container my-7">
+    <div class="row justify-content-center">
+        <div class="md:col-8 lg:col-6">
+            {{ if .Error }}
+            <div class="card card-section">
+                <div class="card-body p-7 text-center">
+                    <div class="fg-danger mb-5">
+                        <i class="bi bi-exclamation-circle-fill fs-4xl"></i>
+                    </div>
+                    <h1 class="h4 mb-5">{{ t "pantryShare.errorTitle" }}</h1>
+                    <p class="fg-secondary">{{ .Error }}</p>
+                </div>
+            </div>
+            {{ else }}
+            <div class="card card-section">
+                <div class="card-header">
+                    <h1 class="h4 mb-0">{{ t "pantryShare.title" }}</h1>
+                </div>
+                <div class="card-body">
+                    <p class="fg-secondary mb-5">
+                        <strong>{{ .HouseholdName }}</strong> &middot; {{ .ScopeName }}
+                    </p>
+
+                    {{ if .Products }}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>{{ t "pantryShare.columnProduct" }}</th>
+                                    <th>{{ t "pantryShare.columnQuantity" }}</th>
+                                    <th>{{ t "pantryShare.columnExpiry" }}</th>
+                                    <th>{{ t "pantryShare.columnLocation" }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{ range .Products }}
+                                <tr>
+                                    <td>{{ .ProductName }}</td>
+                                    <td>{{ .DisplayQuantity }}{{ if .PackSize }} ({{ .PackSize }}){{ end }}</td>
+                                    <td>{{ if not .EffectiveExpireAt.IsZero }}{{ .EffectiveExpireAt.Format "2006-01-02" }}{{ end }}</td>
+                                    <td>{{ if .StorageLocation }}{{ .StorageLocation.Name }}{{ end }}</td>
+                                </tr>
+                                {{ end }}
+                            </tbody>
+                        </table>
+                    </div>
+                    {{ else }}
+                    <p class="fg-secondary">{{ t "pantryShare.empty" }}</p>
+                    {{ end }}
+                </div>
+            </div>
+            {{ end }}
+        </div>
+    </div>
+</div>
+{{ end }}

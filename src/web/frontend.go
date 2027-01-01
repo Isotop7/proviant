@@ -1320,6 +1320,109 @@ func (frontend *Frontend) Unsubscribe(ctx *gin.Context) {
 	})
 }
 
+// PantryShareView renders the public read-only pantry share page.
+// @Summary      Pantry share view
+// @Description  Renders a read-only view of a shared pantry slice. No authentication required; the share token is validated server-side.
+// @Tags         web
+// @Produce      html
+// @Param        token  query  string  true  "Pantry share token"
+// @Success      200  {string}  html
+// @Failure      400  {object}  api.APIResponse
+// @Failure      404  {object}  api.APIResponse
+// @Failure      410  {object}  api.APIResponse
+// @Router       /web/share/pantry [get]
+func (frontend *Frontend) PantryShareView(ctx *gin.Context) {
+	lang := pageLanguage(ctx)
+	token := ctx.Query("token")
+	if token == "" {
+		templates.Render(ctx, frontend.TemplateCache, http.StatusBadRequest, "baseAuth", "pantryShare.tmpl", map[string]any{
+			"Title": i18n.T(lang, "pantryShare.title"),
+			"Error": i18n.T(lang, "pantryShare.errorTokenMissing"),
+		})
+		return
+	}
+
+	repos, ok := ctx.MustGet(util.ContextKeyRepos).(*database.RepositoryContainer)
+	if !ok {
+		logger, _ := ctx.MustGet(util.ContextKeyLogger).(*zerolog.Logger)
+		logger.Error().Msg(api.ResponseErrDatabaseContextNotFound.Message)
+		templates.Render(ctx, frontend.TemplateCache, http.StatusInternalServerError, "baseAuth", "pantryShare.tmpl", map[string]any{
+			"Title": i18n.T(lang, "pantryShare.title"),
+			"Error": i18n.T(lang, "pantryShare.errorInternal"),
+		})
+		return
+	}
+
+	pst, err := repos.PantryShareTokens.GetByToken(token)
+	if err != nil {
+		status := http.StatusNotFound
+		errorKey := "pantryShare.errorInvalid"
+		switch {
+		case err == errors.ErrPantryShareTokenExpired:
+			status = http.StatusGone
+			errorKey = "pantryShare.errorExpired"
+		case err == gorm.ErrRecordNotFound:
+			// invalid token — 404 is correct
+		default:
+			logger, _ := ctx.MustGet(util.ContextKeyLogger).(*zerolog.Logger)
+			logger.Error().Msgf("PantryShareView: GetByToken: %s", err)
+			status = http.StatusInternalServerError
+			errorKey = "pantryShare.errorInternal"
+		}
+		templates.Render(ctx, frontend.TemplateCache, status, "baseAuth", "pantryShare.tmpl", map[string]any{
+			"Title": i18n.T(lang, "pantryShare.title"),
+			"Error": i18n.T(lang, errorKey),
+		})
+		return
+	}
+
+	household, householdErr := repos.Households.GetHouseholdByID(pst.HouseholdID)
+	if householdErr != nil {
+		logger, _ := ctx.MustGet(util.ContextKeyLogger).(*zerolog.Logger)
+		logger.Error().Msgf("PantryShareView: GetHouseholdByID: %s", householdErr)
+		templates.Render(ctx, frontend.TemplateCache, http.StatusInternalServerError, "baseAuth", "pantryShare.tmpl", map[string]any{
+			"Title": i18n.T(lang, "pantryShare.title"),
+			"Error": i18n.T(lang, "pantryShare.errorInternal"),
+		})
+		return
+	}
+
+	products, productsErr := repos.ProductHousehold.GetSharedProductsByHousehold(pst.HouseholdID, pst.StorageLocationID)
+	if productsErr != nil {
+		logger, _ := ctx.MustGet(util.ContextKeyLogger).(*zerolog.Logger)
+		logger.Error().Msgf("PantryShareView: GetSharedProductsByHousehold: %s", productsErr)
+		templates.Render(ctx, frontend.TemplateCache, http.StatusInternalServerError, "baseAuth", "pantryShare.tmpl", map[string]any{
+			"Title": i18n.T(lang, "pantryShare.title"),
+			"Error": i18n.T(lang, "pantryShare.errorInternal"),
+		})
+		return
+	}
+
+	scopeName := i18n.T(lang, "pantryShare.scopeAll")
+	if pst.StorageLocationID != nil {
+		locations, locErr := repos.StorageLocations.GetByHouseholdID(pst.HouseholdID)
+		if locErr == nil {
+			for i := range locations {
+				if locations[i].ID == *pst.StorageLocationID {
+					scopeName = locations[i].Name
+					break
+				}
+			}
+		}
+	}
+
+	for i := range products {
+		products[i].DisplayQuantity = templates.QuantityLabel(lang, products[i].Quantity)
+	}
+
+	templates.Render(ctx, frontend.TemplateCache, http.StatusOK, "baseAuth", "pantryShare.tmpl", map[string]any{
+		"Title":         i18n.T(lang, "pantryShare.title"),
+		"HouseholdName": household.Name,
+		"ScopeName":     scopeName,
+		"Products":      products,
+	})
+}
+
 // ForgotPassword renders the forgot-password page (form to request a reset link).
 // @Summary      Forgot password page
 // @Description  Renders the page that lets users request a password reset link via email.

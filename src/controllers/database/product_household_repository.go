@@ -25,6 +25,7 @@ type ProductHouseholdRepositoryInterface interface {
 	GetHouseholdProductsForBackup(householdID uint) ([]database.Product, error)
 	GetHouseholdArchivedProductsForBackup(householdID uint) ([]database.Product, error)
 	GetProductsByHousehold(householdID uint) ([]database.Product, error)
+	GetSharedProductsByHousehold(householdID uint, storageLocationID *uint) ([]database.Product, error)
 	GetMatchableProductsByHousehold(householdID uint) ([]database.Product, error)
 	GetProductSetFingerprint(householdID uint) (string, error)
 	GetSubThresholdProducts(userID uint) ([]database.Product, error)
@@ -123,6 +124,37 @@ func (r *ProductHouseholdRepository) GetProductsByHousehold(householdID uint) ([
 	var products []database.Product
 	result := r.DB.Where("household_id = ? AND deleted_at IS NULL AND is_private = 0", householdID).Find(&products)
 	return products, result.Error
+}
+
+// GetSharedProductsByHousehold returns non-private, non-deleted products for a
+// household, optionally scoped to a single storage location. This is the query
+// behind the public pantry share view: private products are always excluded,
+// regardless of who created the share token. Results are sorted by effective
+// expiry (earlier of printed ExpireAt and OpenedAt+DaysAfterOpening).
+func (r *ProductHouseholdRepository) GetSharedProductsByHousehold(householdID uint, storageLocationID *uint) ([]database.Product, error) {
+	var products []database.Product
+	query := r.DB.Preload("StorageLocation").
+		Where("household_id = ? AND deleted_at IS NULL AND is_private = 0", householdID)
+	if storageLocationID != nil {
+		query = query.Where("storage_location_id = ?", *storageLocationID)
+	}
+	if err := query.Find(&products).Error; err != nil {
+		return nil, err
+	}
+	sort.Slice(products, func(i, j int) bool {
+		ti, tj := products[i].EffectiveExpireAt(), products[j].EffectiveExpireAt()
+		if ti.IsZero() && tj.IsZero() {
+			return false
+		}
+		if ti.IsZero() {
+			return false
+		}
+		if tj.IsZero() {
+			return true
+		}
+		return ti.Before(tj)
+	})
+	return products, nil
 }
 
 // GetMatchableProductsByHousehold returns the household's matchable products

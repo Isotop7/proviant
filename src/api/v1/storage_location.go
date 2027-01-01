@@ -134,6 +134,29 @@ func DeleteStorageLocation(ctx *gin.Context, appCtx *AppContext) {
 		return
 	}
 
+	// Validate ownership before revoking share tokens — otherwise any
+	// authenticated user could revoke another household's tokens by
+	// enumerating location IDs.
+	if _, err := appCtx.Repos.StorageLocations.GetByID(locationID, appCtx.UserID); err != nil {
+		if err == errors.ErrStorageLocationNotFound {
+			api.RespondError(ctx, http.StatusNotFound, err)
+			return
+		}
+		if err == errors.ErrStorageLocationNotOwned {
+			api.RespondError(ctx, http.StatusForbidden, err)
+			return
+		}
+		appCtx.Logger.Error().Msgf("Error getting storage location: %s", err)
+		api.RespondError(ctx, http.StatusInternalServerError, err)
+		return
+	}
+
+	if shareErr := appCtx.Repos.PantryShareTokens.DeleteByStorageLocationID(locationID); shareErr != nil {
+		appCtx.Logger.Error().Msgf("Error deleting pantry share tokens for location %d: %s", locationID, shareErr)
+		api.RespondError(ctx, http.StatusInternalServerError, shareErr)
+		return
+	}
+
 	if err := appCtx.Repos.StorageLocations.Delete(locationID, appCtx.UserID); err != nil {
 		if err == errors.ErrStorageLocationNotFound {
 			api.RespondError(ctx, http.StatusNotFound, err)

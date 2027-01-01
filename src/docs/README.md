@@ -3325,6 +3325,21 @@ var (
     // ErrTokenExpired is thrown when a calendar token has passed its expiration date
     ErrTokenExpired = errors.New("calendar token expired")
 
+    /*
+     * Pantry share token related errors
+     */
+    // ErrPantryShareTokenNotFound is thrown when a pantry share token does not exist
+    ErrPantryShareTokenNotFound = errors.New("pantry share token not found")
+
+    // ErrPantryShareTokenExpired is thrown when a pantry share token has passed its expiry
+    ErrPantryShareTokenExpired = errors.New("pantry share token expired")
+
+    // ErrPantryShareLimitReached is thrown when a household has reached the maximum number of active share links
+    ErrPantryShareLimitReached = errors.New("maximum number of active share links reached")
+
+    // ErrPantryShareNotOwner is thrown when a user tries to manage a share link they did not create
+    ErrPantryShareNotOwner = errors.New("share link does not belong to user")
+
     // ErrInternalServer is thrown when an internal server error occurs
     ErrInternalServer = errors.New("internal server error")
 
@@ -3535,7 +3550,7 @@ var (
 ```
 
 <a name="ReceiptEndpointError"></a>
-## type [ReceiptEndpointError](<https://github.com/Isotop7/proviant/blob/main/src/errors/errors.go#L834-L836>)
+## type [ReceiptEndpointError](<https://github.com/Isotop7/proviant/blob/main/src/errors/errors.go#L849-L851>)
 
 ReceiptEndpointError marks an OCR scan failure as originating from the upstream vision endpoint rather than from Proviant itself. The API layer maps it to 502 Bad Gateway instead of 500 via errors.As.
 
@@ -3546,7 +3561,7 @@ type ReceiptEndpointError struct {
 ```
 
 <a name="ReceiptEndpointError.Error"></a>
-### func \(\*ReceiptEndpointError\) [Error](<https://github.com/Isotop7/proviant/blob/main/src/errors/errors.go#L838>)
+### func \(\*ReceiptEndpointError\) [Error](<https://github.com/Isotop7/proviant/blob/main/src/errors/errors.go#L853>)
 
 ```go
 func (e *ReceiptEndpointError) Error() string
@@ -3555,7 +3570,7 @@ func (e *ReceiptEndpointError) Error() string
 
 
 <a name="ReceiptEndpointError.Unwrap"></a>
-### func \(\*ReceiptEndpointError\) [Unwrap](<https://github.com/Isotop7/proviant/blob/main/src/errors/errors.go#L840>)
+### func \(\*ReceiptEndpointError\) [Unwrap](<https://github.com/Isotop7/proviant/blob/main/src/errors/errors.go#L855>)
 
 ```go
 func (e *ReceiptEndpointError) Unwrap() error
@@ -5250,6 +5265,7 @@ const (
     LabelMailDigestDot    = "mail_digest"
     LabelMailDigestPascal = "MailDigest"
     RouteUnsubscribe      = "/web/unsubscribe"
+    RoutePantryShareView  = "/web/share/pantry"
 
     // Password reset
     RouteAuth           = "/web/auth"
@@ -5837,7 +5853,7 @@ func IsCountUnit(raw string) bool
 IsCountUnit reports whether a unit symbol counts items instead of measuring them. An empty or unrecognised symbol is not a count: it is a unit this build cannot read, and treating it as one would silently drop a net content.
 
 <a name="IsHTTPSBaseURL"></a>
-## func [IsHTTPSBaseURL](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L599>)
+## func [IsHTTPSBaseURL](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L600>)
 
 ```go
 func IsHTTPSBaseURL(baseURL string) bool
@@ -5846,7 +5862,7 @@ func IsHTTPSBaseURL(baseURL string) bool
 IsHTTPSBaseURL reports whether the deployment's public URL is reached over TLS. The server itself never terminates TLS — it always listens on plain HTTP and a reverse proxy in front of it does the encryption — so the scheme of the configured base URL is the only statement about the transport to the browser. It decides whether a cookie may carry the Secure attribute: a plain\-HTTP deployment must not set it, or the browser drops the cookie and every state\-changing request fails.
 
 <a name="IsRecurrenceInterval"></a>
-## func [IsRecurrenceInterval](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L565>)
+## func [IsRecurrenceInterval](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L566>)
 
 ```go
 func IsRecurrenceInterval(interval string) bool
@@ -5902,7 +5918,7 @@ func NextRecurrenceDate(from time.Time, interval string) time.Time
 NextRecurrenceDate returns the day one recurrence interval after from, in the container's zone. A month keeps its day of the month, so a monthly item bought on the 31st comes due on the last day of a shorter month. An interval that names none of the three is read as weekly: the column is validated before it is written, so the fallback only keeps the arithmetic total.
 
 <a name="OffDumpSQLiteFilename"></a>
-## func [OffDumpSQLiteFilename](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L573>)
+## func [OffDumpSQLiteFilename](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L574>)
 
 ```go
 func OffDumpSQLiteFilename(databaseName string) string
@@ -5911,7 +5927,7 @@ func OffDumpSQLiteFilename(databaseName string) string
 OffDumpSQLiteFilename resolves the SQLite dump store for a configured dumpDatabase. A bare name lives beside the main database as data/\<name\>.db; a value that names a path is used verbatim, matching database.sqlite.filepath. An empty name falls back to OffDumpDBFilename.
 
 <a name="OffDumpStagingFilename"></a>
-## func [OffDumpStagingFilename](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L585>)
+## func [OffDumpStagingFilename](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L586>)
 
 ```go
 func OffDumpStagingFilename(databaseName string) string
@@ -5956,7 +5972,7 @@ func ProductNameLabel(raw string) string
 ProductNameLabel normalises a product name for storage: the whitespace is collapsed and the text is capped, because the source is a free\-text field that a client fills in.
 
 <a name="PublishedMariaDBPasswordSource"></a>
-## func [PublishedMariaDBPasswordSource](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L609>)
+## func [PublishedMariaDBPasswordSource](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L610>)
 
 ```go
 func PublishedMariaDBPasswordSource(password string) string
@@ -5974,7 +5990,7 @@ func RecentMonthKeys(anchor time.Time, months int) []string
 RecentMonthKeys returns the keys of the \`months\` months of the window that ends with the month \`anchor\` falls in, oldest first. A window of no months names no month.
 
 <a name="StripURLCredentials"></a>
-## func [StripURLCredentials](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L623>)
+## func [StripURLCredentials](<https://github.com/Isotop7/proviant/blob/main/src/util/util.go#L624>)
 
 ```go
 func StripURLCredentials(raw string) string
@@ -6009,6 +6025,7 @@ import "github.com/Isotop7/proviant/web"
   - [func \(frontend \*Frontend\) MealPlan\(ctx \*gin.Context\)](<#Frontend.MealPlan>)
   - [func \(frontend \*Frontend\) Offline\(ctx \*gin.Context\)](<#Frontend.Offline>)
   - [func \(frontend \*Frontend\) Onboarding\(ctx \*gin.Context\)](<#Frontend.Onboarding>)
+  - [func \(frontend \*Frontend\) PantryShareView\(ctx \*gin.Context\)](<#Frontend.PantryShareView>)
   - [func \(frontend \*Frontend\) Products\(ctx \*gin.Context\)](<#Frontend.Products>)
   - [func \(frontend \*Frontend\) ProductsEdit\(ctx \*gin.Context\)](<#Frontend.ProductsEdit>)
   - [func \(frontend \*Frontend\) ProductsScan\(ctx \*gin.Context\)](<#Frontend.ProductsScan>)
@@ -6036,7 +6053,7 @@ const (
 ```
 
 <a name="BrandFeature"></a>
-## type [BrandFeature](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1389-L1392>)
+## type [BrandFeature](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1492-L1495>)
 
 BrandFeature is a single icon\+text row in the brand panel of the split\-panel auth pages. Consumed by the partials/loginBrand.tmpl template.
 
@@ -6077,7 +6094,7 @@ func (frontend *Frontend) Auth(ctx *gin.Context)
 
 
 <a name="Frontend.ForgotPassword"></a>
-### func \(\*Frontend\) [ForgotPassword](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1330>)
+### func \(\*Frontend\) [ForgotPassword](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1433>)
 
 ```go
 func (frontend *Frontend) ForgotPassword(ctx *gin.Context)
@@ -6104,7 +6121,7 @@ func (frontend *Frontend) MealPlan(ctx *gin.Context)
 MealPlan renders the weekly meal plan page @Summary Meal Plan page @Description Renders the weekly meal plan with planned meals and shopping list generation @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/mealplan \[get\]
 
 <a name="Frontend.Offline"></a>
-### func \(\*Frontend\) [Offline](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1383>)
+### func \(\*Frontend\) [Offline](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1486>)
 
 ```go
 func (frontend *Frontend) Offline(ctx *gin.Context)
@@ -6122,6 +6139,15 @@ func (frontend *Frontend) Onboarding(ctx *gin.Context)
 ```
 
 Onboarding renders the post\-signup onboarding wizard @Summary Onboarding page @Description Renders the onboarding wizard for new users @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/onboarding \[get\]
+
+<a name="Frontend.PantryShareView"></a>
+### func \(\*Frontend\) [PantryShareView](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1334>)
+
+```go
+func (frontend *Frontend) PantryShareView(ctx *gin.Context)
+```
+
+PantryShareView renders the public read\-only pantry share page. @Summary Pantry share view @Description Renders a read\-only view of a shared pantry slice. No authentication required; the share token is validated server\-side. @Tags web @Produce html @Param token query string true "Pantry share token" @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 410 \{object\} api.APIResponse @Router /web/share/pantry \[get\]
 
 <a name="Frontend.Products"></a>
 ### func \(\*Frontend\) [Products](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L545>)
@@ -6169,7 +6195,7 @@ func (frontend *Frontend) Recipes(ctx *gin.Context)
 Recipes renders the recipe suggestions page @Summary Recipes page @Description Shows recipe suggestions for expiring products @Tags web @Produce html @Success 200 \{string\} html @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /web/recipes \[get\]
 
 <a name="Frontend.ResetPassword"></a>
-### func \(\*Frontend\) [ResetPassword](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1350>)
+### func \(\*Frontend\) [ResetPassword](<https://github.com/Isotop7/proviant/blob/main/src/web/frontend.go#L1453>)
 
 ```go
 func (frontend *Frontend) ResetPassword(ctx *gin.Context)
@@ -6538,6 +6564,7 @@ v1 implements version 1 of the proviant API
 - [func CreateHouseholdIntegration\(ctx \*gin.Context, appCtx \*AppContext\)](<#CreateHouseholdIntegration>)
 - [func CreateInvitation\(ctx \*gin.Context, appCtx \*AppContext\)](<#CreateInvitation>)
 - [func CreateMealPlanEntry\(ctx \*gin.Context, appCtx \*AppContext\)](<#CreateMealPlanEntry>)
+- [func CreatePantryShareToken\(ctx \*gin.Context, appCtx \*AppContext\)](<#CreatePantryShareToken>)
 - [func CreateProduct\(ctx \*gin.Context, appCtx \*AppContext\)](<#CreateProduct>)
 - [func CreateRecipe\(ctx \*gin.Context, appCtx \*AppContext\)](<#CreateRecipe>)
 - [func CreateShoppingListItem\(ctx \*gin.Context, appCtx \*AppContext\)](<#CreateShoppingListItem>)
@@ -6548,6 +6575,7 @@ v1 implements version 1 of the proviant API
 - [func DeleteHouseholdIntegration\(ctx \*gin.Context, appCtx \*AppContext\)](<#DeleteHouseholdIntegration>)
 - [func DeleteHouseholdUser\(ctx \*gin.Context, appCtx \*AppContext\)](<#DeleteHouseholdUser>)
 - [func DeleteMealPlanEntry\(ctx \*gin.Context, appCtx \*AppContext\)](<#DeleteMealPlanEntry>)
+- [func DeletePantryShareToken\(ctx \*gin.Context, appCtx \*AppContext\)](<#DeletePantryShareToken>)
 - [func DeleteProduct\(ctx \*gin.Context, appCtx \*AppContext\)](<#DeleteProduct>)
 - [func DeleteRecipe\(ctx \*gin.Context, appCtx \*AppContext\)](<#DeleteRecipe>)
 - [func DeleteShoppingListItem\(ctx \*gin.Context, appCtx \*AppContext\)](<#DeleteShoppingListItem>)
@@ -6576,6 +6604,7 @@ v1 implements version 1 of the proviant API
 - [func GetInvitations\(ctx \*gin.Context, appCtx \*AppContext\)](<#GetInvitations>)
 - [func GetNotifications\(ctx \*gin.Context, appCtx \*AppContext\)](<#GetNotifications>)
 - [func GetOpenFoodFactsData\(ctx \*gin.Context, appCtx \*AppContext\)](<#GetOpenFoodFactsData>)
+- [func GetPantryShareView\(ctx \*gin.Context\)](<#GetPantryShareView>)
 - [func GetProduct\(ctx \*gin.Context, appCtx \*AppContext\)](<#GetProduct>)
 - [func GetProductStats\(ctx \*gin.Context, appCtx \*AppContext\)](<#GetProductStats>)
 - [func GetProductSummary\(ctx \*gin.Context, appCtx \*AppContext\)](<#GetProductSummary>)
@@ -6602,6 +6631,7 @@ v1 implements version 1 of the proviant API
 - [func ListHouseholdCategories\(ctx \*gin.Context, appCtx \*AppContext\)](<#ListHouseholdCategories>)
 - [func ListHouseholdIntegrations\(ctx \*gin.Context, appCtx \*AppContext\)](<#ListHouseholdIntegrations>)
 - [func ListMealPlanEntries\(ctx \*gin.Context, appCtx \*AppContext\)](<#ListMealPlanEntries>)
+- [func ListPantryShareTokens\(ctx \*gin.Context, appCtx \*AppContext\)](<#ListPantryShareTokens>)
 - [func ListRecipes\(ctx \*gin.Context, appCtx \*AppContext\)](<#ListRecipes>)
 - [func ListShoppingListItems\(ctx \*gin.Context, appCtx \*AppContext\)](<#ListShoppingListItems>)
 - [func ListStorageLocations\(ctx \*gin.Context, appCtx \*AppContext\)](<#ListStorageLocations>)
@@ -6618,6 +6648,7 @@ v1 implements version 1 of the proviant API
 - [func RestoreFullJSON\(ctx \*gin.Context, appCtx \*AppContext\)](<#RestoreFullJSON>)
 - [func RestoreProduct\(ctx \*gin.Context, appCtx \*AppContext\)](<#RestoreProduct>)
 - [func RotateCalendarToken\(ctx \*gin.Context, appCtx \*AppContext\)](<#RotateCalendarToken>)
+- [func RotatePantryShareToken\(ctx \*gin.Context, appCtx \*AppContext\)](<#RotatePantryShareToken>)
 - [func ScanExpiryDate\(ctx \*gin.Context, appCtx \*AppContext\)](<#ScanExpiryDate>)
 - [func ScanProduct\(ctx \*gin.Context, appCtx \*AppContext\)](<#ScanProduct>)
 - [func ScanReceipt\(ctx \*gin.Context, appCtx \*AppContext\)](<#ScanReceipt>)
@@ -6713,6 +6744,17 @@ const (
 )
 ```
 
+<a name="PantryShareTokenLength"></a>
+
+```go
+const (
+    PantryShareTokenLength       = 32
+    DefaultPantryShareExpiryDays = 30
+    DefaultPantryShareMaxLinks   = 10
+    MaxPantryShareExpiryDays     = 365
+)
+```
+
 <a name="MsgProductNotFound"></a>
 
 ```go
@@ -6740,7 +6782,7 @@ const (
 ```
 
 <a name="AdminResetUserPassword"></a>
-## func [AdminResetUserPassword](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/admin_users.go#L172>)
+## func [AdminResetUserPassword](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/admin_users.go#L178>)
 
 ```go
 func AdminResetUserPassword(ctx *gin.Context, appCtx *AppContext)
@@ -6749,7 +6791,7 @@ func AdminResetUserPassword(ctx *gin.Context, appCtx *AppContext)
 AdminResetUserPassword triggers a password reset email for a household member. @Summary Reset user password @Description Sends a password reset email to the specified user. Caller must be admin. @Tags household @Produce json @Param id path int true "User ID" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 403 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/admin/users/\{id\}/reset\-password \[post\]
 
 <a name="AdminResetUserTwoFactor"></a>
-## func [AdminResetUserTwoFactor](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/admin_users.go#L296>)
+## func [AdminResetUserTwoFactor](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/admin_users.go#L302>)
 
 ```go
 func AdminResetUserTwoFactor(ctx *gin.Context, appCtx *AppContext)
@@ -6773,7 +6815,7 @@ func AppContextMiddleware() gin.HandlerFunc
 
 
 <a name="ApplyForHousehold"></a>
-## func [ApplyForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L97>)
+## func [ApplyForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L103>)
 
 ```go
 func ApplyForHousehold(ctx *gin.Context, appCtx *AppContext)
@@ -6782,7 +6824,7 @@ func ApplyForHousehold(ctx *gin.Context, appCtx *AppContext)
 ApplyForHousehold submits a join application for an existing household. @Summary Apply to join a household @Description Creates a pending application for the calling user to join the specified household. @Tags household @Produce json @Param id path int true "Household ID" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 409 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/household/\{id\}/apply \[post\]
 
 <a name="ApproveHouseholdApplication"></a>
-## func [ApproveHouseholdApplication](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L152>)
+## func [ApproveHouseholdApplication](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L158>)
 
 ```go
 func ApproveHouseholdApplication(ctx *gin.Context, appCtx *AppContext)
@@ -6827,7 +6869,7 @@ func BulkWasteProducts(ctx *gin.Context, appCtx *AppContext)
 BulkWasteProducts marks multiple products as wasted \(hard\-delete, fires product.wasted webhook per product\) @Summary Mark multiple products as wasted @Description Hard\-deletes multiple products and fires the product.wasted webhook per product. The optional waste cause names why the products were wasted \(spoiled, overbought, forgotten, disliked, other\) and applies to every product of the request. Reports the ids that were not touched: 404 when none could be wasted \(unknown or foreign ids\), 200 with the failed ids in failedIds when only some fail, 500 \(also carrying failedIds\) when a failure was server\-side. @Tags product @Accept json @Produce json @Param request body apiModel.BulkProductsAPIModel true "Product IDs and the optional waste cause" @Success 200 \{object\} api.BulkActionResponse @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.BulkActionResponse @Failure 500 \{object\} api.BulkActionResponse @Router /api/v1/products/bulkWaste \[post\]
 
 <a name="CancelHouseholdApplication"></a>
-## func [CancelHouseholdApplication](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L445>)
+## func [CancelHouseholdApplication](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L451>)
 
 ```go
 func CancelHouseholdApplication(ctx *gin.Context, appCtx *AppContext)
@@ -6890,7 +6932,7 @@ func CreateCalendarToken(ctx *gin.Context, appCtx *AppContext)
 CreateCalendarToken creates a new calendar token for CalDAV/iCal subscription @Summary Create calendar token @Description Creates or regenerates a personal calendar token for iCal/CalDAV subscription. Old token is invalidated. @Tags calendar @Accept json @Produce json @Security BearerAuth @Success 201 \{object\} CalendarTokenResponse @Failure 400 \{object\} api.APIResponse @Failure 401 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/calendar/token \[post\]
 
 <a name="CreateHousehold"></a>
-## func [CreateHousehold](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L68>)
+## func [CreateHousehold](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L74>)
 
 ```go
 func CreateHousehold(ctx *gin.Context, appCtx *AppContext)
@@ -6924,6 +6966,15 @@ func CreateMealPlanEntry(ctx *gin.Context, appCtx *AppContext)
 ```
 
 CreateMealPlanEntry schedules a recipe on one day of the meal plan @Summary Creates a planned meal @Description Schedules a saved recipe on the given date; servings of 0 use the recipe's own serving count @Tags mealplans @Accept json @Produce json @Param request body apiModel.CreateMealPlanEntryRequest true "Planned meal" @Success 201 \{object\} apiModel.MealPlanEntryResponse @Failure 400 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/mealplans \[post\] @Security BearerAuth
+
+<a name="CreatePantryShareToken"></a>
+## func [CreatePantryShareToken](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/pantry_share_token.go#L86>)
+
+```go
+func CreatePantryShareToken(ctx *gin.Context, appCtx *AppContext)
+```
+
+CreatePantryShareToken creates a new read\-only share link for a scoped slice of the pantry @Summary Create pantry share token @Description Creates a revocable, expiring share link scoped to a storage location \(or all locations\). Only non\-private products are visible. @Tags pantry\-share @Accept json @Produce json @Security BearerAuth @Success 201 \{object\} apiModel.CreatePantryShareTokenResponse @Failure 400 \{object\} api.APIResponse @Failure 401 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/pantry\-share/tokens \[post\]
 
 <a name="CreateProduct"></a>
 ## func [CreateProduct](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/product_crud.go#L152>)
@@ -7014,6 +7065,15 @@ func DeleteMealPlanEntry(ctx *gin.Context, appCtx *AppContext)
 ```
 
 DeleteMealPlanEntry removes a planned meal @Summary Deletes a planned meal @Description Deletes the meal plan entry with the given ID @Tags mealplans @Produce json @Param id path int true "Meal plan entry ID" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/mealplans/\{id\} \[delete\] @Security BearerAuth
+
+<a name="DeletePantryShareToken"></a>
+## func [DeletePantryShareToken](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/pantry_share_token.go#L235>)
+
+```go
+func DeletePantryShareToken(ctx *gin.Context, appCtx *AppContext)
+```
+
+DeletePantryShareToken revokes a share link owned by the caller @Summary Delete pantry share token @Description Revokes a share link. Only the owner can revoke their own link. @Tags pantry\-share @Security BearerAuth @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 401 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/pantry\-share/tokens/\{id\} \[delete\]
 
 <a name="DeleteProduct"></a>
 ## func [DeleteProduct](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/product_crud.go#L672>)
@@ -7205,7 +7265,7 @@ func GetFrequentlyBoughtProducts(ctx *gin.Context, appCtx *AppContext)
 GetFrequentlyBoughtProducts returns the staples the household buys repeatedly. @Summary Return frequently bought products @Description Returns the archived products the household bought at least twice, most frequent first and most recent second. Every entry carries the name, the pack size, the category and the storage location the household itself used, so a suggestion fills the add\-product form with what this household actually buys. Another member's private product is never part of the list and never counts towards a barcode the household shares. The list is empty when the household has no such product. @Tags product @Produce json @Success 200 \{object\} \[\]apiModel.FrequentProduct @Failure 500 \{object\} api.APIResponse @Router /api/v1/products/frequently\-bought \[get\]
 
 <a name="GetHouseholdActivity"></a>
-## func [GetHouseholdActivity](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L476>)
+## func [GetHouseholdActivity](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L482>)
 
 ```go
 func GetHouseholdActivity(ctx *gin.Context, appCtx *AppContext)
@@ -7214,7 +7274,7 @@ func GetHouseholdActivity(ctx *gin.Context, appCtx *AppContext)
 GetHouseholdActivity returns the activity feed for the caller's household. @Summary Get household activity feed @Description Returns paginated activity log entries for the household the caller belongs to. @Tags household @Produce json @Param limit query int false "Max entries to return \(default 50, max 100\)" @Param offset query int false "Number of entries to skip \(default 0\)" @Success 200 \{object\} api.ActivityLogResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/household/activity \[get\]
 
 <a name="GetHouseholdApplications"></a>
-## func [GetHouseholdApplications](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L127>)
+## func [GetHouseholdApplications](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L133>)
 
 ```go
 func GetHouseholdApplications(ctx *gin.Context, appCtx *AppContext)
@@ -7223,7 +7283,7 @@ func GetHouseholdApplications(ctx *gin.Context, appCtx *AppContext)
 GetHouseholdApplications returns all pending applications for the household the caller administrates. @Summary List pending household applications @Description Returns pending join applications for the household the calling user is admin of. @Tags household @Produce json @Success 200 \{array\} apiModel.HouseholdApplicationResponse @Failure 400 \{object\} api.APIResponse @Failure 403 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/household/applications \[get\]
 
 <a name="GetHouseholdSettings"></a>
-## func [GetHouseholdSettings](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L255>)
+## func [GetHouseholdSettings](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L261>)
 
 ```go
 func GetHouseholdSettings(ctx *gin.Context, appCtx *AppContext)
@@ -7268,6 +7328,15 @@ func GetOpenFoodFactsData(ctx *gin.Context, appCtx *AppContext)
 GetOpenFoodFactsData returns product data from OpenFoodFacts for a given barcode. It consults the locally imported bulk dump first, then the database cache when cacheEnabled is true, and finally proxies the live OpenFoodFacts API.
 
 @Summary Return OpenFoodFacts product data @Description Resolves a barcode from the imported dump, the database cache, or the proxy @Tags product @Produce json @Param barcode path string true "Barcode" @Success 200 \{object\} apiModel.OpenFoodFactsCacheResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Failure 502 \{object\} api.APIResponse @Router /api/v1/products/openfoodfacts/\{barcode\} \[get\]
+
+<a name="GetPantryShareView"></a>
+## func [GetPantryShareView](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/pantry_share_view.go#L29>)
+
+```go
+func GetPantryShareView(ctx *gin.Context)
+```
+
+GetPantryShareView returns the read\-only share view for a valid token. Only non\-private products within the token's scope are returned. @Summary Get pantry share view @Description Returns a read\-only JSON view of the shared pantry slice. Use the token query parameter for authentication. @Tags pantry\-share @Produce json @Param token query string true "Pantry share token" @Success 200 \{object\} apiModel.PantryShareViewResponse @Failure 401 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/pantry\-share/view \[get\]
 
 <a name="GetProduct"></a>
 ## func [GetProduct](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/product_crud.go#L100>)
@@ -7503,6 +7572,15 @@ func ListMealPlanEntries(ctx *gin.Context, appCtx *AppContext)
 
 ListMealPlanEntries lists the planned meals in a date range @Summary Lists planned meals @Description Returns all meal plan entries of the caller's household within the given date range @Tags mealplans @Produce json @Param from query string true "Range start \(YYYY\-MM\-DD\)" @Param to query string true "Range end \(YYYY\-MM\-DD\)" @Success 200 \{array\} apiModel.MealPlanEntryResponse @Failure 400 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/mealplans \[get\] @Security BearerAuth
 
+<a name="ListPantryShareTokens"></a>
+## func [ListPantryShareTokens](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/pantry_share_token.go#L186>)
+
+```go
+func ListPantryShareTokens(ctx *gin.Context, appCtx *AppContext)
+```
+
+ListPantryShareTokens returns the caller's active share links @Summary List pantry share tokens @Description Returns all share links created by the calling user, without the raw token. @Tags pantry\-share @Produce json @Security BearerAuth @Success 200 \{array\} apiModel.PantryShareTokenResponse @Failure 401 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/pantry\-share/tokens \[get\]
+
 <a name="ListRecipes"></a>
 ## func [ListRecipes](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/recipes.go#L43>)
 
@@ -7592,7 +7670,7 @@ func ReceiptScanEffectiveTimeout(timeout int) int
 ReceiptScanEffectiveTimeout returns the timeout that scans actually use: unset \(zero or negative\) values fall back to the default, mirroring the fallback in controllers.NewReceiptScanController.
 
 <a name="RejectHouseholdApplication"></a>
-## func [RejectHouseholdApplication](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L185>)
+## func [RejectHouseholdApplication](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L191>)
 
 ```go
 func RejectHouseholdApplication(ctx *gin.Context, appCtx *AppContext)
@@ -7601,7 +7679,7 @@ func RejectHouseholdApplication(ctx *gin.Context, appCtx *AppContext)
 RejectHouseholdApplication rejects a pending join application. @Summary Reject a household application @Description Marks the application as rejected. Caller must be the household admin. @Tags household @Produce json @Param id path int true "Application ID" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 403 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/household/applications/\{id\}/reject \[post\]
 
 <a name="RemoveHouseholdMember"></a>
-## func [RemoveHouseholdMember](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L554>)
+## func [RemoveHouseholdMember](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L560>)
 
 ```go
 func RemoveHouseholdMember(ctx *gin.Context, appCtx *AppContext)
@@ -7653,6 +7731,15 @@ func RotateCalendarToken(ctx *gin.Context, appCtx *AppContext)
 ```
 
 RotateCalendarToken invalidates the current token and issues a new one @Summary Rotate calendar token @Description Invalidates the current calendar token and creates a new one with a fresh expiry date. @Tags calendar @Accept json @Produce json @Security BearerAuth @Success 201 \{object\} CalendarTokenResponse @Failure 400 \{object\} api.APIResponse @Failure 401 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/calendar/token/rotate \[post\]
+
+<a name="RotatePantryShareToken"></a>
+## func [RotatePantryShareToken](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/pantry_share_token.go#L284>)
+
+```go
+func RotatePantryShareToken(ctx *gin.Context, appCtx *AppContext)
+```
+
+RotatePantryShareToken invalidates a share link and issues a new token for the same scope @Summary Rotate pantry share token @Description Invalidates the current token and creates a new one with a fresh expiry for the same scope. @Tags pantry\-share @Security BearerAuth @Success 201 \{object\} apiModel.CreatePantryShareTokenResponse @Failure 400 \{object\} api.APIResponse @Failure 401 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/pantry\-share/tokens/\{id\}/rotate \[post\]
 
 <a name="ScanExpiryDate"></a>
 ## func [ScanExpiryDate](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/product_ocr.go#L37>)
@@ -7781,7 +7868,7 @@ func UpdateHouseholdIntegration(ctx *gin.Context, appCtx *AppContext)
 UpdateHouseholdIntegration updates an existing shopping list integration for the caller's household. @Summary Updates a household shopping list integration @Description Updates settings or credentials for a shopping list sync integration \(admin only\). Empty token fields keep stored credentials unless clear flags are set. @Tags household @Accept json @Produce json @Param provider path string true "Provider identifier \(bring or todoist\)" @Param request body apiModel.UpdateHouseholdIntegrationRequest true "Integration fields to update" @Success 200 \{object\} apiModel.HouseholdIntegrationResponse @Failure 400 \{object\} api.APIResponse @Failure 403 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/household/integrations/\{provider\} \[patch\] @Security BearerAuth
 
 <a name="UpdateHouseholdMemberRole"></a>
-## func [UpdateHouseholdMemberRole](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L590>)
+## func [UpdateHouseholdMemberRole](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L596>)
 
 ```go
 func UpdateHouseholdMemberRole(ctx *gin.Context, appCtx *AppContext)
@@ -7790,7 +7877,7 @@ func UpdateHouseholdMemberRole(ctx *gin.Context, appCtx *AppContext)
 UpdateHouseholdMemberRole changes a member's role in the household. Caller must be the admin. @Summary Update household member role @Tags household @Accept json @Produce json @Param userId path int true "User ID" @Param role body updateHouseholdMemberRoleRequest true "New role" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 403 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/household/members/\{userId\}/role \[patch\]
 
 <a name="UpdateHouseholdName"></a>
-## func [UpdateHouseholdName](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L217>)
+## func [UpdateHouseholdName](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L223>)
 
 ```go
 func UpdateHouseholdName(ctx *gin.Context, appCtx *AppContext)
@@ -7799,7 +7886,7 @@ func UpdateHouseholdName(ctx *gin.Context, appCtx *AppContext)
 UpdateHouseholdName renames the caller's household. Caller must be the household admin. @Summary Rename household @Tags household @Accept json @Produce json @Param household body updateHouseholdNameRequest true "Name" @Success 200 \{object\} api.APIResponse @Failure 400 \{object\} api.APIResponse @Failure 403 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/household/name \[patch\]
 
 <a name="UpdateHouseholdSettings"></a>
-## func [UpdateHouseholdSettings](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L291>)
+## func [UpdateHouseholdSettings](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L297>)
 
 ```go
 func UpdateHouseholdSettings(ctx *gin.Context, appCtx *AppContext)
@@ -7808,7 +7895,7 @@ func UpdateHouseholdSettings(ctx *gin.Context, appCtx *AppContext)
 UpdateHouseholdSettings updates the monthly waste goal, the language and the two\-factor policy of the caller's household \(admin only\). @Summary Updates household settings @Description Updates the monthly waste goal, the language and the two\-factor policy of the caller's household \(admin only\) @Tags household @Accept json @Produce json @Param request body apiModel.UpdateHouseholdSettingsRequest true "Settings" @Success 200 \{object\} apiModel.HouseholdSettingsResponse @Failure 400 \{object\} api.APIResponse @Failure 403 \{object\} api.APIResponse @Failure 404 \{object\} api.APIResponse @Failure 500 \{object\} api.APIResponse @Router /api/v1/household/settings \[patch\] @Security BearerAuth
 
 <a name="UpdateHouseholdTwoFactorPolicy"></a>
-## func [UpdateHouseholdTwoFactorPolicy](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L372>)
+## func [UpdateHouseholdTwoFactorPolicy](<https://github.com/Isotop7/proviant/blob/main/src/api/v1/household.go#L378>)
 
 ```go
 func UpdateHouseholdTwoFactorPolicy(ctx *gin.Context, appCtx *AppContext)
@@ -8393,6 +8480,21 @@ import "github.com/Isotop7/proviant/controllers/database"
   - [func \(r \*PATRepository\) GetPATsByUserID\(userID uint\) \(\[\]authentication.PersonalAccessToken, error\)](<#PATRepository.GetPATsByUserID>)
   - [func \(r \*PATRepository\) UpdateLastUsed\(patID uint\) error](<#PATRepository.UpdateLastUsed>)
 - [type PATRepositoryInterface](<#PATRepositoryInterface>)
+- [type PantryShareTokenRepository](<#PantryShareTokenRepository>)
+  - [func NewPantryShareTokenRepository\(db \*gorm.DB\) \*PantryShareTokenRepository](<#NewPantryShareTokenRepository>)
+  - [func \(r \*PantryShareTokenRepository\) CountByHouseholdID\(householdID uint\) \(int64, error\)](<#PantryShareTokenRepository.CountByHouseholdID>)
+  - [func \(r \*PantryShareTokenRepository\) Create\(pst \*authentication.PantryShareToken\) error](<#PantryShareTokenRepository.Create>)
+  - [func \(r \*PantryShareTokenRepository\) CreateWithLimitCheck\(pst \*authentication.PantryShareToken, maxLinks int\) error](<#PantryShareTokenRepository.CreateWithLimitCheck>)
+  - [func \(r \*PantryShareTokenRepository\) DeleteByID\(id uint, userID uint\) error](<#PantryShareTokenRepository.DeleteByID>)
+  - [func \(r \*PantryShareTokenRepository\) DeleteByStorageLocationID\(storageLocationID uint\) error](<#PantryShareTokenRepository.DeleteByStorageLocationID>)
+  - [func \(r \*PantryShareTokenRepository\) DeleteByUserID\(userID uint\) error](<#PantryShareTokenRepository.DeleteByUserID>)
+  - [func \(r \*PantryShareTokenRepository\) GetByID\(id uint, userID uint\) \(authentication.PantryShareToken, error\)](<#PantryShareTokenRepository.GetByID>)
+  - [func \(r \*PantryShareTokenRepository\) GetByToken\(token string\) \(authentication.PantryShareToken, error\)](<#PantryShareTokenRepository.GetByToken>)
+  - [func \(r \*PantryShareTokenRepository\) ListByHouseholdID\(householdID uint\) \(\[\]authentication.PantryShareToken, error\)](<#PantryShareTokenRepository.ListByHouseholdID>)
+  - [func \(r \*PantryShareTokenRepository\) ListByUserID\(userID uint\) \(\[\]authentication.PantryShareToken, error\)](<#PantryShareTokenRepository.ListByUserID>)
+  - [func \(r \*PantryShareTokenRepository\) RotateToken\(id uint, userID uint, oldToken string, newToken string, newExpiry time.Time\) \(bool, error\)](<#PantryShareTokenRepository.RotateToken>)
+  - [func \(r \*PantryShareTokenRepository\) Update\(pst \*authentication.PantryShareToken\) error](<#PantryShareTokenRepository.Update>)
+- [type PantryShareTokenRepositoryInterface](<#PantryShareTokenRepositoryInterface>)
 - [type ProductDigestRepository](<#ProductDigestRepository>)
   - [func NewProductDigestRepository\(db \*gorm.DB\) \*ProductDigestRepository](<#NewProductDigestRepository>)
   - [func \(r \*ProductDigestRepository\) GetConsumedSamples\(householdID, userID uint, barcode, name string, since time.Time\) \(\[\]database.Product, error\)](<#ProductDigestRepository.GetConsumedSamples>)
@@ -8410,6 +8512,7 @@ import "github.com/Isotop7/proviant/controllers/database"
   - [func \(r \*ProductHouseholdRepository\) GetMatchableProductsByHousehold\(householdID uint\) \(\[\]database.Product, error\)](<#ProductHouseholdRepository.GetMatchableProductsByHousehold>)
   - [func \(r \*ProductHouseholdRepository\) GetProductSetFingerprint\(householdID uint\) \(string, error\)](<#ProductHouseholdRepository.GetProductSetFingerprint>)
   - [func \(r \*ProductHouseholdRepository\) GetProductsByHousehold\(householdID uint\) \(\[\]database.Product, error\)](<#ProductHouseholdRepository.GetProductsByHousehold>)
+  - [func \(r \*ProductHouseholdRepository\) GetSharedProductsByHousehold\(householdID uint, storageLocationID \*uint\) \(\[\]database.Product, error\)](<#ProductHouseholdRepository.GetSharedProductsByHousehold>)
   - [func \(r \*ProductHouseholdRepository\) GetSubThresholdProducts\(userID uint\) \(\[\]database.Product, error\)](<#ProductHouseholdRepository.GetSubThresholdProducts>)
   - [func \(r \*ProductHouseholdRepository\) GetUserActiveProductsFiltered\(userID uint, from, to \*time.Time\) \(\[\]database.Product, error\)](<#ProductHouseholdRepository.GetUserActiveProductsFiltered>)
   - [func \(r \*ProductHouseholdRepository\) GetUserArchivedProductsFiltered\(userID uint, from, to \*time.Time\) \(\[\]database.Product, error\)](<#ProductHouseholdRepository.GetUserArchivedProductsFiltered>)
@@ -10458,6 +10561,156 @@ type PATRepositoryInterface interface {
 }
 ```
 
+<a name="PantryShareTokenRepository"></a>
+## type [PantryShareTokenRepository](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L32-L34>)
+
+
+
+```go
+type PantryShareTokenRepository struct {
+    DB *gorm.DB
+}
+```
+
+<a name="NewPantryShareTokenRepository"></a>
+### func [NewPantryShareTokenRepository](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L36>)
+
+```go
+func NewPantryShareTokenRepository(db *gorm.DB) *PantryShareTokenRepository
+```
+
+
+
+<a name="PantryShareTokenRepository.CountByHouseholdID"></a>
+### func \(\*PantryShareTokenRepository\) [CountByHouseholdID](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L126>)
+
+```go
+func (r *PantryShareTokenRepository) CountByHouseholdID(householdID uint) (int64, error)
+```
+
+
+
+<a name="PantryShareTokenRepository.Create"></a>
+### func \(\*PantryShareTokenRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L58>)
+
+```go
+func (r *PantryShareTokenRepository) Create(pst *authentication.PantryShareToken) error
+```
+
+
+
+<a name="PantryShareTokenRepository.CreateWithLimitCheck"></a>
+### func \(\*PantryShareTokenRepository\) [CreateWithLimitCheck](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L69>)
+
+```go
+func (r *PantryShareTokenRepository) CreateWithLimitCheck(pst *authentication.PantryShareToken, maxLinks int) error
+```
+
+CreateWithLimitCheck atomically checks the household's active link count and creates the token only when below maxLinks. On MariaDB the household row is locked first \(SELECT ... FOR UPDATE\) so concurrent creates serialize per household — a plain Count inside the transaction is a non\-locking consistent read under InnoDB REPEATABLE READ and would let two concurrent creates both pass. SQLite strips locking clauses but serializes writers at the database level, so a concurrent create fails with SQLITE\_BUSY rather than racing.
+
+<a name="PantryShareTokenRepository.DeleteByID"></a>
+### func \(\*PantryShareTokenRepository\) [DeleteByID](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L107>)
+
+```go
+func (r *PantryShareTokenRepository) DeleteByID(id uint, userID uint) error
+```
+
+
+
+<a name="PantryShareTokenRepository.DeleteByStorageLocationID"></a>
+### func \(\*PantryShareTokenRepository\) [DeleteByStorageLocationID](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L139>)
+
+```go
+func (r *PantryShareTokenRepository) DeleteByStorageLocationID(storageLocationID uint) error
+```
+
+
+
+<a name="PantryShareTokenRepository.DeleteByUserID"></a>
+### func \(\*PantryShareTokenRepository\) [DeleteByUserID](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L135>)
+
+```go
+func (r *PantryShareTokenRepository) DeleteByUserID(userID uint) error
+```
+
+
+
+<a name="PantryShareTokenRepository.GetByID"></a>
+### func \(\*PantryShareTokenRepository\) [GetByID](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L52>)
+
+```go
+func (r *PantryShareTokenRepository) GetByID(id uint, userID uint) (authentication.PantryShareToken, error)
+```
+
+
+
+<a name="PantryShareTokenRepository.GetByToken"></a>
+### func \(\*PantryShareTokenRepository\) [GetByToken](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L40>)
+
+```go
+func (r *PantryShareTokenRepository) GetByToken(token string) (authentication.PantryShareToken, error)
+```
+
+
+
+<a name="PantryShareTokenRepository.ListByHouseholdID"></a>
+### func \(\*PantryShareTokenRepository\) [ListByHouseholdID](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L120>)
+
+```go
+func (r *PantryShareTokenRepository) ListByHouseholdID(householdID uint) ([]authentication.PantryShareToken, error)
+```
+
+
+
+<a name="PantryShareTokenRepository.ListByUserID"></a>
+### func \(\*PantryShareTokenRepository\) [ListByUserID](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L111>)
+
+```go
+func (r *PantryShareTokenRepository) ListByUserID(userID uint) ([]authentication.PantryShareToken, error)
+```
+
+
+
+<a name="PantryShareTokenRepository.RotateToken"></a>
+### func \(\*PantryShareTokenRepository\) [RotateToken](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L97>)
+
+```go
+func (r *PantryShareTokenRepository) RotateToken(id uint, userID uint, oldToken string, newToken string, newExpiry time.Time) (bool, error)
+```
+
+RotateToken atomically replaces the token only if the current token still matches oldToken. Returns false when the row was concurrently modified — the caller should treat that as a conflict rather than silently overwriting a token another request just rotated.
+
+<a name="PantryShareTokenRepository.Update"></a>
+### func \(\*PantryShareTokenRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L89>)
+
+```go
+func (r *PantryShareTokenRepository) Update(pst *authentication.PantryShareToken) error
+```
+
+
+
+<a name="PantryShareTokenRepositoryInterface"></a>
+## type [PantryShareTokenRepositoryInterface](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/pantry_share_token_repository.go#L15-L28>)
+
+
+
+```go
+type PantryShareTokenRepositoryInterface interface {
+    GetByToken(token string) (authentication.PantryShareToken, error)
+    GetByID(id uint, userID uint) (authentication.PantryShareToken, error)
+    Create(pst *authentication.PantryShareToken) error
+    CreateWithLimitCheck(pst *authentication.PantryShareToken, maxLinks int) error
+    Update(pst *authentication.PantryShareToken) error
+    RotateToken(id uint, userID uint, oldToken string, newToken string, newExpiry time.Time) (bool, error)
+    DeleteByID(id uint, userID uint) error
+    ListByUserID(userID uint) ([]authentication.PantryShareToken, error)
+    ListByHouseholdID(householdID uint) ([]authentication.PantryShareToken, error)
+    CountByHouseholdID(householdID uint) (int64, error)
+    DeleteByUserID(userID uint) error
+    DeleteByStorageLocationID(storageLocationID uint) error
+}
+```
+
 <a name="ProductDigestRepository"></a>
 ## type [ProductDigestRepository](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_digest_repository.go#L26-L28>)
 
@@ -10509,7 +10762,7 @@ type ProductDigestRepositoryInterface interface {
 ```
 
 <a name="ProductHouseholdRepository"></a>
-## type [ProductHouseholdRepository](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L42-L44>)
+## type [ProductHouseholdRepository](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L43-L45>)
 
 ProductHouseholdRepository answers the reads that are scoped to a household rather than to a caller's product list.
 
@@ -10520,7 +10773,7 @@ type ProductHouseholdRepository struct {
 ```
 
 <a name="NewProductHouseholdRepository"></a>
-### func [NewProductHouseholdRepository](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L46>)
+### func [NewProductHouseholdRepository](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L47>)
 
 ```go
 func NewProductHouseholdRepository(db *gorm.DB) *ProductHouseholdRepository
@@ -10529,7 +10782,7 @@ func NewProductHouseholdRepository(db *gorm.DB) *ProductHouseholdRepository
 
 
 <a name="ProductHouseholdRepository.GetExpiringInDays"></a>
-### func \(\*ProductHouseholdRepository\) [GetExpiringInDays](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L292>)
+### func \(\*ProductHouseholdRepository\) [GetExpiringInDays](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L324>)
 
 ```go
 func (r *ProductHouseholdRepository) GetExpiringInDays(userID uint, days int) ([]database.Product, error)
@@ -10538,7 +10791,7 @@ func (r *ProductHouseholdRepository) GetExpiringInDays(userID uint, days int) ([
 
 
 <a name="ProductHouseholdRepository.GetExpiringProductsByHousehold"></a>
-### func \(\*ProductHouseholdRepository\) [GetExpiringProductsByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L261>)
+### func \(\*ProductHouseholdRepository\) [GetExpiringProductsByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L293>)
 
 ```go
 func (r *ProductHouseholdRepository) GetExpiringProductsByHousehold(householdID uint, daysAhead int) ([]database.Product, error)
@@ -10547,7 +10800,7 @@ func (r *ProductHouseholdRepository) GetExpiringProductsByHousehold(householdID 
 GetExpiringProductsByHousehold returns non\-private products for a household whose effective expiry \(earlier of printed ExpireAt and OpenedAt\+DaysAfterOpening\) falls in the window \[startOfToday, endOfWindow\].
 
 <a name="ProductHouseholdRepository.GetFrequentlyBoughtProducts"></a>
-### func \(\*ProductHouseholdRepository\) [GetFrequentlyBoughtProducts](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L385>)
+### func \(\*ProductHouseholdRepository\) [GetFrequentlyBoughtProducts](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L417>)
 
 ```go
 func (r *ProductHouseholdRepository) GetFrequentlyBoughtProducts(userID uint, limit int) ([]apiModel.FrequentProduct, error)
@@ -10556,7 +10809,7 @@ func (r *ProductHouseholdRepository) GetFrequentlyBoughtProducts(userID uint, li
 GetFrequentlyBoughtProducts returns the staples the household buys repeatedly, most frequent first and most recent second. A product the household bought fewer than util.FrequentProductMinPurchases times is not a staple and never appears.
 
 <a name="ProductHouseholdRepository.GetHouseholdArchivedProductsForBackup"></a>
-### func \(\*ProductHouseholdRepository\) [GetHouseholdArchivedProductsForBackup](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L112>)
+### func \(\*ProductHouseholdRepository\) [GetHouseholdArchivedProductsForBackup](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L113>)
 
 ```go
 func (r *ProductHouseholdRepository) GetHouseholdArchivedProductsForBackup(householdID uint) ([]database.Product, error)
@@ -10565,7 +10818,7 @@ func (r *ProductHouseholdRepository) GetHouseholdArchivedProductsForBackup(house
 GetHouseholdArchivedProductsForBackup is the archived counterpart of GetHouseholdProductsForBackup: every soft\-deleted household row, private ones included.
 
 <a name="ProductHouseholdRepository.GetHouseholdProductsForBackup"></a>
-### func \(\*ProductHouseholdRepository\) [GetHouseholdProductsForBackup](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L100>)
+### func \(\*ProductHouseholdRepository\) [GetHouseholdProductsForBackup](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L101>)
 
 ```go
 func (r *ProductHouseholdRepository) GetHouseholdProductsForBackup(householdID uint) ([]database.Product, error)
@@ -10574,7 +10827,7 @@ func (r *ProductHouseholdRepository) GetHouseholdProductsForBackup(householdID u
 GetHouseholdProductsForBackup returns every active household product including private rows. A backup exists to reproduce the household, so the privacy scope every user\-facing query applies must not silently drop a member's private stock from the file.
 
 <a name="ProductHouseholdRepository.GetLastInsertedProduct"></a>
-### func \(\*ProductHouseholdRepository\) [GetLastInsertedProduct](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L436>)
+### func \(\*ProductHouseholdRepository\) [GetLastInsertedProduct](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L468>)
 
 ```go
 func (r *ProductHouseholdRepository) GetLastInsertedProduct(householdID uint) (database.Product, error)
@@ -10583,7 +10836,7 @@ func (r *ProductHouseholdRepository) GetLastInsertedProduct(householdID uint) (d
 
 
 <a name="ProductHouseholdRepository.GetLastNotifiedProduct"></a>
-### func \(\*ProductHouseholdRepository\) [GetLastNotifiedProduct](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L423>)
+### func \(\*ProductHouseholdRepository\) [GetLastNotifiedProduct](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L455>)
 
 ```go
 func (r *ProductHouseholdRepository) GetLastNotifiedProduct(householdID uint) (database.Product, error)
@@ -10592,7 +10845,7 @@ func (r *ProductHouseholdRepository) GetLastNotifiedProduct(householdID uint) (d
 
 
 <a name="ProductHouseholdRepository.GetMatchableProductsByHousehold"></a>
-### func \(\*ProductHouseholdRepository\) [GetMatchableProductsByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L138>)
+### func \(\*ProductHouseholdRepository\) [GetMatchableProductsByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L170>)
 
 ```go
 func (r *ProductHouseholdRepository) GetMatchableProductsByHousehold(householdID uint) ([]database.Product, error)
@@ -10603,7 +10856,7 @@ GetMatchableProductsByHousehold returns the household's matchable products with 
 The returned Products are a read projection, NOT fully populated rows: every field other than ID, ProductName and Categories is the zero value. Callers must not read anything else off them; use GetProductsByHousehold for that.
 
 <a name="ProductHouseholdRepository.GetProductSetFingerprint"></a>
-### func \(\*ProductHouseholdRepository\) [GetProductSetFingerprint](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L200>)
+### func \(\*ProductHouseholdRepository\) [GetProductSetFingerprint](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L232>)
 
 ```go
 func (r *ProductHouseholdRepository) GetProductSetFingerprint(householdID uint) (string, error)
@@ -10618,7 +10871,7 @@ Expiry is included as the ranking day bucket — the whole 24\-hour spans betwee
 The bucket is what makes the key track the ranking exactly. A calendar date does not: two timestamps inside one UTC date can still straddle a 24\-hour bucket boundary, so encoding the date lets the order change while the key stays put, and an edit that does move the order can go unnoticed. Bucketing also keeps the key stable against edits that cannot move the order — a time\-of\-day change within one bucket — which is what stops quantity and scan writes from rekeying the cache. A product leaves its bucket at most once a day, the same cadence at which the expiring\-ID component of the key already moves.
 
 <a name="ProductHouseholdRepository.GetProductsByHousehold"></a>
-### func \(\*ProductHouseholdRepository\) [GetProductsByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L122>)
+### func \(\*ProductHouseholdRepository\) [GetProductsByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L123>)
 
 ```go
 func (r *ProductHouseholdRepository) GetProductsByHousehold(householdID uint) ([]database.Product, error)
@@ -10626,8 +10879,17 @@ func (r *ProductHouseholdRepository) GetProductsByHousehold(householdID uint) ([
 
 GetProductsByHousehold returns all non\-deleted products for a household.
 
+<a name="ProductHouseholdRepository.GetSharedProductsByHousehold"></a>
+### func \(\*ProductHouseholdRepository\) [GetSharedProductsByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L134>)
+
+```go
+func (r *ProductHouseholdRepository) GetSharedProductsByHousehold(householdID uint, storageLocationID *uint) ([]database.Product, error)
+```
+
+GetSharedProductsByHousehold returns non\-private, non\-deleted products for a household, optionally scoped to a single storage location. This is the query behind the public pantry share view: private products are always excluded, regardless of who created the share token. Results are sorted by effective expiry \(earlier of printed ExpireAt and OpenedAt\+DaysAfterOpening\).
+
 <a name="ProductHouseholdRepository.GetSubThresholdProducts"></a>
-### func \(\*ProductHouseholdRepository\) [GetSubThresholdProducts](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L232>)
+### func \(\*ProductHouseholdRepository\) [GetSubThresholdProducts](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L264>)
 
 ```go
 func (r *ProductHouseholdRepository) GetSubThresholdProducts(userID uint) ([]database.Product, error)
@@ -10636,7 +10898,7 @@ func (r *ProductHouseholdRepository) GetSubThresholdProducts(userID uint) ([]dat
 
 
 <a name="ProductHouseholdRepository.GetUserActiveProductsFiltered"></a>
-### func \(\*ProductHouseholdRepository\) [GetUserActiveProductsFiltered](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L50>)
+### func \(\*ProductHouseholdRepository\) [GetUserActiveProductsFiltered](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L51>)
 
 ```go
 func (r *ProductHouseholdRepository) GetUserActiveProductsFiltered(userID uint, from, to *time.Time) ([]database.Product, error)
@@ -10645,7 +10907,7 @@ func (r *ProductHouseholdRepository) GetUserActiveProductsFiltered(userID uint, 
 
 
 <a name="ProductHouseholdRepository.GetUserArchivedProductsFiltered"></a>
-### func \(\*ProductHouseholdRepository\) [GetUserArchivedProductsFiltered](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L73>)
+### func \(\*ProductHouseholdRepository\) [GetUserArchivedProductsFiltered](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L74>)
 
 ```go
 func (r *ProductHouseholdRepository) GetUserArchivedProductsFiltered(userID uint, from, to *time.Time) ([]database.Product, error)
@@ -10654,7 +10916,7 @@ func (r *ProductHouseholdRepository) GetUserArchivedProductsFiltered(userID uint
 
 
 <a name="ProductHouseholdRepositoryInterface"></a>
-## type [ProductHouseholdRepositoryInterface](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L22-L36>)
+## type [ProductHouseholdRepositoryInterface](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/product_household_repository.go#L22-L37>)
 
 ProductHouseholdRepositoryInterface is the household's view of its stock: the rows a backup or an export carries, the narrow projection the recipe matcher reads, the staples the household buys and the user and household lookups that scope them.
 
@@ -10665,6 +10927,7 @@ type ProductHouseholdRepositoryInterface interface {
     GetHouseholdProductsForBackup(householdID uint) ([]database.Product, error)
     GetHouseholdArchivedProductsForBackup(householdID uint) ([]database.Product, error)
     GetProductsByHousehold(householdID uint) ([]database.Product, error)
+    GetSharedProductsByHousehold(householdID uint, storageLocationID *uint) ([]database.Product, error)
     GetMatchableProductsByHousehold(householdID uint) ([]database.Product, error)
     GetProductSetFingerprint(householdID uint) (string, error)
     GetSubThresholdProducts(userID uint) ([]database.Product, error)
@@ -11515,7 +11778,7 @@ type RecipeRepositoryInterface interface {
 ```
 
 <a name="RepositoryContainer"></a>
-## type [RepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/container.go#L13-L51>)
+## type [RepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/container.go#L13-L52>)
 
 RepositoryContainer holds all repository interfaces. Injected into the Gin context under the key "repos" so handlers can depend on interfaces rather than constructing concrete types.
 
@@ -11546,6 +11809,7 @@ type RepositoryContainer struct {
     Streaks                 StreakRepositoryInterface
     ExpiryScan              ExpiryScanRepositoryInterface
     CalendarTokens          CalendarTokenRepositoryInterface
+    PantryShareTokens       PantryShareTokenRepositoryInterface
     AuditLogs               AuditLogRepositoryInterface
     ActivityLogs            ActivityLogRepositoryInterface
     ShoppingListItems       ShoppingListItemRepository
@@ -11557,7 +11821,7 @@ type RepositoryContainer struct {
 ```
 
 <a name="NewRepositoryContainer"></a>
-### func [NewRepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/container.go#L57>)
+### func [NewRepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/container.go#L58>)
 
 ```go
 func NewRepositoryContainer(db *gorm.DB, logger *zerolog.Logger) *RepositoryContainer
@@ -11566,7 +11830,7 @@ func NewRepositoryContainer(db *gorm.DB, logger *zerolog.Logger) *RepositoryCont
 NewRepositoryContainer creates a RepositoryContainer backed by GORM implementations. logger may be nil \(tests\); the audit repository needs it to warn about entries that fail household attribution, because such an entry stays invisible to every household.
 
 <a name="RepositoryContainer.WithContext"></a>
-### func \(\*RepositoryContainer\) [WithContext](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/container.go#L103>)
+### func \(\*RepositoryContainer\) [WithContext](<https://github.com/Isotop7/proviant/blob/main/src/controllers/database/container.go#L105>)
 
 ```go
 func (c *RepositoryContainer) WithContext(ctx context.Context) *RepositoryContainer
@@ -13000,6 +13264,8 @@ import "github.com/Isotop7/proviant/models/api"
 - [type CookResponse](<#CookResponse>)
 - [type CreateHouseholdIntegrationRequest](<#CreateHouseholdIntegrationRequest>)
 - [type CreateMealPlanEntryRequest](<#CreateMealPlanEntryRequest>)
+- [type CreatePantryShareTokenRequest](<#CreatePantryShareTokenRequest>)
+- [type CreatePantryShareTokenResponse](<#CreatePantryShareTokenResponse>)
 - [type CreateRecipeRequest](<#CreateRecipeRequest>)
 - [type CreateShoppingListItemRequest](<#CreateShoppingListItemRequest>)
 - [type CreateTokenRequest](<#CreateTokenRequest>)
@@ -13050,6 +13316,9 @@ import "github.com/Isotop7/proviant/models/api"
 - [type OnboardingStateResponse](<#OnboardingStateResponse>)
 - [type OpenFoodFactsCacheResponse](<#OpenFoodFactsCacheResponse>)
   - [func NewOpenFoodFactsCacheResponse\(entry \*dbModel.OpenFoodFactsCache\) OpenFoodFactsCacheResponse](<#NewOpenFoodFactsCacheResponse>)
+- [type PantryShareTokenResponse](<#PantryShareTokenResponse>)
+- [type PantryShareViewProduct](<#PantryShareViewProduct>)
+- [type PantryShareViewResponse](<#PantryShareViewResponse>)
 - [type ProductActionDTO](<#ProductActionDTO>)
 - [type ProductListResponse](<#ProductListResponse>)
   - [func NewProductListResponse\(products \[\]ProductResponse, total, limit, offset int\) ProductListResponse](<#NewProductListResponse>)
@@ -13447,6 +13716,33 @@ type CreateMealPlanEntryRequest struct {
     RecipeID uint   `json:"recipeId" binding:"required"`
     Servings int    `json:"servings" binding:"min=0"`
     Notes    string `json:"notes"`
+}
+```
+
+<a name="CreatePantryShareTokenRequest"></a>
+## type [CreatePantryShareTokenRequest](<https://github.com/Isotop7/proviant/blob/main/src/models/api/pantry_share.go#L5-L9>)
+
+
+
+```go
+type CreatePantryShareTokenRequest struct {
+    Name              string `json:"name" binding:"required,max=255"`
+    StorageLocationID *uint  `json:"storageLocationId"`
+    ExpiresInDays     *int   `json:"expiresInDays"`
+}
+```
+
+<a name="CreatePantryShareTokenResponse"></a>
+## type [CreatePantryShareTokenResponse](<https://github.com/Isotop7/proviant/blob/main/src/models/api/pantry_share.go#L20-L25>)
+
+
+
+```go
+type CreatePantryShareTokenResponse struct {
+    Token     string    `json:"token"`
+    URL       string    `json:"url"`
+    Name      string    `json:"name"`
+    ExpiresAt time.Time `json:"expiresAt"`
 }
 ```
 
@@ -14141,6 +14437,50 @@ func NewOpenFoodFactsCacheResponse(entry *dbModel.OpenFoodFactsCache) OpenFoodFa
 ```
 
 NewOpenFoodFactsCacheResponse projects a cache row onto the wire shape.
+
+<a name="PantryShareTokenResponse"></a>
+## type [PantryShareTokenResponse](<https://github.com/Isotop7/proviant/blob/main/src/models/api/pantry_share.go#L11-L18>)
+
+
+
+```go
+type PantryShareTokenResponse struct {
+    ID                uint      `json:"id"`
+    Name              string    `json:"name"`
+    StorageLocationID *uint     `json:"storageLocationId"`
+    StorageLocation   string    `json:"storageLocation"`
+    ExpiresAt         time.Time `json:"expiresAt"`
+    CreatedAt         time.Time `json:"createdAt"`
+}
+```
+
+<a name="PantryShareViewProduct"></a>
+## type [PantryShareViewProduct](<https://github.com/Isotop7/proviant/blob/main/src/models/api/pantry_share.go#L27-L33>)
+
+
+
+```go
+type PantryShareViewProduct struct {
+    ProductName     string  `json:"productName"`
+    Quantity        int     `json:"quantity"`
+    PackSize        string  `json:"packSize"`
+    ExpireAt        *string `json:"expireAt"`
+    StorageLocation string  `json:"storageLocation"`
+}
+```
+
+<a name="PantryShareViewResponse"></a>
+## type [PantryShareViewResponse](<https://github.com/Isotop7/proviant/blob/main/src/models/api/pantry_share.go#L35-L39>)
+
+
+
+```go
+type PantryShareViewResponse struct {
+    HouseholdName string                   `json:"householdName"`
+    ScopeName     string                   `json:"scopeName"`
+    Products      []PantryShareViewProduct `json:"products"`
+}
+```
 
 <a name="ProductActionDTO"></a>
 ## type [ProductActionDTO](<https://github.com/Isotop7/proviant/blob/main/src/models/api/api.go#L45-L50>)
@@ -15031,6 +15371,7 @@ import "github.com/Isotop7/proviant/models/authentication"
   - [func \(login \*Login\) IsValid\(\) error](<#Login.IsValid>)
   - [func \(login \*Login\) IsValidWithValidator\(validator \*PasswordValidator\) error](<#Login.IsValidWithValidator>)
 - [type NotificationPreferences](<#NotificationPreferences>)
+- [type PantryShareToken](<#PantryShareToken>)
 - [type PasswordConfig](<#PasswordConfig>)
 - [type PasswordValidator](<#PasswordValidator>)
   - [func DefaultPasswordValidator\(\) \*PasswordValidator](<#DefaultPasswordValidator>)
@@ -15149,6 +15490,23 @@ type NotificationPreferences struct {
     WebPushEnabled            bool   `json:"webPushEnabled" gorm:"column:web_push_enabled;default:false"`
     WebPushSubscriptionJSON   string `json:"-" gorm:"column:web_push_subscription_json;type:text"`
     MailDigestFrequency       string `json:"mailDigestFrequency" gorm:"column:mail_digest_frequency;default:'disabled'"`
+}
+```
+
+<a name="PantryShareToken"></a>
+## type [PantryShareToken](<https://github.com/Isotop7/proviant/blob/main/src/models/authentication/pantry_share_token.go#L13-L21>)
+
+PantryShareToken is a revocable, expiring token that grants read\-only access to a scoped slice of a household's pantry via a public share link. The scope is a single storage location \(nil means all locations\). Only non\-private products are ever visible through a share token.
+
+```go
+type PantryShareToken struct {
+    gorm.Model
+    UserID            uint      `gorm:"index, not null"`
+    HouseholdID       uint      `gorm:"index, not null"`
+    Token             string    `gorm:"uniqueIndex, not null"`
+    Name              string    `gorm:"not null"`
+    StorageLocationID *uint     `gorm:"index"`
+    ExpiresAt         time.Time `gorm:"index, not null"`
 }
 ```
 
@@ -15413,6 +15771,7 @@ reference\_doc.go renders the configuration reference and reads the shipped conf
 - [type OCRConfiguration](<#OCRConfiguration>)
 - [type OfflineSyncConfiguration](<#OfflineSyncConfiguration>)
 - [type OpenFoodFactsConfiguration](<#OpenFoodFactsConfiguration>)
+- [type PantryShareConfiguration](<#PantryShareConfiguration>)
 - [type ProductsConfiguration](<#ProductsConfiguration>)
 - [type ProviantConfiguration](<#ProviantConfiguration>)
   - [func \(ec \*ProviantConfiguration\) LockoutConfig\(\) \(maxAttempts, lockoutMins int\)](<#ProviantConfiguration.LockoutConfig>)
@@ -15525,7 +15884,7 @@ type AuthenticationConfiguration struct {
 ```
 
 <a name="BackupConfiguration"></a>
-## type [BackupConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L242-L247>)
+## type [BackupConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L248-L253>)
 
 BackupConfiguration controls the scheduled household backup job. The target is a local directory: backup files carry household data in cleartext, so the operator chooses where they land and who can read them.
 
@@ -15551,7 +15910,7 @@ type CalendarConfiguration struct {
 ```
 
 <a name="ConfigKey"></a>
-## type [ConfigKey](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/reference.go#L122-L139>)
+## type [ConfigKey](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/reference.go#L124-L141>)
 
 ConfigKey describes one configuration key for the operator reference.
 
@@ -15577,7 +15936,7 @@ type ConfigKey struct {
 ```
 
 <a name="ConfigKeys"></a>
-### func [ConfigKeys](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/reference.go#L668>)
+### func [ConfigKeys](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/reference.go#L678>)
 
 ```go
 func ConfigKeys() []ConfigKey
@@ -15613,7 +15972,7 @@ type DatabaseConfiguration struct {
 ```
 
 <a name="DatabaseConfiguration.UsesPublishedPassword"></a>
-### func \(\*DatabaseConfiguration\) [UsesPublishedPassword](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L723>)
+### func \(\*DatabaseConfiguration\) [UsesPublishedPassword](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L730>)
 
 ```go
 func (dc *DatabaseConfiguration) UsesPublishedPassword() bool
@@ -15648,7 +16007,7 @@ type DatabaseSQLiteConfiguration struct {
 ```
 
 <a name="ExpiryConfiguration"></a>
-## type [ExpiryConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L226-L229>)
+## type [ExpiryConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L232-L235>)
 
 ExpiryConfiguration controls the visual expiry\-status thresholds.
 
@@ -15660,7 +16019,7 @@ type ExpiryConfiguration struct {
 ```
 
 <a name="LoggingConfiguration"></a>
-## type [LoggingConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L116-L119>)
+## type [LoggingConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L122-L125>)
 
 LoggingConfiguration contains all properties regarding the log configuration for zerolog
 
@@ -15672,7 +16031,7 @@ type LoggingConfiguration struct {
 ```
 
 <a name="MailDigestConfiguration"></a>
-## type [MailDigestConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L151-L154>)
+## type [MailDigestConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L157-L160>)
 
 MailDigestConfiguration controls when the expiry digest email is sent.
 
@@ -15684,7 +16043,7 @@ type MailDigestConfiguration struct {
 ```
 
 <a name="MonthlyWasteReportConfiguration"></a>
-## type [MonthlyWasteReportConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L139-L142>)
+## type [MonthlyWasteReportConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L145-L148>)
 
 MonthlyWasteReportConfiguration controls when the monthly waste report email is sent.
 
@@ -15696,7 +16055,7 @@ type MonthlyWasteReportConfiguration struct {
 ```
 
 <a name="NotificationConfiguration"></a>
-## type [NotificationConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L157-L165>)
+## type [NotificationConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L163-L171>)
 
 NotificationConfiguration contains all properties regarding the notification handler
 
@@ -15713,7 +16072,7 @@ type NotificationConfiguration struct {
 ```
 
 <a name="NtfyConfiguration"></a>
-## type [NtfyConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L132-L136>)
+## type [NtfyConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L138-L142>)
 
 NtfyConfiguration contains all properties regarding the ntfy.sh notification provider
 
@@ -15726,7 +16085,7 @@ type NtfyConfiguration struct {
 ```
 
 <a name="OCRConfiguration"></a>
-## type [OCRConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L192-L201>)
+## type [OCRConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L198-L207>)
 
 OCRConfiguration contains settings for OCR expiry date detection
 
@@ -15744,7 +16103,7 @@ type OCRConfiguration struct {
 ```
 
 <a name="OfflineSyncConfiguration"></a>
-## type [OfflineSyncConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L259-L261>)
+## type [OfflineSyncConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L265-L267>)
 
 OfflineSyncConfiguration bounds one queued\-sync request. The byte cap is injected into every page, so the outbox client splits its batches at the value the endpoint actually enforces and the two cannot drift.
 
@@ -15755,7 +16114,7 @@ type OfflineSyncConfiguration struct {
 ```
 
 <a name="OpenFoodFactsConfiguration"></a>
-## type [OpenFoodFactsConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L168-L189>)
+## type [OpenFoodFactsConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L174-L195>)
 
 OpenFoodFactsConfiguration contains all properties regarding the OpenFoodFacts API controller
 
@@ -15784,8 +16143,20 @@ type OpenFoodFactsConfiguration struct {
 }
 ```
 
+<a name="PantryShareConfiguration"></a>
+## type [PantryShareConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L116-L119>)
+
+PantryShareConfiguration contains settings for pantry share link limits and expiry.
+
+```go
+type PantryShareConfiguration struct {
+    MaxActiveLinks  int `mapstructure:"maxActiveLinks"`  // max active share links per household, default 10
+    TokenExpiryDays int `mapstructure:"tokenExpiryDays"` // days until share token expires, default 30
+}
+```
+
 <a name="ProductsConfiguration"></a>
-## type [ProductsConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L268-L270>)
+## type [ProductsConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L274-L276>)
 
 ProductsConfiguration controls the retention of archived \(soft\-deleted\) products. RetentionDays = 0 keeps every archived product, which is the default. A positive value hard\-deletes archived products older than that many days once per day. The savings ledger, waste streaks and activity logs are denormalized or separate tables and survive the purge.
 
@@ -15796,7 +16167,7 @@ type ProductsConfiguration struct {
 ```
 
 <a name="ProviantConfiguration"></a>
-## type [ProviantConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L290-L315>)
+## type [ProviantConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L296-L322>)
 
 ProviantConfiguration is the configuration wrapper struct
 
@@ -15805,6 +16176,7 @@ type ProviantConfiguration struct {
     Database         DatabaseConfiguration         `mapstructure:"database"`
     Server           ServerConfiguration           `mapstructure:"server"`
     Calendar         CalendarConfiguration         `mapstructure:"calendar"`
+    PantryShare      PantryShareConfiguration      `mapstructure:"pantryShare"`
     Logging          LoggingConfiguration          `mapstructure:"logging"`
     Notification     NotificationConfiguration     `mapstructure:"notification"`
     OpenFoodFacts    OpenFoodFactsConfiguration    `mapstructure:"openfoodfacts"`
@@ -15830,7 +16202,7 @@ type ProviantConfiguration struct {
 ```
 
 <a name="ProviantConfiguration.LockoutConfig"></a>
-### func \(\*ProviantConfiguration\) [LockoutConfig](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L519>)
+### func \(\*ProviantConfiguration\) [LockoutConfig](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L526>)
 
 ```go
 func (ec *ProviantConfiguration) LockoutConfig() (maxAttempts, lockoutMins int)
@@ -15839,7 +16211,7 @@ func (ec *ProviantConfiguration) LockoutConfig() (maxAttempts, lockoutMins int)
 LockoutConfig returns the failed\-login policy of the server: how many wrong attempts lock an account and for how long. It lives here so every package that checks a password reads the same policy — the router and the public two\-factor setup endpoint both count a wrong password against it.
 
 <a name="ProviantConfiguration.ValidateBackupConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateBackupConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L538>)
+### func \(\*ProviantConfiguration\) [ValidateBackupConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L545>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateBackupConfiguration() error
@@ -15848,7 +16220,7 @@ func (ec *ProviantConfiguration) ValidateBackupConfiguration() error
 ValidateBackupConfiguration validates the scheduled backup target. A disabled job is always valid: nothing is written, so there is no directory to reject. An enabled one must name a directory and a positive interval; retention may be 0 to keep every file.
 
 <a name="ProviantConfiguration.ValidateDatabaseConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateDatabaseConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L429>)
+### func \(\*ProviantConfiguration\) [ValidateDatabaseConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L436>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateDatabaseConfiguration() error
@@ -15857,7 +16229,7 @@ func (ec *ProviantConfiguration) ValidateDatabaseConfiguration() error
 ValidateDatabaseConfiguration checks the current database configuration for common errors
 
 <a name="ProviantConfiguration.ValidateNotificationConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateNotificationConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L373>)
+### func \(\*ProviantConfiguration\) [ValidateNotificationConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L380>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateNotificationConfiguration() error
@@ -15866,7 +16238,7 @@ func (ec *ProviantConfiguration) ValidateNotificationConfiguration() error
 ValidateNotificationConfiguration validates the notification configuration
 
 <a name="ProviantConfiguration.ValidateOCRReceiptConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateOCRReceiptConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L401>)
+### func \(\*ProviantConfiguration\) [ValidateOCRReceiptConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L408>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateOCRReceiptConfiguration() error
@@ -15875,7 +16247,7 @@ func (ec *ProviantConfiguration) ValidateOCRReceiptConfiguration() error
 ValidateOCRReceiptConfiguration validates the receipt scan configuration. A disabled feature is always valid: nothing is parsed, no endpoint is contacted, so there is nothing to reject. An enabled configuration must name a vision\-capable provider \("openai" — any OpenAI\-compatible endpoint\) and a model; a non\-vision provider such as "tesseract" cannot return structured line items at all, so it is a hard validation error rather than a runtime fallback.
 
 <a name="ProviantConfiguration.ValidateOfflineSyncConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateOfflineSyncConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L566>)
+### func \(\*ProviantConfiguration\) [ValidateOfflineSyncConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L573>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateOfflineSyncConfiguration()
@@ -15884,7 +16256,7 @@ func (ec *ProviantConfiguration) ValidateOfflineSyncConfiguration()
 ValidateOfflineSyncConfiguration normalizes the queued\-sync body cap. A missing or nonsensical value falls back to the built\-in default rather than refusing every sync: the outbox client splits its batches at this value, so it has to stay a positive number.
 
 <a name="ProviantConfiguration.ValidateOpenFoodFactsConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateOpenFoodFactsConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L318>)
+### func \(\*ProviantConfiguration\) [ValidateOpenFoodFactsConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L325>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateOpenFoodFactsConfiguration() error
@@ -15893,7 +16265,7 @@ func (ec *ProviantConfiguration) ValidateOpenFoodFactsConfiguration() error
 ValidateOpenFoodFactsConfiguration validates the current configuration to connect to the OpenFoodFact API
 
 <a name="ProviantConfiguration.ValidateProductsConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateProductsConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L576>)
+### func \(\*ProviantConfiguration\) [ValidateProductsConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L583>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateProductsConfiguration() error
@@ -15902,7 +16274,7 @@ func (ec *ProviantConfiguration) ValidateProductsConfiguration() error
 ValidateProductsConfiguration validates the archived\-product retention window. Zero keeps every archived product and is always valid. A positive value must clear the minimum that keeps the consumption\-rate window and the monthly waste report comparison intact.
 
 <a name="ProviantConfiguration.ValidateRecipeAPIConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateRecipeAPIConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L667>)
+### func \(\*ProviantConfiguration\) [ValidateRecipeAPIConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L674>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateRecipeAPIConfiguration() error
@@ -15917,7 +16289,7 @@ Validation runs in two stages on purpose: the provider\-independent checks \(URL
 - A self\-hosted provider whose URL is the public TheMealDB endpoint is rejected after the key check: without a key there is nothing to leak, so the missing key is the actionable problem first. With a key present, that URL is unambiguously wrong and no substitute URL can be guessed. Both self\-hosted failures are recoverable configuration errors, not programming errors, so the caller degrades the feature instead of refusing to boot.
 
 <a name="ProviantConfiguration.ValidateRestoreConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateRestoreConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L556>)
+### func \(\*ProviantConfiguration\) [ValidateRestoreConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L563>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateRestoreConfiguration()
@@ -15926,7 +16298,7 @@ func (ec *ProviantConfiguration) ValidateRestoreConfiguration()
 ValidateRestoreConfiguration normalizes the restore upload cap. A missing or nonsensical value falls back to the restore default rather than disabling restores: the endpoint must be able to read back every document the exporter writes.
 
 <a name="ProviantConfiguration.ValidateServerConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateServerConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L461>)
+### func \(\*ProviantConfiguration\) [ValidateServerConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L468>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateServerConfiguration() error
@@ -15935,7 +16307,7 @@ func (ec *ProviantConfiguration) ValidateServerConfiguration() error
 ValidateServerConfiguration validates the server authentication configuration
 
 <a name="ProviantConfiguration.ValidateTwoFactorConfiguration"></a>
-### func \(\*ProviantConfiguration\) [ValidateTwoFactorConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L487>)
+### func \(\*ProviantConfiguration\) [ValidateTwoFactorConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L494>)
 
 ```go
 func (ec *ProviantConfiguration) ValidateTwoFactorConfiguration() error
@@ -15960,7 +16332,7 @@ type RateLimitConfiguration struct {
 ```
 
 <a name="ReceiptOCRConfiguration"></a>
-## type [ReceiptOCRConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L206-L213>)
+## type [ReceiptOCRConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L212-L219>)
 
 ReceiptOCRConfiguration contains settings for receipt photo scanning \(issue \#61\). Provider is restricted to vision\-capable OpenAI\-compatible endpoints; the whole feature is off unless Enabled is true.
 
@@ -15976,7 +16348,7 @@ type ReceiptOCRConfiguration struct {
 ```
 
 <a name="ReceiptOCRConfiguration.UsesInsecureTransport"></a>
-### func \(\*ReceiptOCRConfiguration\) [UsesInsecureTransport](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L709>)
+### func \(\*ReceiptOCRConfiguration\) [UsesInsecureTransport](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L716>)
 
 ```go
 func (rc *ReceiptOCRConfiguration) UsesInsecureTransport() bool
@@ -15985,7 +16357,7 @@ func (rc *ReceiptOCRConfiguration) UsesInsecureTransport() bool
 UsesInsecureTransport reports whether the configured receipt endpoint is served over plaintext HTTP. A custom endpoint authenticates every request with a bearer API key and receives the uploaded receipt photo, so an http:// URL transmits both in cleartext. Mirrors RecipeAPIConfiguration. UsesInsecureTransport: surfaced as a startup warning rather than a rejection because a LAN\-only vision endpoint is a legitimate deployment. An empty Endpoint resolves to the https:// OpenAI default, so it is never insecure.
 
 <a name="RecipeAPIConfiguration"></a>
-## type [RecipeAPIConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L216-L223>)
+## type [RecipeAPIConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L222-L229>)
 
 RecipeAPIConfiguration contains settings for the recipe suggestions feature
 
@@ -16001,7 +16373,7 @@ type RecipeAPIConfiguration struct {
 ```
 
 <a name="RecipeAPIConfiguration.IsSelfHosted"></a>
-### func \(RecipeAPIConfiguration\) [IsSelfHosted](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L596>)
+### func \(RecipeAPIConfiguration\) [IsSelfHosted](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L603>)
 
 ```go
 func (rc RecipeAPIConfiguration) IsSelfHosted() bool
@@ -16012,7 +16384,7 @@ IsSelfHosted reports whether the configured provider is a self\-hosted instance 
 It delegates to isSelfHostedRecipeProvider so the provider list that gates the api\_key check and the public\-TheMealDB\-host leak guard stays a single list. Two hand\-maintained copies could drift, and the failure mode is silent: a provider present in one but not the other skips the guard whose whole purpose is keeping the operator's key and the household's product names off a third party.
 
 <a name="RecipeAPIConfiguration.UsesInsecureTransport"></a>
-### func \(RecipeAPIConfiguration\) [UsesInsecureTransport](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L636>)
+### func \(RecipeAPIConfiguration\) [UsesInsecureTransport](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L643>)
 
 ```go
 func (rc RecipeAPIConfiguration) UsesInsecureTransport() bool
@@ -16021,7 +16393,7 @@ func (rc RecipeAPIConfiguration) UsesInsecureTransport() bool
 UsesInsecureTransport reports whether the configured provider URL is served over plaintext HTTP. A self\-hosted provider authenticates every request with an API key and puts the household's inventory\-derived search keywords in the query string, so an http:// instance URL transmits both in cleartext. This is surfaced as a startup warning rather than a rejection because a Mealie or Tandoor instance reachable only over a trusted LAN is a legitimate deployment, and refusing to start would be a worse outcome than the warning.
 
 <a name="RestoreConfiguration"></a>
-## type [RestoreConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L252-L254>)
+## type [RestoreConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L258-L260>)
 
 RestoreConfiguration bounds a household backup restore upload. It is separate from server.maxUploadSizeMB because a full household backup is legitimately much larger than an ordinary request body.
 
@@ -16032,7 +16404,7 @@ type RestoreConfiguration struct {
 ```
 
 <a name="SMTPConfiguration"></a>
-## type [SMTPConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L122-L129>)
+## type [SMTPConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L128-L135>)
 
 SMTPConfiguration contains all properties regarding the notification handler target
 
@@ -16086,7 +16458,7 @@ type ServerConfiguration struct {
 ```
 
 <a name="ShoppingListSyncConfiguration"></a>
-## type [ShoppingListSyncConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L232-L237>)
+## type [ShoppingListSyncConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L238-L243>)
 
 ShoppingListSyncConfiguration contains instance\-level settings for external shopping list synchronization.
 
@@ -16100,7 +16472,7 @@ type ShoppingListSyncConfiguration struct {
 ```
 
 <a name="ShoppingListSyncConfiguration.IsProviderEnabled"></a>
-### func \(ShoppingListSyncConfiguration\) [IsProviderEnabled](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L273>)
+### func \(ShoppingListSyncConfiguration\) [IsProviderEnabled](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L279>)
 
 ```go
 func (c ShoppingListSyncConfiguration) IsProviderEnabled(provider string) bool
@@ -16109,7 +16481,7 @@ func (c ShoppingListSyncConfiguration) IsProviderEnabled(provider string) bool
 IsProviderEnabled reports whether the given provider is enabled at the instance level.
 
 <a name="TelegramConfiguration"></a>
-## type [TelegramConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L145-L148>)
+## type [TelegramConfiguration](<https://github.com/Isotop7/proviant/blob/main/src/models/configuration/configuration.go#L151-L154>)
 
 TelegramConfiguration holds per\-instance Telegram settings \(no global bot token\).
 
@@ -16259,6 +16631,8 @@ const (
     AuditActionTwoFactorReset       = "two_factor_reset"
     AuditActionTwoFactorRecovered   = "two_factor_recovered"
     AuditActionTwoFactorFailed      = "two_factor_failed"
+    AuditActionPantryShareCreated   = "pantry_share_created"
+    AuditActionPantryShareRevoked   = "pantry_share_revoked"
 )
 ```
 
@@ -17563,6 +17937,19 @@ Package mocks provides test utilities that import controllers/database. It is a 
   - [func \(m \*MockPATRepository\) GetPATByTokenHash\(tokenHash string\) \(\*authentication.PersonalAccessToken, error\)](<#MockPATRepository.GetPATByTokenHash>)
   - [func \(m \*MockPATRepository\) GetPATsByUserID\(userID uint\) \(\[\]authentication.PersonalAccessToken, error\)](<#MockPATRepository.GetPATsByUserID>)
   - [func \(m \*MockPATRepository\) UpdateLastUsed\(patID uint\) error](<#MockPATRepository.UpdateLastUsed>)
+- [type MockPantryShareTokenRepository](<#MockPantryShareTokenRepository>)
+  - [func \(m \*MockPantryShareTokenRepository\) CountByHouseholdID\(householdID uint\) \(int64, error\)](<#MockPantryShareTokenRepository.CountByHouseholdID>)
+  - [func \(m \*MockPantryShareTokenRepository\) Create\(pst \*authentication.PantryShareToken\) error](<#MockPantryShareTokenRepository.Create>)
+  - [func \(m \*MockPantryShareTokenRepository\) CreateWithLimitCheck\(pst \*authentication.PantryShareToken, maxLinks int\) error](<#MockPantryShareTokenRepository.CreateWithLimitCheck>)
+  - [func \(m \*MockPantryShareTokenRepository\) DeleteByID\(id uint, userID uint\) error](<#MockPantryShareTokenRepository.DeleteByID>)
+  - [func \(m \*MockPantryShareTokenRepository\) DeleteByStorageLocationID\(storageLocationID uint\) error](<#MockPantryShareTokenRepository.DeleteByStorageLocationID>)
+  - [func \(m \*MockPantryShareTokenRepository\) DeleteByUserID\(userID uint\) error](<#MockPantryShareTokenRepository.DeleteByUserID>)
+  - [func \(m \*MockPantryShareTokenRepository\) GetByID\(id uint, userID uint\) \(authentication.PantryShareToken, error\)](<#MockPantryShareTokenRepository.GetByID>)
+  - [func \(m \*MockPantryShareTokenRepository\) GetByToken\(token string\) \(authentication.PantryShareToken, error\)](<#MockPantryShareTokenRepository.GetByToken>)
+  - [func \(m \*MockPantryShareTokenRepository\) ListByHouseholdID\(householdID uint\) \(\[\]authentication.PantryShareToken, error\)](<#MockPantryShareTokenRepository.ListByHouseholdID>)
+  - [func \(m \*MockPantryShareTokenRepository\) ListByUserID\(userID uint\) \(\[\]authentication.PantryShareToken, error\)](<#MockPantryShareTokenRepository.ListByUserID>)
+  - [func \(m \*MockPantryShareTokenRepository\) RotateToken\(id uint, userID uint, oldToken string, newToken string, newExpiry time.Time\) \(bool, error\)](<#MockPantryShareTokenRepository.RotateToken>)
+  - [func \(m \*MockPantryShareTokenRepository\) Update\(pst \*authentication.PantryShareToken\) error](<#MockPantryShareTokenRepository.Update>)
 - [type MockProductRepository](<#MockProductRepository>)
   - [func \(m \*MockProductRepository\) BulkConsumeProducts\(productIDs \[\]uint, userID uint\) \[\]database.BulkOperationError](<#MockProductRepository.BulkConsumeProducts>)
   - [func \(m \*MockProductRepository\) BulkRestoreProducts\(productIDs \[\]uint, userID uint\) \[\]database.BulkOperationError](<#MockProductRepository.BulkRestoreProducts>)
@@ -17606,6 +17993,7 @@ Package mocks provides test utilities that import controllers/database. It is a 
   - [func \(m \*MockProductRepository\) GetProductSetFingerprint\(householdID uint\) \(string, error\)](<#MockProductRepository.GetProductSetFingerprint>)
   - [func \(m \*MockProductRepository\) GetProductsByHousehold\(householdID uint\) \(\[\]dbModel.Product, error\)](<#MockProductRepository.GetProductsByHousehold>)
   - [func \(m \*MockProductRepository\) GetProductsExpired\(userID uint\) \(\[\]\*dbModel.Product, error\)](<#MockProductRepository.GetProductsExpired>)
+  - [func \(m \*MockProductRepository\) GetSharedProductsByHousehold\(householdID uint, storageLocationID \*uint\) \(\[\]dbModel.Product, error\)](<#MockProductRepository.GetSharedProductsByHousehold>)
   - [func \(m \*MockProductRepository\) GetSubThresholdProducts\(userID uint\) \(\[\]dbModel.Product, error\)](<#MockProductRepository.GetSubThresholdProducts>)
   - [func \(m \*MockProductRepository\) GetUniqueArchivedProductsCount\(userID uint\) \(int, error\)](<#MockProductRepository.GetUniqueArchivedProductsCount>)
   - [func \(m \*MockProductRepository\) GetUseFirstProducts\(userID uint, limit int\) \(\[\]apiModel.StatsUseFirstProduct, error\)](<#MockProductRepository.GetUseFirstProducts>)
@@ -17760,7 +18148,7 @@ func SetupGinContextWithMocks(m *MockRepositoryContainer) (*gin.Context, *httpte
 SetupGinContextWithMocks creates a Gin test context backed by mock repositories. No database connection is needed; use this for handler unit tests.
 
 <a name="MockCalendarTokenRepository"></a>
-## type [MockCalendarTokenRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1068-L1071>)
+## type [MockCalendarTokenRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1071-L1074>)
 
 MockCalendarTokenRepository is a configurable in\-memory stub for CalendarTokenRepositoryInterface.
 
@@ -17772,7 +18160,7 @@ type MockCalendarTokenRepository struct {
 ```
 
 <a name="MockCalendarTokenRepository.Create"></a>
-### func \(\*MockCalendarTokenRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1080>)
+### func \(\*MockCalendarTokenRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1083>)
 
 ```go
 func (m *MockCalendarTokenRepository) Create(ct *authentication.CalendarToken) error
@@ -17781,7 +18169,7 @@ func (m *MockCalendarTokenRepository) Create(ct *authentication.CalendarToken) e
 
 
 <a name="MockCalendarTokenRepository.DeleteByUserID"></a>
-### func \(\*MockCalendarTokenRepository\) [DeleteByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1076>)
+### func \(\*MockCalendarTokenRepository\) [DeleteByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1079>)
 
 ```go
 func (m *MockCalendarTokenRepository) DeleteByUserID(userID uint) error
@@ -17790,7 +18178,7 @@ func (m *MockCalendarTokenRepository) DeleteByUserID(userID uint) error
 
 
 <a name="MockCalendarTokenRepository.GetByToken"></a>
-### func \(\*MockCalendarTokenRepository\) [GetByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1073>)
+### func \(\*MockCalendarTokenRepository\) [GetByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1076>)
 
 ```go
 func (m *MockCalendarTokenRepository) GetByToken(token string) (authentication.CalendarToken, error)
@@ -17799,7 +18187,7 @@ func (m *MockCalendarTokenRepository) GetByToken(token string) (authentication.C
 
 
 <a name="MockCalendarTokenRepository.GetByUserID"></a>
-### func \(\*MockCalendarTokenRepository\) [GetByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1077>)
+### func \(\*MockCalendarTokenRepository\) [GetByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1080>)
 
 ```go
 func (m *MockCalendarTokenRepository) GetByUserID(userID uint) (authentication.CalendarToken, error)
@@ -17808,7 +18196,7 @@ func (m *MockCalendarTokenRepository) GetByUserID(userID uint) (authentication.C
 
 
 <a name="MockCalendarTokenRepository.Update"></a>
-### func \(\*MockCalendarTokenRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1081>)
+### func \(\*MockCalendarTokenRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1084>)
 
 ```go
 func (m *MockCalendarTokenRepository) Update(ct *authentication.CalendarToken) error
@@ -17817,7 +18205,7 @@ func (m *MockCalendarTokenRepository) Update(ct *authentication.CalendarToken) e
 
 
 <a name="MockExpiryScanRepository"></a>
-## type [MockExpiryScanRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1055-L1058>)
+## type [MockExpiryScanRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1058-L1061>)
 
 MockExpiryScanRepository is a configurable in\-memory stub for ExpiryScanRepositoryInterface.
 
@@ -17829,7 +18217,7 @@ type MockExpiryScanRepository struct {
 ```
 
 <a name="MockExpiryScanRepository.Create"></a>
-### func \(\*MockExpiryScanRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1060>)
+### func \(\*MockExpiryScanRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1063>)
 
 ```go
 func (m *MockExpiryScanRepository) Create(scan *dbModel.ExpiryScan) error
@@ -17838,7 +18226,7 @@ func (m *MockExpiryScanRepository) Create(scan *dbModel.ExpiryScan) error
 
 
 <a name="MockExpiryScanRepository.GetByUser"></a>
-### func \(\*MockExpiryScanRepository\) [GetByUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1061>)
+### func \(\*MockExpiryScanRepository\) [GetByUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1064>)
 
 ```go
 func (m *MockExpiryScanRepository) GetByUser(userID uint, limit int) ([]dbModel.ExpiryScan, error)
@@ -17847,7 +18235,7 @@ func (m *MockExpiryScanRepository) GetByUser(userID uint, limit int) ([]dbModel.
 
 
 <a name="MockHouseholdCategoryRepository"></a>
-## type [MockHouseholdCategoryRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L829-L833>)
+## type [MockHouseholdCategoryRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L832-L836>)
 
 MockHouseholdCategoryRepository is a configurable in\-memory stub for HouseholdCategoryRepositoryInterface.
 
@@ -17860,7 +18248,7 @@ type MockHouseholdCategoryRepository struct {
 ```
 
 <a name="MockHouseholdCategoryRepository.Defaults"></a>
-### func \(\*MockHouseholdCategoryRepository\) [Defaults](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L851>)
+### func \(\*MockHouseholdCategoryRepository\) [Defaults](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L854>)
 
 ```go
 func (m *MockHouseholdCategoryRepository) Defaults(householdID uint) (map[string]database.HouseholdCategoryDefaults, error)
@@ -17869,7 +18257,7 @@ func (m *MockHouseholdCategoryRepository) Defaults(householdID uint) (map[string
 
 
 <a name="MockHouseholdCategoryRepository.List"></a>
-### func \(\*MockHouseholdCategoryRepository\) [List](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L835>)
+### func \(\*MockHouseholdCategoryRepository\) [List](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L838>)
 
 ```go
 func (m *MockHouseholdCategoryRepository) List(householdID uint) ([]dbModel.HouseholdCategoryView, error)
@@ -17878,7 +18266,7 @@ func (m *MockHouseholdCategoryRepository) List(householdID uint) ([]dbModel.Hous
 
 
 <a name="MockHouseholdCategoryRepository.ListByUser"></a>
-### func \(\*MockHouseholdCategoryRepository\) [ListByUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L839>)
+### func \(\*MockHouseholdCategoryRepository\) [ListByUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L842>)
 
 ```go
 func (m *MockHouseholdCategoryRepository) ListByUser(userID uint) ([]dbModel.HouseholdCategoryView, error)
@@ -17887,7 +18275,7 @@ func (m *MockHouseholdCategoryRepository) ListByUser(userID uint) ([]dbModel.Hou
 
 
 <a name="MockHouseholdCategoryRepository.Reorder"></a>
-### func \(\*MockHouseholdCategoryRepository\) [Reorder](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L847>)
+### func \(\*MockHouseholdCategoryRepository\) [Reorder](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L850>)
 
 ```go
 func (m *MockHouseholdCategoryRepository) Reorder(householdID uint, categoryKeys []string) error
@@ -17896,7 +18284,7 @@ func (m *MockHouseholdCategoryRepository) Reorder(householdID uint, categoryKeys
 
 
 <a name="MockHouseholdCategoryRepository.Upsert"></a>
-### func \(\*MockHouseholdCategoryRepository\) [Upsert](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L843>)
+### func \(\*MockHouseholdCategoryRepository\) [Upsert](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L846>)
 
 ```go
 func (m *MockHouseholdCategoryRepository) Upsert(householdID uint, categoryKey string, override database.HouseholdCategoryOverride) (dbModel.HouseholdCategoryView, error)
@@ -17905,7 +18293,7 @@ func (m *MockHouseholdCategoryRepository) Upsert(householdID uint, categoryKey s
 
 
 <a name="MockHouseholdIntegrationRepository"></a>
-## type [MockHouseholdIntegrationRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1086-L1089>)
+## type [MockHouseholdIntegrationRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1127-L1130>)
 
 MockHouseholdIntegrationRepository mocks HouseholdIntegrationRepository.
 
@@ -17917,7 +18305,7 @@ type MockHouseholdIntegrationRepository struct {
 ```
 
 <a name="MockHouseholdIntegrationRepository.Create"></a>
-### func \(\*MockHouseholdIntegrationRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1130>)
+### func \(\*MockHouseholdIntegrationRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1171>)
 
 ```go
 func (m *MockHouseholdIntegrationRepository) Create(integration *dbModel.HouseholdIntegration) error
@@ -17926,7 +18314,7 @@ func (m *MockHouseholdIntegrationRepository) Create(integration *dbModel.Househo
 
 
 <a name="MockHouseholdIntegrationRepository.Delete"></a>
-### func \(\*MockHouseholdIntegrationRepository\) [Delete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1165>)
+### func \(\*MockHouseholdIntegrationRepository\) [Delete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1206>)
 
 ```go
 func (m *MockHouseholdIntegrationRepository) Delete(householdID uint, provider string) error
@@ -17935,7 +18323,7 @@ func (m *MockHouseholdIntegrationRepository) Delete(householdID uint, provider s
 
 
 <a name="MockHouseholdIntegrationRepository.GetByHouseholdAndProvider"></a>
-### func \(\*MockHouseholdIntegrationRepository\) [GetByHouseholdAndProvider](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1091>)
+### func \(\*MockHouseholdIntegrationRepository\) [GetByHouseholdAndProvider](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1132>)
 
 ```go
 func (m *MockHouseholdIntegrationRepository) GetByHouseholdAndProvider(householdID uint, provider string) (*dbModel.HouseholdIntegration, error)
@@ -17944,7 +18332,7 @@ func (m *MockHouseholdIntegrationRepository) GetByHouseholdAndProvider(household
 
 
 <a name="MockHouseholdIntegrationRepository.ListByHousehold"></a>
-### func \(\*MockHouseholdIntegrationRepository\) [ListByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1104>)
+### func \(\*MockHouseholdIntegrationRepository\) [ListByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1145>)
 
 ```go
 func (m *MockHouseholdIntegrationRepository) ListByHousehold(householdID uint) ([]dbModel.HouseholdIntegration, error)
@@ -17953,7 +18341,7 @@ func (m *MockHouseholdIntegrationRepository) ListByHousehold(householdID uint) (
 
 
 <a name="MockHouseholdIntegrationRepository.ListEnabled"></a>
-### func \(\*MockHouseholdIntegrationRepository\) [ListEnabled](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1117>)
+### func \(\*MockHouseholdIntegrationRepository\) [ListEnabled](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1158>)
 
 ```go
 func (m *MockHouseholdIntegrationRepository) ListEnabled() ([]dbModel.HouseholdIntegration, error)
@@ -17962,7 +18350,7 @@ func (m *MockHouseholdIntegrationRepository) ListEnabled() ([]dbModel.HouseholdI
 
 
 <a name="MockHouseholdIntegrationRepository.Update"></a>
-### func \(\*MockHouseholdIntegrationRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1138>)
+### func \(\*MockHouseholdIntegrationRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1179>)
 
 ```go
 func (m *MockHouseholdIntegrationRepository) Update(integration *dbModel.HouseholdIntegration) error
@@ -17971,7 +18359,7 @@ func (m *MockHouseholdIntegrationRepository) Update(integration *dbModel.Househo
 
 
 <a name="MockHouseholdIntegrationRepository.Upsert"></a>
-### func \(\*MockHouseholdIntegrationRepository\) [Upsert](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1151>)
+### func \(\*MockHouseholdIntegrationRepository\) [Upsert](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1192>)
 
 ```go
 func (m *MockHouseholdIntegrationRepository) Upsert(integration *dbModel.HouseholdIntegration) error
@@ -17980,7 +18368,7 @@ func (m *MockHouseholdIntegrationRepository) Upsert(integration *dbModel.Househo
 
 
 <a name="MockHouseholdRepository"></a>
-## type [MockHouseholdRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L582-L589>)
+## type [MockHouseholdRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L585-L592>)
 
 MockHouseholdRepository is a configurable in\-memory stub for HouseholdRepositoryInterface.
 
@@ -17996,7 +18384,7 @@ type MockHouseholdRepository struct {
 ```
 
 <a name="MockHouseholdRepository.ApplyForHousehold"></a>
-### func \(\*MockHouseholdRepository\) [ApplyForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L604>)
+### func \(\*MockHouseholdRepository\) [ApplyForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L607>)
 
 ```go
 func (m *MockHouseholdRepository) ApplyForHousehold(applicantID, householdID uint) error
@@ -18005,7 +18393,7 @@ func (m *MockHouseholdRepository) ApplyForHousehold(applicantID, householdID uin
 
 
 <a name="MockHouseholdRepository.ApproveApplication"></a>
-### func \(\*MockHouseholdRepository\) [ApproveApplication](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L610>)
+### func \(\*MockHouseholdRepository\) [ApproveApplication](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L613>)
 
 ```go
 func (m *MockHouseholdRepository) ApproveApplication(applicationID, adminUserID uint) error
@@ -18014,7 +18402,7 @@ func (m *MockHouseholdRepository) ApproveApplication(applicationID, adminUserID 
 
 
 <a name="MockHouseholdRepository.CancelApplication"></a>
-### func \(\*MockHouseholdRepository\) [CancelApplication](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L619>)
+### func \(\*MockHouseholdRepository\) [CancelApplication](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L622>)
 
 ```go
 func (m *MockHouseholdRepository) CancelApplication(applicationID, applicantUserID uint) error
@@ -18023,7 +18411,7 @@ func (m *MockHouseholdRepository) CancelApplication(applicationID, applicantUser
 
 
 <a name="MockHouseholdRepository.CreateAndSwitchHousehold"></a>
-### func \(\*MockHouseholdRepository\) [CreateAndSwitchHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L601>)
+### func \(\*MockHouseholdRepository\) [CreateAndSwitchHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L604>)
 
 ```go
 func (m *MockHouseholdRepository) CreateAndSwitchHousehold(userID uint, name string) error
@@ -18032,7 +18420,7 @@ func (m *MockHouseholdRepository) CreateAndSwitchHousehold(userID uint, name str
 
 
 <a name="MockHouseholdRepository.GetHouseholdByID"></a>
-### func \(\*MockHouseholdRepository\) [GetHouseholdByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L591>)
+### func \(\*MockHouseholdRepository\) [GetHouseholdByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L594>)
 
 ```go
 func (m *MockHouseholdRepository) GetHouseholdByID(householdID uint) (dbModel.Household, error)
@@ -18041,7 +18429,7 @@ func (m *MockHouseholdRepository) GetHouseholdByID(householdID uint) (dbModel.Ho
 
 
 <a name="MockHouseholdRepository.GetHouseholdMemberCount"></a>
-### func \(\*MockHouseholdRepository\) [GetHouseholdMemberCount](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L594>)
+### func \(\*MockHouseholdRepository\) [GetHouseholdMemberCount](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L597>)
 
 ```go
 func (m *MockHouseholdRepository) GetHouseholdMemberCount(householdID uint) (int64, error)
@@ -18050,7 +18438,7 @@ func (m *MockHouseholdRepository) GetHouseholdMemberCount(householdID uint) (int
 
 
 <a name="MockHouseholdRepository.GetHouseholdMembers"></a>
-### func \(\*MockHouseholdRepository\) [GetHouseholdMembers](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L597>)
+### func \(\*MockHouseholdRepository\) [GetHouseholdMembers](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L600>)
 
 ```go
 func (m *MockHouseholdRepository) GetHouseholdMembers(householdID uint) ([]authentication.User, error)
@@ -18059,7 +18447,7 @@ func (m *MockHouseholdRepository) GetHouseholdMembers(householdID uint) ([]authe
 
 
 <a name="MockHouseholdRepository.GetPendingApplicationsForAdmin"></a>
-### func \(\*MockHouseholdRepository\) [GetPendingApplicationsForAdmin](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L607>)
+### func \(\*MockHouseholdRepository\) [GetPendingApplicationsForAdmin](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L610>)
 
 ```go
 func (m *MockHouseholdRepository) GetPendingApplicationsForAdmin(adminUserID uint) ([]dbModel.HouseholdApplication, error)
@@ -18068,7 +18456,7 @@ func (m *MockHouseholdRepository) GetPendingApplicationsForAdmin(adminUserID uin
 
 
 <a name="MockHouseholdRepository.GetPendingApplicationsForApplicant"></a>
-### func \(\*MockHouseholdRepository\) [GetPendingApplicationsForApplicant](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L616>)
+### func \(\*MockHouseholdRepository\) [GetPendingApplicationsForApplicant](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L619>)
 
 ```go
 func (m *MockHouseholdRepository) GetPendingApplicationsForApplicant(applicantUserID uint) ([]dbModel.HouseholdApplication, error)
@@ -18077,7 +18465,7 @@ func (m *MockHouseholdRepository) GetPendingApplicationsForApplicant(applicantUs
 
 
 <a name="MockHouseholdRepository.GetPublicHouseholds"></a>
-### func \(\*MockHouseholdRepository\) [GetPublicHouseholds](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L637>)
+### func \(\*MockHouseholdRepository\) [GetPublicHouseholds](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L640>)
 
 ```go
 func (m *MockHouseholdRepository) GetPublicHouseholds(excludeHouseholdID uint) ([]dbModel.HouseholdWithMemberCount, error)
@@ -18086,7 +18474,7 @@ func (m *MockHouseholdRepository) GetPublicHouseholds(excludeHouseholdID uint) (
 
 
 <a name="MockHouseholdRepository.LeaveHousehold"></a>
-### func \(\*MockHouseholdRepository\) [LeaveHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L600>)
+### func \(\*MockHouseholdRepository\) [LeaveHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L603>)
 
 ```go
 func (m *MockHouseholdRepository) LeaveHousehold(userID uint) error
@@ -18095,7 +18483,7 @@ func (m *MockHouseholdRepository) LeaveHousehold(userID uint) error
 
 
 <a name="MockHouseholdRepository.RejectApplication"></a>
-### func \(\*MockHouseholdRepository\) [RejectApplication](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L613>)
+### func \(\*MockHouseholdRepository\) [RejectApplication](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L616>)
 
 ```go
 func (m *MockHouseholdRepository) RejectApplication(applicationID, adminUserID uint) error
@@ -18104,7 +18492,7 @@ func (m *MockHouseholdRepository) RejectApplication(applicationID, adminUserID u
 
 
 <a name="MockHouseholdRepository.RemoveMemberFromHousehold"></a>
-### func \(\*MockHouseholdRepository\) [RemoveMemberFromHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L631>)
+### func \(\*MockHouseholdRepository\) [RemoveMemberFromHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L634>)
 
 ```go
 func (m *MockHouseholdRepository) RemoveMemberFromHousehold(memberUserID, adminUserID uint) error
@@ -18113,7 +18501,7 @@ func (m *MockHouseholdRepository) RemoveMemberFromHousehold(memberUserID, adminU
 
 
 <a name="MockHouseholdRepository.SetHouseholdMemberRole"></a>
-### func \(\*MockHouseholdRepository\) [SetHouseholdMemberRole](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L634>)
+### func \(\*MockHouseholdRepository\) [SetHouseholdMemberRole](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L637>)
 
 ```go
 func (m *MockHouseholdRepository) SetHouseholdMemberRole(memberUserID, adminUserID uint, role string) error
@@ -18122,7 +18510,7 @@ func (m *MockHouseholdRepository) SetHouseholdMemberRole(memberUserID, adminUser
 
 
 <a name="MockHouseholdRepository.UpdateHouseholdName"></a>
-### func \(\*MockHouseholdRepository\) [UpdateHouseholdName](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L622>)
+### func \(\*MockHouseholdRepository\) [UpdateHouseholdName](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L625>)
 
 ```go
 func (m *MockHouseholdRepository) UpdateHouseholdName(householdID, adminUserID uint, name string) error
@@ -18131,7 +18519,7 @@ func (m *MockHouseholdRepository) UpdateHouseholdName(householdID, adminUserID u
 
 
 <a name="MockHouseholdRepository.UpdateHouseholdSettings"></a>
-### func \(\*MockHouseholdRepository\) [UpdateHouseholdSettings](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L625>)
+### func \(\*MockHouseholdRepository\) [UpdateHouseholdSettings](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L628>)
 
 ```go
 func (m *MockHouseholdRepository) UpdateHouseholdSettings(householdID, adminUserID uint, settings database.HouseholdSettings) error
@@ -18140,7 +18528,7 @@ func (m *MockHouseholdRepository) UpdateHouseholdSettings(householdID, adminUser
 
 
 <a name="MockHouseholdRepository.UpdateHouseholdTwoFactorPolicy"></a>
-### func \(\*MockHouseholdRepository\) [UpdateHouseholdTwoFactorPolicy](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L628>)
+### func \(\*MockHouseholdRepository\) [UpdateHouseholdTwoFactorPolicy](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L631>)
 
 ```go
 func (m *MockHouseholdRepository) UpdateHouseholdTwoFactorPolicy(householdID, adminUserID uint, requireTwoFactor bool) error
@@ -18149,7 +18537,7 @@ func (m *MockHouseholdRepository) UpdateHouseholdTwoFactorPolicy(householdID, ad
 
 
 <a name="MockInvitationRepository"></a>
-## type [MockInvitationRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L644-L648>)
+## type [MockInvitationRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L647-L651>)
 
 MockInvitationRepository is a configurable in\-memory stub for InvitationRepositoryInterface.
 
@@ -18162,7 +18550,7 @@ type MockInvitationRepository struct {
 ```
 
 <a name="MockInvitationRepository.AcceptInvitation"></a>
-### func \(\*MockInvitationRepository\) [AcceptInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L665>)
+### func \(\*MockInvitationRepository\) [AcceptInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L668>)
 
 ```go
 func (m *MockInvitationRepository) AcceptInvitation(token, email string, userID uint) error
@@ -18171,7 +18559,7 @@ func (m *MockInvitationRepository) AcceptInvitation(token, email string, userID 
 
 
 <a name="MockInvitationRepository.CancelInvitation"></a>
-### func \(\*MockInvitationRepository\) [CancelInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L668>)
+### func \(\*MockInvitationRepository\) [CancelInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L671>)
 
 ```go
 func (m *MockInvitationRepository) CancelInvitation(invitationID, userID uint) error
@@ -18180,7 +18568,7 @@ func (m *MockInvitationRepository) CancelInvitation(invitationID, userID uint) e
 
 
 <a name="MockInvitationRepository.CreateInvitation"></a>
-### func \(\*MockInvitationRepository\) [CreateInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L650>)
+### func \(\*MockInvitationRepository\) [CreateInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L653>)
 
 ```go
 func (m *MockInvitationRepository) CreateInvitation(householdID, inviterID uint, email string) (dbModel.HouseholdInvitation, error)
@@ -18189,7 +18577,7 @@ func (m *MockInvitationRepository) CreateInvitation(householdID, inviterID uint,
 
 
 <a name="MockInvitationRepository.CreateInvitationTx"></a>
-### func \(\*MockInvitationRepository\) [CreateInvitationTx](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L653>)
+### func \(\*MockInvitationRepository\) [CreateInvitationTx](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L656>)
 
 ```go
 func (m *MockInvitationRepository) CreateInvitationTx(tx *gorm.DB, householdID, inviterID uint, email string) (dbModel.HouseholdInvitation, error)
@@ -18198,7 +18586,7 @@ func (m *MockInvitationRepository) CreateInvitationTx(tx *gorm.DB, householdID, 
 
 
 <a name="MockInvitationRepository.GetInvitationByToken"></a>
-### func \(\*MockInvitationRepository\) [GetInvitationByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L662>)
+### func \(\*MockInvitationRepository\) [GetInvitationByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L665>)
 
 ```go
 func (m *MockInvitationRepository) GetInvitationByToken(token string) (dbModel.HouseholdInvitation, error)
@@ -18207,7 +18595,7 @@ func (m *MockInvitationRepository) GetInvitationByToken(token string) (dbModel.H
 
 
 <a name="MockInvitationRepository.GetInvitationsForHousehold"></a>
-### func \(\*MockInvitationRepository\) [GetInvitationsForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L656>)
+### func \(\*MockInvitationRepository\) [GetInvitationsForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L659>)
 
 ```go
 func (m *MockInvitationRepository) GetInvitationsForHousehold(householdID, inviterID uint) ([]dbModel.HouseholdInvitation, error)
@@ -18216,7 +18604,7 @@ func (m *MockInvitationRepository) GetInvitationsForHousehold(householdID, invit
 
 
 <a name="MockInvitationRepository.GetPendingInvitationsForHousehold"></a>
-### func \(\*MockInvitationRepository\) [GetPendingInvitationsForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L659>)
+### func \(\*MockInvitationRepository\) [GetPendingInvitationsForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L662>)
 
 ```go
 func (m *MockInvitationRepository) GetPendingInvitationsForHousehold(householdID uint) ([]dbModel.HouseholdInvitation, error)
@@ -18225,7 +18613,7 @@ func (m *MockInvitationRepository) GetPendingInvitationsForHousehold(householdID
 
 
 <a name="MockInvitationRepository.GetPendingInvitationsNotSent"></a>
-### func \(\*MockInvitationRepository\) [GetPendingInvitationsNotSent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L669>)
+### func \(\*MockInvitationRepository\) [GetPendingInvitationsNotSent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L672>)
 
 ```go
 func (m *MockInvitationRepository) GetPendingInvitationsNotSent(retryInterval time.Duration) ([]dbModel.HouseholdInvitation, error)
@@ -18234,7 +18622,7 @@ func (m *MockInvitationRepository) GetPendingInvitationsNotSent(retryInterval ti
 
 
 <a name="MockInvitationRepository.MarkInvitationExpired"></a>
-### func \(\*MockInvitationRepository\) [MarkInvitationExpired](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L677>)
+### func \(\*MockInvitationRepository\) [MarkInvitationExpired](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L680>)
 
 ```go
 func (m *MockInvitationRepository) MarkInvitationExpired(invitationID uint) error
@@ -18243,7 +18631,7 @@ func (m *MockInvitationRepository) MarkInvitationExpired(invitationID uint) erro
 
 
 <a name="MockInvitationRepository.MarkInvitationSendFailed"></a>
-### func \(\*MockInvitationRepository\) [MarkInvitationSendFailed](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L676>)
+### func \(\*MockInvitationRepository\) [MarkInvitationSendFailed](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L679>)
 
 ```go
 func (m *MockInvitationRepository) MarkInvitationSendFailed(invitationID uint) error
@@ -18252,7 +18640,7 @@ func (m *MockInvitationRepository) MarkInvitationSendFailed(invitationID uint) e
 
 
 <a name="MockInvitationRepository.MarkInvitationSent"></a>
-### func \(\*MockInvitationRepository\) [MarkInvitationSent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L672>)
+### func \(\*MockInvitationRepository\) [MarkInvitationSent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L675>)
 
 ```go
 func (m *MockInvitationRepository) MarkInvitationSent(invitationID uint) error
@@ -18261,7 +18649,7 @@ func (m *MockInvitationRepository) MarkInvitationSent(invitationID uint) error
 
 
 <a name="MockInvitationRepository.MarkInvitationSentTx"></a>
-### func \(\*MockInvitationRepository\) [MarkInvitationSentTx](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L673>)
+### func \(\*MockInvitationRepository\) [MarkInvitationSentTx](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L676>)
 
 ```go
 func (m *MockInvitationRepository) MarkInvitationSentTx(tx *gorm.DB, invitationID uint) error
@@ -18270,7 +18658,7 @@ func (m *MockInvitationRepository) MarkInvitationSentTx(tx *gorm.DB, invitationI
 
 
 <a name="MockMealPlanRepository"></a>
-## type [MockMealPlanRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L904-L908>)
+## type [MockMealPlanRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L907-L911>)
 
 MockMealPlanRepository is a configurable in\-memory stub for MealPlanRepositoryInterface.
 
@@ -18283,7 +18671,7 @@ type MockMealPlanRepository struct {
 ```
 
 <a name="MockMealPlanRepository.Create"></a>
-### func \(\*MockMealPlanRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L910>)
+### func \(\*MockMealPlanRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L913>)
 
 ```go
 func (m *MockMealPlanRepository) Create(entry *dbModel.MealPlanEntry) error
@@ -18292,7 +18680,7 @@ func (m *MockMealPlanRepository) Create(entry *dbModel.MealPlanEntry) error
 
 
 <a name="MockMealPlanRepository.Delete"></a>
-### func \(\*MockMealPlanRepository\) [Delete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L918>)
+### func \(\*MockMealPlanRepository\) [Delete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L921>)
 
 ```go
 func (m *MockMealPlanRepository) Delete(id, householdID uint) error
@@ -18301,7 +18689,7 @@ func (m *MockMealPlanRepository) Delete(id, householdID uint) error
 
 
 <a name="MockMealPlanRepository.GetByID"></a>
-### func \(\*MockMealPlanRepository\) [GetByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L911>)
+### func \(\*MockMealPlanRepository\) [GetByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L914>)
 
 ```go
 func (m *MockMealPlanRepository) GetByID(id, householdID uint) (*dbModel.MealPlanEntry, error)
@@ -18310,7 +18698,7 @@ func (m *MockMealPlanRepository) GetByID(id, householdID uint) (*dbModel.MealPla
 
 
 <a name="MockMealPlanRepository.ListByRange"></a>
-### func \(\*MockMealPlanRepository\) [ListByRange](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L914>)
+### func \(\*MockMealPlanRepository\) [ListByRange](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L917>)
 
 ```go
 func (m *MockMealPlanRepository) ListByRange(householdID uint, from, to time.Time) ([]dbModel.MealPlanEntry, error)
@@ -18319,7 +18707,7 @@ func (m *MockMealPlanRepository) ListByRange(householdID uint, from, to time.Tim
 
 
 <a name="MockMealPlanRepository.Update"></a>
-### func \(\*MockMealPlanRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L917>)
+### func \(\*MockMealPlanRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L920>)
 
 ```go
 func (m *MockMealPlanRepository) Update(entry *dbModel.MealPlanEntry) error
@@ -18328,7 +18716,7 @@ func (m *MockMealPlanRepository) Update(entry *dbModel.MealPlanEntry) error
 
 
 <a name="MockNotificationRepository"></a>
-## type [MockNotificationRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L923-L938>)
+## type [MockNotificationRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L926-L941>)
 
 MockNotificationRepository is a configurable in\-memory stub for NotificationRepositoryInterface.
 
@@ -18352,7 +18740,7 @@ type MockNotificationRepository struct {
 ```
 
 <a name="MockNotificationRepository.AcceptInvitation"></a>
-### func \(\*MockNotificationRepository\) [AcceptInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L960>)
+### func \(\*MockNotificationRepository\) [AcceptInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L963>)
 
 ```go
 func (m *MockNotificationRepository) AcceptInvitation(token, email string, userID uint) error
@@ -18361,7 +18749,7 @@ func (m *MockNotificationRepository) AcceptInvitation(token, email string, userI
 
 
 <a name="MockNotificationRepository.CancelInvitation"></a>
-### func \(\*MockNotificationRepository\) [CancelInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L963>)
+### func \(\*MockNotificationRepository\) [CancelInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L966>)
 
 ```go
 func (m *MockNotificationRepository) CancelInvitation(invitationID, userID uint) error
@@ -18370,7 +18758,7 @@ func (m *MockNotificationRepository) CancelInvitation(invitationID, userID uint)
 
 
 <a name="MockNotificationRepository.CreateInvitation"></a>
-### func \(\*MockNotificationRepository\) [CreateInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L951>)
+### func \(\*MockNotificationRepository\) [CreateInvitation](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L954>)
 
 ```go
 func (m *MockNotificationRepository) CreateInvitation(householdID, inviterID uint, email string) (dbModel.HouseholdInvitation, error)
@@ -18379,7 +18767,7 @@ func (m *MockNotificationRepository) CreateInvitation(householdID, inviterID uin
 
 
 <a name="MockNotificationRepository.DeleteMailDigestUnsubscribeToken"></a>
-### func \(\*MockNotificationRepository\) [DeleteMailDigestUnsubscribeToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1027>)
+### func \(\*MockNotificationRepository\) [DeleteMailDigestUnsubscribeToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1030>)
 
 ```go
 func (m *MockNotificationRepository) DeleteMailDigestUnsubscribeToken(token string) error
@@ -18388,7 +18776,7 @@ func (m *MockNotificationRepository) DeleteMailDigestUnsubscribeToken(token stri
 
 
 <a name="MockNotificationRepository.DeleteWebPushSubscription"></a>
-### func \(\*MockNotificationRepository\) [DeleteWebPushSubscription](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1015>)
+### func \(\*MockNotificationRepository\) [DeleteWebPushSubscription](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1018>)
 
 ```go
 func (m *MockNotificationRepository) DeleteWebPushSubscription(userID uint) error
@@ -18397,7 +18785,7 @@ func (m *MockNotificationRepository) DeleteWebPushSubscription(userID uint) erro
 
 
 <a name="MockNotificationRepository.FindUserByTelegramLinkToken"></a>
-### func \(\*MockNotificationRepository\) [FindUserByTelegramLinkToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L997>)
+### func \(\*MockNotificationRepository\) [FindUserByTelegramLinkToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1000>)
 
 ```go
 func (m *MockNotificationRepository) FindUserByTelegramLinkToken(token string) (authentication.User, error)
@@ -18406,7 +18794,7 @@ func (m *MockNotificationRepository) FindUserByTelegramLinkToken(token string) (
 
 
 <a name="MockNotificationRepository.GenerateMailDigestUnsubscribeToken"></a>
-### func \(\*MockNotificationRepository\) [GenerateMailDigestUnsubscribeToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1021>)
+### func \(\*MockNotificationRepository\) [GenerateMailDigestUnsubscribeToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1024>)
 
 ```go
 func (m *MockNotificationRepository) GenerateMailDigestUnsubscribeToken(userID uint) (string, error)
@@ -18415,7 +18803,7 @@ func (m *MockNotificationRepository) GenerateMailDigestUnsubscribeToken(userID u
 
 
 <a name="MockNotificationRepository.GetAllUsersWithTelegramBotToken"></a>
-### func \(\*MockNotificationRepository\) [GetAllUsersWithTelegramBotToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1009>)
+### func \(\*MockNotificationRepository\) [GetAllUsersWithTelegramBotToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1012>)
 
 ```go
 func (m *MockNotificationRepository) GetAllUsersWithTelegramBotToken() ([]authentication.User, error)
@@ -18424,7 +18812,7 @@ func (m *MockNotificationRepository) GetAllUsersWithTelegramBotToken() ([]authen
 
 
 <a name="MockNotificationRepository.GetHouseholdByID"></a>
-### func \(\*MockNotificationRepository\) [GetHouseholdByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L969>)
+### func \(\*MockNotificationRepository\) [GetHouseholdByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L972>)
 
 ```go
 func (m *MockNotificationRepository) GetHouseholdByID(householdID uint) (dbModel.Household, error)
@@ -18433,7 +18821,7 @@ func (m *MockNotificationRepository) GetHouseholdByID(householdID uint) (dbModel
 
 
 <a name="MockNotificationRepository.GetHouseholdMembersMailAddressesByID"></a>
-### func \(\*MockNotificationRepository\) [GetHouseholdMembersMailAddressesByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L944>)
+### func \(\*MockNotificationRepository\) [GetHouseholdMembersMailAddressesByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L947>)
 
 ```go
 func (m *MockNotificationRepository) GetHouseholdMembersMailAddressesByID(householdID uint) ([]string, error)
@@ -18442,7 +18830,7 @@ func (m *MockNotificationRepository) GetHouseholdMembersMailAddressesByID(househ
 
 
 <a name="MockNotificationRepository.GetHouseholdMembersNotificationPreferences"></a>
-### func \(\*MockNotificationRepository\) [GetHouseholdMembersNotificationPreferences](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L947>)
+### func \(\*MockNotificationRepository\) [GetHouseholdMembersNotificationPreferences](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L950>)
 
 ```go
 func (m *MockNotificationRepository) GetHouseholdMembersNotificationPreferences(householdID uint) ([]models.NotificationRecipientInfo, error)
@@ -18451,7 +18839,7 @@ func (m *MockNotificationRepository) GetHouseholdMembersNotificationPreferences(
 
 
 <a name="MockNotificationRepository.GetHouseholdsWithMailDigestEnabled"></a>
-### func \(\*MockNotificationRepository\) [GetHouseholdsWithMailDigestEnabled](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1030>)
+### func \(\*MockNotificationRepository\) [GetHouseholdsWithMailDigestEnabled](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1033>)
 
 ```go
 func (m *MockNotificationRepository) GetHouseholdsWithMailDigestEnabled() ([]models.HouseholdMailDigestTarget, error)
@@ -18460,7 +18848,7 @@ func (m *MockNotificationRepository) GetHouseholdsWithMailDigestEnabled() ([]mod
 
 
 <a name="MockNotificationRepository.GetHouseholdsWithMonthlyWasteReportEnabled"></a>
-### func \(\*MockNotificationRepository\) [GetHouseholdsWithMonthlyWasteReportEnabled](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L982>)
+### func \(\*MockNotificationRepository\) [GetHouseholdsWithMonthlyWasteReportEnabled](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L985>)
 
 ```go
 func (m *MockNotificationRepository) GetHouseholdsWithMonthlyWasteReportEnabled() ([]models.HouseholdReportTarget, error)
@@ -18469,7 +18857,7 @@ func (m *MockNotificationRepository) GetHouseholdsWithMonthlyWasteReportEnabled(
 
 
 <a name="MockNotificationRepository.GetInvitationByToken"></a>
-### func \(\*MockNotificationRepository\) [GetInvitationByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L957>)
+### func \(\*MockNotificationRepository\) [GetInvitationByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L960>)
 
 ```go
 func (m *MockNotificationRepository) GetInvitationByToken(token string) (dbModel.HouseholdInvitation, error)
@@ -18478,7 +18866,7 @@ func (m *MockNotificationRepository) GetInvitationByToken(token string) (dbModel
 
 
 <a name="MockNotificationRepository.GetInvitationsForHousehold"></a>
-### func \(\*MockNotificationRepository\) [GetInvitationsForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L954>)
+### func \(\*MockNotificationRepository\) [GetInvitationsForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L957>)
 
 ```go
 func (m *MockNotificationRepository) GetInvitationsForHousehold(householdID, inviterID uint) ([]dbModel.HouseholdInvitation, error)
@@ -18487,7 +18875,7 @@ func (m *MockNotificationRepository) GetInvitationsForHousehold(householdID, inv
 
 
 <a name="MockNotificationRepository.GetMaxNotificationThresholdDays"></a>
-### func \(\*MockNotificationRepository\) [GetMaxNotificationThresholdDays](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L943>)
+### func \(\*MockNotificationRepository\) [GetMaxNotificationThresholdDays](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L946>)
 
 ```go
 func (m *MockNotificationRepository) GetMaxNotificationThresholdDays() int
@@ -18496,7 +18884,7 @@ func (m *MockNotificationRepository) GetMaxNotificationThresholdDays() int
 
 
 <a name="MockNotificationRepository.GetOnboardingState"></a>
-### func \(\*MockNotificationRepository\) [GetOnboardingState](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L988>)
+### func \(\*MockNotificationRepository\) [GetOnboardingState](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L991>)
 
 ```go
 func (m *MockNotificationRepository) GetOnboardingState(userID uint) (dbModel.OnboardingState, error)
@@ -18505,7 +18893,7 @@ func (m *MockNotificationRepository) GetOnboardingState(userID uint) (dbModel.On
 
 
 <a name="MockNotificationRepository.GetPendingInvitationsNotSent"></a>
-### func \(\*MockNotificationRepository\) [GetPendingInvitationsNotSent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L972>)
+### func \(\*MockNotificationRepository\) [GetPendingInvitationsNotSent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L975>)
 
 ```go
 func (m *MockNotificationRepository) GetPendingInvitationsNotSent(retryInterval time.Duration) ([]dbModel.HouseholdInvitation, error)
@@ -18514,7 +18902,7 @@ func (m *MockNotificationRepository) GetPendingInvitationsNotSent(retryInterval 
 
 
 <a name="MockNotificationRepository.GetProductsExpiredAndNotificationPending"></a>
-### func \(\*MockNotificationRepository\) [GetProductsExpiredAndNotificationPending](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L940>)
+### func \(\*MockNotificationRepository\) [GetProductsExpiredAndNotificationPending](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L943>)
 
 ```go
 func (m *MockNotificationRepository) GetProductsExpiredAndNotificationPending(sleepInterval time.Duration, maxLookAheadDays int) ([]dbModel.Product, error)
@@ -18523,7 +18911,7 @@ func (m *MockNotificationRepository) GetProductsExpiredAndNotificationPending(sl
 
 
 <a name="MockNotificationRepository.GetPublicHouseholds"></a>
-### func \(\*MockNotificationRepository\) [GetPublicHouseholds](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L994>)
+### func \(\*MockNotificationRepository\) [GetPublicHouseholds](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L997>)
 
 ```go
 func (m *MockNotificationRepository) GetPublicHouseholds(excludeHouseholdID uint) ([]dbModel.HouseholdWithMemberCount, error)
@@ -18532,7 +18920,7 @@ func (m *MockNotificationRepository) GetPublicHouseholds(excludeHouseholdID uint
 
 
 <a name="MockNotificationRepository.GetUserByID"></a>
-### func \(\*MockNotificationRepository\) [GetUserByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L966>)
+### func \(\*MockNotificationRepository\) [GetUserByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L969>)
 
 ```go
 func (m *MockNotificationRepository) GetUserByID(userID uint) (authentication.User, error)
@@ -18541,7 +18929,7 @@ func (m *MockNotificationRepository) GetUserByID(userID uint) (authentication.Us
 
 
 <a name="MockNotificationRepository.GetUserByMailDigestUnsubscribeToken"></a>
-### func \(\*MockNotificationRepository\) [GetUserByMailDigestUnsubscribeToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1024>)
+### func \(\*MockNotificationRepository\) [GetUserByMailDigestUnsubscribeToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1027>)
 
 ```go
 func (m *MockNotificationRepository) GetUserByMailDigestUnsubscribeToken(token string) (authentication.User, error)
@@ -18550,7 +18938,7 @@ func (m *MockNotificationRepository) GetUserByMailDigestUnsubscribeToken(token s
 
 
 <a name="MockNotificationRepository.GetVAPIDKeys"></a>
-### func \(\*MockNotificationRepository\) [GetVAPIDKeys](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1018>)
+### func \(\*MockNotificationRepository\) [GetVAPIDKeys](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1021>)
 
 ```go
 func (m *MockNotificationRepository) GetVAPIDKeys() (publicKey, privateKey string, err error)
@@ -18559,7 +18947,7 @@ func (m *MockNotificationRepository) GetVAPIDKeys() (publicKey, privateKey strin
 
 
 <a name="MockNotificationRepository.GetWasteStatsForHousehold"></a>
-### func \(\*MockNotificationRepository\) [GetWasteStatsForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L985>)
+### func \(\*MockNotificationRepository\) [GetWasteStatsForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L988>)
 
 ```go
 func (m *MockNotificationRepository) GetWasteStatsForHousehold(householdID uint, month time.Time) (models.WasteStats, error)
@@ -18568,7 +18956,7 @@ func (m *MockNotificationRepository) GetWasteStatsForHousehold(householdID uint,
 
 
 <a name="MockNotificationRepository.MarkHouseholdStepDone"></a>
-### func \(\*MockNotificationRepository\) [MarkHouseholdStepDone](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L992>)
+### func \(\*MockNotificationRepository\) [MarkHouseholdStepDone](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L995>)
 
 ```go
 func (m *MockNotificationRepository) MarkHouseholdStepDone(userID uint) error
@@ -18577,7 +18965,7 @@ func (m *MockNotificationRepository) MarkHouseholdStepDone(userID uint) error
 
 
 <a name="MockNotificationRepository.MarkInvitationSendFailed"></a>
-### func \(\*MockNotificationRepository\) [MarkInvitationSendFailed](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L979>)
+### func \(\*MockNotificationRepository\) [MarkInvitationSendFailed](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L982>)
 
 ```go
 func (m *MockNotificationRepository) MarkInvitationSendFailed(invitationID uint) error
@@ -18586,7 +18974,7 @@ func (m *MockNotificationRepository) MarkInvitationSendFailed(invitationID uint)
 
 
 <a name="MockNotificationRepository.MarkInvitationSent"></a>
-### func \(\*MockNotificationRepository\) [MarkInvitationSent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L975>)
+### func \(\*MockNotificationRepository\) [MarkInvitationSent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L978>)
 
 ```go
 func (m *MockNotificationRepository) MarkInvitationSent(invitationID uint) error
@@ -18595,7 +18983,7 @@ func (m *MockNotificationRepository) MarkInvitationSent(invitationID uint) error
 
 
 <a name="MockNotificationRepository.MarkInvitationSentTx"></a>
-### func \(\*MockNotificationRepository\) [MarkInvitationSentTx](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L976>)
+### func \(\*MockNotificationRepository\) [MarkInvitationSentTx](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L979>)
 
 ```go
 func (m *MockNotificationRepository) MarkInvitationSentTx(tx *gorm.DB, invitationID uint) error
@@ -18604,7 +18992,7 @@ func (m *MockNotificationRepository) MarkInvitationSentTx(tx *gorm.DB, invitatio
 
 
 <a name="MockNotificationRepository.MarkNotificationsSetup"></a>
-### func \(\*MockNotificationRepository\) [MarkNotificationsSetup](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L991>)
+### func \(\*MockNotificationRepository\) [MarkNotificationsSetup](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L994>)
 
 ```go
 func (m *MockNotificationRepository) MarkNotificationsSetup(userID uint) error
@@ -18613,7 +19001,7 @@ func (m *MockNotificationRepository) MarkNotificationsSetup(userID uint) error
 
 
 <a name="MockNotificationRepository.MarkOnboardingComplete"></a>
-### func \(\*MockNotificationRepository\) [MarkOnboardingComplete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L993>)
+### func \(\*MockNotificationRepository\) [MarkOnboardingComplete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L996>)
 
 ```go
 func (m *MockNotificationRepository) MarkOnboardingComplete(userID uint) error
@@ -18622,7 +19010,7 @@ func (m *MockNotificationRepository) MarkOnboardingComplete(userID uint) error
 
 
 <a name="MockNotificationRepository.SaveWebPushSubscription"></a>
-### func \(\*MockNotificationRepository\) [SaveWebPushSubscription](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1012>)
+### func \(\*MockNotificationRepository\) [SaveWebPushSubscription](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1015>)
 
 ```go
 func (m *MockNotificationRepository) SaveWebPushSubscription(userID uint, subscriptionJSON string) error
@@ -18631,7 +19019,7 @@ func (m *MockNotificationRepository) SaveWebPushSubscription(userID uint, subscr
 
 
 <a name="MockNotificationRepository.SetProductNotifiedAt"></a>
-### func \(\*MockNotificationRepository\) [SetProductNotifiedAt](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L950>)
+### func \(\*MockNotificationRepository\) [SetProductNotifiedAt](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L953>)
 
 ```go
 func (m *MockNotificationRepository) SetProductNotifiedAt(productID uint) error
@@ -18640,7 +19028,7 @@ func (m *MockNotificationRepository) SetProductNotifiedAt(productID uint) error
 
 
 <a name="MockNotificationRepository.SetTelegramBotUsername"></a>
-### func \(\*MockNotificationRepository\) [SetTelegramBotUsername](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1006>)
+### func \(\*MockNotificationRepository\) [SetTelegramBotUsername](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1009>)
 
 ```go
 func (m *MockNotificationRepository) SetTelegramBotUsername(userID uint, username string) error
@@ -18649,7 +19037,7 @@ func (m *MockNotificationRepository) SetTelegramBotUsername(userID uint, usernam
 
 
 <a name="MockNotificationRepository.SetTelegramChatID"></a>
-### func \(\*MockNotificationRepository\) [SetTelegramChatID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1000>)
+### func \(\*MockNotificationRepository\) [SetTelegramChatID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1003>)
 
 ```go
 func (m *MockNotificationRepository) SetTelegramChatID(userID uint, chatID string) error
@@ -18658,7 +19046,7 @@ func (m *MockNotificationRepository) SetTelegramChatID(userID uint, chatID strin
 
 
 <a name="MockNotificationRepository.SetTelegramLinkToken"></a>
-### func \(\*MockNotificationRepository\) [SetTelegramLinkToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1003>)
+### func \(\*MockNotificationRepository\) [SetTelegramLinkToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1006>)
 
 ```go
 func (m *MockNotificationRepository) SetTelegramLinkToken(userID uint, token string) error
@@ -18667,7 +19055,7 @@ func (m *MockNotificationRepository) SetTelegramLinkToken(userID uint, token str
 
 
 <a name="MockPATRepository"></a>
-## type [MockPATRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L739-L743>)
+## type [MockPATRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L742-L746>)
 
 MockPATRepository is a configurable in\-memory stub for PATRepositoryInterface.
 
@@ -18680,7 +19068,7 @@ type MockPATRepository struct {
 ```
 
 <a name="MockPATRepository.CreatePAT"></a>
-### func \(\*MockPATRepository\) [CreatePAT](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L745>)
+### func \(\*MockPATRepository\) [CreatePAT](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L748>)
 
 ```go
 func (m *MockPATRepository) CreatePAT(userID uint, name, tokenHash string, expiresAt *time.Time, scopes string) (*authentication.PersonalAccessToken, error)
@@ -18689,7 +19077,7 @@ func (m *MockPATRepository) CreatePAT(userID uint, name, tokenHash string, expir
 
 
 <a name="MockPATRepository.DeletePAT"></a>
-### func \(\*MockPATRepository\) [DeletePAT](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L757>)
+### func \(\*MockPATRepository\) [DeletePAT](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L760>)
 
 ```go
 func (m *MockPATRepository) DeletePAT(patID, userID uint) error
@@ -18698,7 +19086,7 @@ func (m *MockPATRepository) DeletePAT(patID, userID uint) error
 
 
 <a name="MockPATRepository.GetPATByID"></a>
-### func \(\*MockPATRepository\) [GetPATByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L754>)
+### func \(\*MockPATRepository\) [GetPATByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L757>)
 
 ```go
 func (m *MockPATRepository) GetPATByID(patID uint) (*authentication.PersonalAccessToken, error)
@@ -18707,7 +19095,7 @@ func (m *MockPATRepository) GetPATByID(patID uint) (*authentication.PersonalAcce
 
 
 <a name="MockPATRepository.GetPATByTokenHash"></a>
-### func \(\*MockPATRepository\) [GetPATByTokenHash](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L748>)
+### func \(\*MockPATRepository\) [GetPATByTokenHash](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L751>)
 
 ```go
 func (m *MockPATRepository) GetPATByTokenHash(tokenHash string) (*authentication.PersonalAccessToken, error)
@@ -18716,7 +19104,7 @@ func (m *MockPATRepository) GetPATByTokenHash(tokenHash string) (*authentication
 
 
 <a name="MockPATRepository.GetPATsByUserID"></a>
-### func \(\*MockPATRepository\) [GetPATsByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L751>)
+### func \(\*MockPATRepository\) [GetPATsByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L754>)
 
 ```go
 func (m *MockPATRepository) GetPATsByUserID(userID uint) ([]authentication.PersonalAccessToken, error)
@@ -18725,10 +19113,131 @@ func (m *MockPATRepository) GetPATsByUserID(userID uint) ([]authentication.Perso
 
 
 <a name="MockPATRepository.UpdateLastUsed"></a>
-### func \(\*MockPATRepository\) [UpdateLastUsed](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L758>)
+### func \(\*MockPATRepository\) [UpdateLastUsed](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L761>)
 
 ```go
 func (m *MockPATRepository) UpdateLastUsed(patID uint) error
+```
+
+
+
+<a name="MockPantryShareTokenRepository"></a>
+## type [MockPantryShareTokenRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1089-L1093>)
+
+MockPantryShareTokenRepository is a configurable in\-memory stub for PantryShareTokenRepositoryInterface.
+
+```go
+type MockPantryShareTokenRepository struct {
+    PantryShareToken  authentication.PantryShareToken
+    PantryShareTokens []authentication.PantryShareToken
+    Err               error
+}
+```
+
+<a name="MockPantryShareTokenRepository.CountByHouseholdID"></a>
+### func \(\*MockPantryShareTokenRepository\) [CountByHouseholdID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1116>)
+
+```go
+func (m *MockPantryShareTokenRepository) CountByHouseholdID(householdID uint) (int64, error)
+```
+
+
+
+<a name="MockPantryShareTokenRepository.Create"></a>
+### func \(\*MockPantryShareTokenRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1101>)
+
+```go
+func (m *MockPantryShareTokenRepository) Create(pst *authentication.PantryShareToken) error
+```
+
+
+
+<a name="MockPantryShareTokenRepository.CreateWithLimitCheck"></a>
+### func \(\*MockPantryShareTokenRepository\) [CreateWithLimitCheck](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1102>)
+
+```go
+func (m *MockPantryShareTokenRepository) CreateWithLimitCheck(pst *authentication.PantryShareToken, maxLinks int) error
+```
+
+
+
+<a name="MockPantryShareTokenRepository.DeleteByID"></a>
+### func \(\*MockPantryShareTokenRepository\) [DeleteByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1109>)
+
+```go
+func (m *MockPantryShareTokenRepository) DeleteByID(id uint, userID uint) error
+```
+
+
+
+<a name="MockPantryShareTokenRepository.DeleteByStorageLocationID"></a>
+### func \(\*MockPantryShareTokenRepository\) [DeleteByStorageLocationID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1120>)
+
+```go
+func (m *MockPantryShareTokenRepository) DeleteByStorageLocationID(storageLocationID uint) error
+```
+
+
+
+<a name="MockPantryShareTokenRepository.DeleteByUserID"></a>
+### func \(\*MockPantryShareTokenRepository\) [DeleteByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1119>)
+
+```go
+func (m *MockPantryShareTokenRepository) DeleteByUserID(userID uint) error
+```
+
+
+
+<a name="MockPantryShareTokenRepository.GetByID"></a>
+### func \(\*MockPantryShareTokenRepository\) [GetByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1098>)
+
+```go
+func (m *MockPantryShareTokenRepository) GetByID(id uint, userID uint) (authentication.PantryShareToken, error)
+```
+
+
+
+<a name="MockPantryShareTokenRepository.GetByToken"></a>
+### func \(\*MockPantryShareTokenRepository\) [GetByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1095>)
+
+```go
+func (m *MockPantryShareTokenRepository) GetByToken(token string) (authentication.PantryShareToken, error)
+```
+
+
+
+<a name="MockPantryShareTokenRepository.ListByHouseholdID"></a>
+### func \(\*MockPantryShareTokenRepository\) [ListByHouseholdID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1113>)
+
+```go
+func (m *MockPantryShareTokenRepository) ListByHouseholdID(householdID uint) ([]authentication.PantryShareToken, error)
+```
+
+
+
+<a name="MockPantryShareTokenRepository.ListByUserID"></a>
+### func \(\*MockPantryShareTokenRepository\) [ListByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1110>)
+
+```go
+func (m *MockPantryShareTokenRepository) ListByUserID(userID uint) ([]authentication.PantryShareToken, error)
+```
+
+
+
+<a name="MockPantryShareTokenRepository.RotateToken"></a>
+### func \(\*MockPantryShareTokenRepository\) [RotateToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1106>)
+
+```go
+func (m *MockPantryShareTokenRepository) RotateToken(id uint, userID uint, oldToken string, newToken string, newExpiry time.Time) (bool, error)
+```
+
+
+
+<a name="MockPantryShareTokenRepository.Update"></a>
+### func \(\*MockPantryShareTokenRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1105>)
+
+```go
+func (m *MockPantryShareTokenRepository) Update(pst *authentication.PantryShareToken) error
 ```
 
 
@@ -18796,7 +19305,7 @@ type MockProductRepository struct {
 ```
 
 <a name="MockProductRepository.BulkConsumeProducts"></a>
-### func \(\*MockProductRepository\) [BulkConsumeProducts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L368>)
+### func \(\*MockProductRepository\) [BulkConsumeProducts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L371>)
 
 ```go
 func (m *MockProductRepository) BulkConsumeProducts(productIDs []uint, userID uint) []database.BulkOperationError
@@ -18814,7 +19323,7 @@ func (m *MockProductRepository) BulkRestoreProducts(productIDs []uint, userID ui
 
 
 <a name="MockProductRepository.BulkWasteProducts"></a>
-### func \(\*MockProductRepository\) [BulkWasteProducts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L371>)
+### func \(\*MockProductRepository\) [BulkWasteProducts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L374>)
 
 ```go
 func (m *MockProductRepository) BulkWasteProducts(productIDs []uint, userID uint, cause string) []database.BulkOperationError
@@ -18823,7 +19332,7 @@ func (m *MockProductRepository) BulkWasteProducts(productIDs []uint, userID uint
 
 
 <a name="MockProductRepository.ConsumeProduct"></a>
-### func \(\*MockProductRepository\) [ConsumeProduct](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L317>)
+### func \(\*MockProductRepository\) [ConsumeProduct](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L320>)
 
 ```go
 func (m *MockProductRepository) ConsumeProduct(productID, userID uint) error
@@ -18832,7 +19341,7 @@ func (m *MockProductRepository) ConsumeProduct(productID, userID uint) error
 
 
 <a name="MockProductRepository.ConsumeProductPartial"></a>
-### func \(\*MockProductRepository\) [ConsumeProductPartial](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L318>)
+### func \(\*MockProductRepository\) [ConsumeProductPartial](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L321>)
 
 ```go
 func (m *MockProductRepository) ConsumeProductPartial(product *dbModel.Product, amount int, mutationID *string) (int, bool, bool, error)
@@ -18949,7 +19458,7 @@ func (m *MockProductRepository) GetArchivedProductsCount(userID uint) (int, erro
 
 
 <a name="MockProductRepository.GetConsumedSamples"></a>
-### func \(\*MockProductRepository\) [GetConsumedSamples](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L314>)
+### func \(\*MockProductRepository\) [GetConsumedSamples](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L317>)
 
 ```go
 func (m *MockProductRepository) GetConsumedSamples(householdID, userID uint, barcode, name string, since time.Time) ([]dbModel.Product, error)
@@ -18985,7 +19494,7 @@ func (m *MockProductRepository) GetExpiringProductsByHousehold(householdID uint,
 
 
 <a name="MockProductRepository.GetExpiringProductsForMailDigest"></a>
-### func \(\*MockProductRepository\) [GetExpiringProductsForMailDigest](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L311>)
+### func \(\*MockProductRepository\) [GetExpiringProductsForMailDigest](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L314>)
 
 ```go
 func (m *MockProductRepository) GetExpiringProductsForMailDigest(householdID uint) (database.MailDigestProductGroup, error)
@@ -19173,8 +19682,17 @@ func (m *MockProductRepository) GetProductsExpired(userID uint) ([]*dbModel.Prod
 
 
 
+<a name="MockProductRepository.GetSharedProductsByHousehold"></a>
+### func \(\*MockProductRepository\) [GetSharedProductsByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L308>)
+
+```go
+func (m *MockProductRepository) GetSharedProductsByHousehold(householdID uint, storageLocationID *uint) ([]dbModel.Product, error)
+```
+
+
+
 <a name="MockProductRepository.GetSubThresholdProducts"></a>
-### func \(\*MockProductRepository\) [GetSubThresholdProducts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L308>)
+### func \(\*MockProductRepository\) [GetSubThresholdProducts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L311>)
 
 ```go
 func (m *MockProductRepository) GetSubThresholdProducts(userID uint) ([]dbModel.Product, error)
@@ -19300,7 +19818,7 @@ func (m *MockProductRepository) ListProductsWithoutPackSize(afterID uint, limit 
 
 
 <a name="MockProductRepository.MarkProductOpened"></a>
-### func \(\*MockProductRepository\) [MarkProductOpened](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L360>)
+### func \(\*MockProductRepository\) [MarkProductOpened](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L363>)
 
 ```go
 func (m *MockProductRepository) MarkProductOpened(productID, userID uint, openedAt time.Time, force bool) (dbModel.Product, *time.Time, bool, error)
@@ -19309,7 +19827,7 @@ func (m *MockProductRepository) MarkProductOpened(productID, userID uint, opened
 
 
 <a name="MockProductRepository.PurgeArchivedProducts"></a>
-### func \(\*MockProductRepository\) [PurgeArchivedProducts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L374>)
+### func \(\*MockProductRepository\) [PurgeArchivedProducts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L377>)
 
 ```go
 func (m *MockProductRepository) PurgeArchivedProducts(olderThan time.Time) (int64, error)
@@ -19417,7 +19935,7 @@ func (m *MockProductRepository) UserHasProductAccess(userID uint, productID int)
 
 
 <a name="MockProductRepository.WasteProduct"></a>
-### func \(\*MockProductRepository\) [WasteProduct](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L337>)
+### func \(\*MockProductRepository\) [WasteProduct](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L340>)
 
 ```go
 func (m *MockProductRepository) WasteProduct(productID, userID uint, cause string) error
@@ -19426,7 +19944,7 @@ func (m *MockProductRepository) WasteProduct(productID, userID uint, cause strin
 
 
 <a name="MockProductRepository.WasteProductPartial"></a>
-### func \(\*MockProductRepository\) [WasteProductPartial](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L340>)
+### func \(\*MockProductRepository\) [WasteProductPartial](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L343>)
 
 ```go
 func (m *MockProductRepository) WasteProductPartial(product *dbModel.Product, amount int, mutationID *string, cause string) (int, bool, bool, error)
@@ -19435,7 +19953,7 @@ func (m *MockProductRepository) WasteProductPartial(product *dbModel.Product, am
 
 
 <a name="MockRecipeCacheRepository"></a>
-## type [MockRecipeCacheRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L858-L867>)
+## type [MockRecipeCacheRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L861-L870>)
 
 MockRecipeCacheRepository is a configurable in\-memory stub for RecipeCacheRepositoryInterface.
 
@@ -19453,7 +19971,7 @@ type MockRecipeCacheRepository struct {
 ```
 
 <a name="MockRecipeCacheRepository.CleanupExpiredCaches"></a>
-### func \(\*MockRecipeCacheRepository\) [CleanupExpiredCaches](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L880>)
+### func \(\*MockRecipeCacheRepository\) [CleanupExpiredCaches](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L883>)
 
 ```go
 func (m *MockRecipeCacheRepository) CleanupExpiredCaches() error
@@ -19462,7 +19980,7 @@ func (m *MockRecipeCacheRepository) CleanupExpiredCaches() error
 
 
 <a name="MockRecipeCacheRepository.CreateCache"></a>
-### func \(\*MockRecipeCacheRepository\) [CreateCache](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L872>)
+### func \(\*MockRecipeCacheRepository\) [CreateCache](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L875>)
 
 ```go
 func (m *MockRecipeCacheRepository) CreateCache(cache *dbModel.RecipeCache) error
@@ -19471,7 +19989,7 @@ func (m *MockRecipeCacheRepository) CreateCache(cache *dbModel.RecipeCache) erro
 
 
 <a name="MockRecipeCacheRepository.GetCacheByQueryHash"></a>
-### func \(\*MockRecipeCacheRepository\) [GetCacheByQueryHash](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L869>)
+### func \(\*MockRecipeCacheRepository\) [GetCacheByQueryHash](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L872>)
 
 ```go
 func (m *MockRecipeCacheRepository) GetCacheByQueryHash(hash string) (dbModel.RecipeCache, error)
@@ -19480,7 +19998,7 @@ func (m *MockRecipeCacheRepository) GetCacheByQueryHash(hash string) (dbModel.Re
 
 
 <a name="MockRecipeCacheRepository.HasPopulatedCache"></a>
-### func \(\*MockRecipeCacheRepository\) [HasPopulatedCache](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L876>)
+### func \(\*MockRecipeCacheRepository\) [HasPopulatedCache](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L879>)
 
 ```go
 func (m *MockRecipeCacheRepository) HasPopulatedCache(hash string) (bool, error)
@@ -19489,7 +20007,7 @@ func (m *MockRecipeCacheRepository) HasPopulatedCache(hash string) (bool, error)
 
 
 <a name="MockRecipeCacheRepository.UpdateCacheHit"></a>
-### func \(\*MockRecipeCacheRepository\) [UpdateCacheHit](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L879>)
+### func \(\*MockRecipeCacheRepository\) [UpdateCacheHit](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L882>)
 
 ```go
 func (m *MockRecipeCacheRepository) UpdateCacheHit(hash string) error
@@ -19498,7 +20016,7 @@ func (m *MockRecipeCacheRepository) UpdateCacheHit(hash string) error
 
 
 <a name="MockRecipeRepository"></a>
-## type [MockRecipeRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L885-L889>)
+## type [MockRecipeRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L888-L892>)
 
 MockRecipeRepository is a configurable in\-memory stub for RecipeRepositoryInterface.
 
@@ -19511,7 +20029,7 @@ type MockRecipeRepository struct {
 ```
 
 <a name="MockRecipeRepository.Create"></a>
-### func \(\*MockRecipeRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L891>)
+### func \(\*MockRecipeRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L894>)
 
 ```go
 func (m *MockRecipeRepository) Create(recipe *dbModel.Recipe) error
@@ -19520,7 +20038,7 @@ func (m *MockRecipeRepository) Create(recipe *dbModel.Recipe) error
 
 
 <a name="MockRecipeRepository.Delete"></a>
-### func \(\*MockRecipeRepository\) [Delete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L899>)
+### func \(\*MockRecipeRepository\) [Delete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L902>)
 
 ```go
 func (m *MockRecipeRepository) Delete(id, householdID uint) error
@@ -19529,7 +20047,7 @@ func (m *MockRecipeRepository) Delete(id, householdID uint) error
 
 
 <a name="MockRecipeRepository.GetByID"></a>
-### func \(\*MockRecipeRepository\) [GetByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L892>)
+### func \(\*MockRecipeRepository\) [GetByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L895>)
 
 ```go
 func (m *MockRecipeRepository) GetByID(id, householdID uint) (*dbModel.Recipe, error)
@@ -19538,7 +20056,7 @@ func (m *MockRecipeRepository) GetByID(id, householdID uint) (*dbModel.Recipe, e
 
 
 <a name="MockRecipeRepository.ListByHousehold"></a>
-### func \(\*MockRecipeRepository\) [ListByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L895>)
+### func \(\*MockRecipeRepository\) [ListByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L898>)
 
 ```go
 func (m *MockRecipeRepository) ListByHousehold(householdID uint) ([]dbModel.Recipe, error)
@@ -19547,7 +20065,7 @@ func (m *MockRecipeRepository) ListByHousehold(householdID uint) ([]dbModel.Reci
 
 
 <a name="MockRecipeRepository.Update"></a>
-### func \(\*MockRecipeRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L898>)
+### func \(\*MockRecipeRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L901>)
 
 ```go
 func (m *MockRecipeRepository) Update(recipe *dbModel.Recipe) error
@@ -19556,7 +20074,7 @@ func (m *MockRecipeRepository) Update(recipe *dbModel.Recipe) error
 
 
 <a name="MockRepositoryContainer"></a>
-## type [MockRepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1234-L1261>)
+## type [MockRepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1275-L1303>)
 
 MockRepositoryContainer holds mock implementations of all repository interfaces.
 
@@ -19588,13 +20106,14 @@ type MockRepositoryContainer struct {
     Streaks               *MockStreakRepository
     ExpiryScan            *MockExpiryScanRepository
     CalendarTokens        *MockCalendarTokenRepository
+    PantryShareTokens     *MockPantryShareTokenRepository
     HouseholdIntegrations *MockHouseholdIntegrationRepository
     ShoppingListSyncRefs  *MockShoppingListItemSyncRefRepository
 }
 ```
 
 <a name="NewMockRepositoryContainer"></a>
-### func [NewMockRepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1271>)
+### func [NewMockRepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1313>)
 
 ```go
 func NewMockRepositoryContainer() *MockRepositoryContainer
@@ -19605,7 +20124,7 @@ NewMockRepositoryContainer creates a MockRepositoryContainer with all mocks init
 Every product domain gets its own mock instance. They share one type, so a single mock satisfies every product interface, but they do not share state: an error injected into one domain stays in that domain. A shared instance would make "the list query fails" indistinguishable from "the stats query fails", and a test could pass because an unrelated domain happened to fail too.
 
 <a name="MockRepositoryContainer.ToRepositoryContainer"></a>
-### func \(\*MockRepositoryContainer\) [ToRepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1304>)
+### func \(\*MockRepositoryContainer\) [ToRepositoryContainer](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1347>)
 
 ```go
 func (m *MockRepositoryContainer) ToRepositoryContainer() *database.RepositoryContainer
@@ -19614,7 +20133,7 @@ func (m *MockRepositoryContainer) ToRepositoryContainer() *database.RepositoryCo
 ToRepositoryContainer converts the mock container to a database.RepositoryContainer suitable for injection into the Gin context via ctx.Set\(util.ContextKeyRepos, ...\).
 
 <a name="MockSavingsRepository"></a>
-## type [MockSavingsRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L804-L809>)
+## type [MockSavingsRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L807-L812>)
 
 MockSavingsRepository is a configurable in\-memory stub for SavingsRepositoryInterface.
 
@@ -19628,7 +20147,7 @@ type MockSavingsRepository struct {
 ```
 
 <a name="MockSavingsRepository.GetSavingsStats"></a>
-### func \(\*MockSavingsRepository\) [GetSavingsStats](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L821>)
+### func \(\*MockSavingsRepository\) [GetSavingsStats](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L824>)
 
 ```go
 func (m *MockSavingsRepository) GetSavingsStats(householdID uint) (apiModel.SavingsStatsResponse, error)
@@ -19637,7 +20156,7 @@ func (m *MockSavingsRepository) GetSavingsStats(householdID uint) (apiModel.Savi
 
 
 <a name="MockSavingsRepository.LoadCategoryResolver"></a>
-### func \(\*MockSavingsRepository\) [LoadCategoryResolver](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L811>)
+### func \(\*MockSavingsRepository\) [LoadCategoryResolver](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L814>)
 
 ```go
 func (m *MockSavingsRepository) LoadCategoryResolver() (*database.CategoryResolver, error)
@@ -19646,7 +20165,7 @@ func (m *MockSavingsRepository) LoadCategoryResolver() (*database.CategoryResolv
 
 
 <a name="MockSavingsRepository.RecordSavingsEvent"></a>
-### func \(\*MockSavingsRepository\) [RecordSavingsEvent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L817>)
+### func \(\*MockSavingsRepository\) [RecordSavingsEvent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L820>)
 
 ```go
 func (m *MockSavingsRepository) RecordSavingsEvent(householdID uint, product *dbModel.Product, eventType string, cause string, resolver *database.CategoryResolver) error
@@ -19655,7 +20174,7 @@ func (m *MockSavingsRepository) RecordSavingsEvent(householdID uint, product *db
 
 
 <a name="MockShoppingListItemSyncRefRepository"></a>
-## type [MockShoppingListItemSyncRefRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1181-L1184>)
+## type [MockShoppingListItemSyncRefRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1222-L1225>)
 
 MockShoppingListItemSyncRefRepository mocks ShoppingListItemSyncRefRepository.
 
@@ -19667,7 +20186,7 @@ type MockShoppingListItemSyncRefRepository struct {
 ```
 
 <a name="MockShoppingListItemSyncRefRepository.DeleteByExternalID"></a>
-### func \(\*MockShoppingListItemSyncRefRepository\) [DeleteByExternalID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1217>)
+### func \(\*MockShoppingListItemSyncRefRepository\) [DeleteByExternalID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1258>)
 
 ```go
 func (m *MockShoppingListItemSyncRefRepository) DeleteByExternalID(householdID uint, provider, externalID string) error
@@ -19676,7 +20195,7 @@ func (m *MockShoppingListItemSyncRefRepository) DeleteByExternalID(householdID u
 
 
 <a name="MockShoppingListItemSyncRefRepository.DeleteByHouseholdAndProvider"></a>
-### func \(\*MockShoppingListItemSyncRefRepository\) [DeleteByHouseholdAndProvider](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1221>)
+### func \(\*MockShoppingListItemSyncRefRepository\) [DeleteByHouseholdAndProvider](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1262>)
 
 ```go
 func (m *MockShoppingListItemSyncRefRepository) DeleteByHouseholdAndProvider(householdID uint, provider string) error
@@ -19685,7 +20204,7 @@ func (m *MockShoppingListItemSyncRefRepository) DeleteByHouseholdAndProvider(hou
 
 
 <a name="MockShoppingListItemSyncRefRepository.DeleteByID"></a>
-### func \(\*MockShoppingListItemSyncRefRepository\) [DeleteByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1213>)
+### func \(\*MockShoppingListItemSyncRefRepository\) [DeleteByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1254>)
 
 ```go
 func (m *MockShoppingListItemSyncRefRepository) DeleteByID(id, householdID uint) error
@@ -19694,7 +20213,7 @@ func (m *MockShoppingListItemSyncRefRepository) DeleteByID(id, householdID uint)
 
 
 <a name="MockShoppingListItemSyncRefRepository.ListByHouseholdAndProvider"></a>
-### func \(\*MockShoppingListItemSyncRefRepository\) [ListByHouseholdAndProvider](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1186>)
+### func \(\*MockShoppingListItemSyncRefRepository\) [ListByHouseholdAndProvider](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1227>)
 
 ```go
 func (m *MockShoppingListItemSyncRefRepository) ListByHouseholdAndProvider(householdID uint, provider string) ([]dbModel.ShoppingListItemSyncRef, error)
@@ -19703,7 +20222,7 @@ func (m *MockShoppingListItemSyncRefRepository) ListByHouseholdAndProvider(house
 
 
 <a name="MockShoppingListItemSyncRefRepository.Upsert"></a>
-### func \(\*MockShoppingListItemSyncRefRepository\) [Upsert](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1199>)
+### func \(\*MockShoppingListItemSyncRefRepository\) [Upsert](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1240>)
 
 ```go
 func (m *MockShoppingListItemSyncRefRepository) Upsert(ref *dbModel.ShoppingListItemSyncRef) error
@@ -19712,7 +20231,7 @@ func (m *MockShoppingListItemSyncRefRepository) Upsert(ref *dbModel.ShoppingList
 
 
 <a name="MockStorageLocationRepository"></a>
-## type [MockStorageLocationRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L682-L686>)
+## type [MockStorageLocationRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L685-L689>)
 
 MockStorageLocationRepository is a configurable in\-memory stub for StorageLocationRepositoryInterface.
 
@@ -19725,7 +20244,7 @@ type MockStorageLocationRepository struct {
 ```
 
 <a name="MockStorageLocationRepository.Create"></a>
-### func \(\*MockStorageLocationRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L697>)
+### func \(\*MockStorageLocationRepository\) [Create](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L700>)
 
 ```go
 func (m *MockStorageLocationRepository) Create(userID uint, name, icon string, sortOrder int) (dbModel.StorageLocation, error)
@@ -19734,7 +20253,7 @@ func (m *MockStorageLocationRepository) Create(userID uint, name, icon string, s
 
 
 <a name="MockStorageLocationRepository.Delete"></a>
-### func \(\*MockStorageLocationRepository\) [Delete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L703>)
+### func \(\*MockStorageLocationRepository\) [Delete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L706>)
 
 ```go
 func (m *MockStorageLocationRepository) Delete(locationID, userID uint) error
@@ -19743,7 +20262,7 @@ func (m *MockStorageLocationRepository) Delete(locationID, userID uint) error
 
 
 <a name="MockStorageLocationRepository.GetByHousehold"></a>
-### func \(\*MockStorageLocationRepository\) [GetByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L688>)
+### func \(\*MockStorageLocationRepository\) [GetByHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L691>)
 
 ```go
 func (m *MockStorageLocationRepository) GetByHousehold(userID uint) ([]dbModel.StorageLocation, error)
@@ -19752,7 +20271,7 @@ func (m *MockStorageLocationRepository) GetByHousehold(userID uint) ([]dbModel.S
 
 
 <a name="MockStorageLocationRepository.GetByHouseholdID"></a>
-### func \(\*MockStorageLocationRepository\) [GetByHouseholdID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L691>)
+### func \(\*MockStorageLocationRepository\) [GetByHouseholdID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L694>)
 
 ```go
 func (m *MockStorageLocationRepository) GetByHouseholdID(householdID uint) ([]dbModel.StorageLocation, error)
@@ -19761,7 +20280,7 @@ func (m *MockStorageLocationRepository) GetByHouseholdID(householdID uint) ([]db
 
 
 <a name="MockStorageLocationRepository.GetByID"></a>
-### func \(\*MockStorageLocationRepository\) [GetByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L694>)
+### func \(\*MockStorageLocationRepository\) [GetByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L697>)
 
 ```go
 func (m *MockStorageLocationRepository) GetByID(locationID, userID uint) (dbModel.StorageLocation, error)
@@ -19770,7 +20289,7 @@ func (m *MockStorageLocationRepository) GetByID(locationID, userID uint) (dbMode
 
 
 <a name="MockStorageLocationRepository.Update"></a>
-### func \(\*MockStorageLocationRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L700>)
+### func \(\*MockStorageLocationRepository\) [Update](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L703>)
 
 ```go
 func (m *MockStorageLocationRepository) Update(locationID, userID uint, name, icon string, sortOrder int) (dbModel.StorageLocation, error)
@@ -19779,7 +20298,7 @@ func (m *MockStorageLocationRepository) Update(locationID, userID uint, name, ic
 
 
 <a name="MockStreakRepository"></a>
-## type [MockStreakRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1037-L1041>)
+## type [MockStreakRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1040-L1044>)
 
 MockStreakRepository is a configurable in\-memory stub for StreakRepositoryInterface.
 
@@ -19792,7 +20311,7 @@ type MockStreakRepository struct {
 ```
 
 <a name="MockStreakRepository.GetAllStreaks"></a>
-### func \(\*MockStreakRepository\) [GetAllStreaks](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1048>)
+### func \(\*MockStreakRepository\) [GetAllStreaks](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1051>)
 
 ```go
 func (m *MockStreakRepository) GetAllStreaks() ([]dbModel.WasteStreak, error)
@@ -19801,7 +20320,7 @@ func (m *MockStreakRepository) GetAllStreaks() ([]dbModel.WasteStreak, error)
 
 
 <a name="MockStreakRepository.GetOrCreateStreakForHousehold"></a>
-### func \(\*MockStreakRepository\) [GetOrCreateStreakForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1043>)
+### func \(\*MockStreakRepository\) [GetOrCreateStreakForHousehold](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1046>)
 
 ```go
 func (m *MockStreakRepository) GetOrCreateStreakForHousehold(householdID uint) (*dbModel.WasteStreak, error)
@@ -19810,7 +20329,7 @@ func (m *MockStreakRepository) GetOrCreateStreakForHousehold(householdID uint) (
 
 
 <a name="MockStreakRepository.RecordWasteEvent"></a>
-### func \(\*MockStreakRepository\) [RecordWasteEvent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1046>)
+### func \(\*MockStreakRepository\) [RecordWasteEvent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1049>)
 
 ```go
 func (m *MockStreakRepository) RecordWasteEvent(householdID uint) error
@@ -19819,7 +20338,7 @@ func (m *MockStreakRepository) RecordWasteEvent(householdID uint) error
 
 
 <a name="MockStreakRepository.UpdateStreak"></a>
-### func \(\*MockStreakRepository\) [UpdateStreak](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1047>)
+### func \(\*MockStreakRepository\) [UpdateStreak](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L1050>)
 
 ```go
 func (m *MockStreakRepository) UpdateStreak(streak *dbModel.WasteStreak) error
@@ -19828,7 +20347,7 @@ func (m *MockStreakRepository) UpdateStreak(streak *dbModel.WasteStreak) error
 
 
 <a name="MockTOTPRepository"></a>
-## type [MockTOTPRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L763-L768>)
+## type [MockTOTPRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L766-L771>)
 
 MockTOTPRepository is a configurable in\-memory stub for TOTPRepositoryInterface.
 
@@ -19842,7 +20361,7 @@ type MockTOTPRepository struct {
 ```
 
 <a name="MockTOTPRepository.ConsumeRecoveryCode"></a>
-### func \(\*MockTOTPRepository\) [ConsumeRecoveryCode](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L794>)
+### func \(\*MockTOTPRepository\) [ConsumeRecoveryCode](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L797>)
 
 ```go
 func (m *MockTOTPRepository) ConsumeRecoveryCode(userID uint, codeHash string, usedAt time.Time) (bool, error)
@@ -19851,7 +20370,7 @@ func (m *MockTOTPRepository) ConsumeRecoveryCode(userID uint, codeHash string, u
 
 
 <a name="MockTOTPRepository.CountUnusedRecoveryCodes"></a>
-### func \(\*MockTOTPRepository\) [CountUnusedRecoveryCodes](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L791>)
+### func \(\*MockTOTPRepository\) [CountUnusedRecoveryCodes](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L794>)
 
 ```go
 func (m *MockTOTPRepository) CountUnusedRecoveryCodes(userID uint) (int64, error)
@@ -19860,7 +20379,7 @@ func (m *MockTOTPRepository) CountUnusedRecoveryCodes(userID uint) (int64, error
 
 
 <a name="MockTOTPRepository.CreateRecoveryCodes"></a>
-### func \(\*MockTOTPRepository\) [CreateRecoveryCodes](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L770>)
+### func \(\*MockTOTPRepository\) [CreateRecoveryCodes](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L773>)
 
 ```go
 func (m *MockTOTPRepository) CreateRecoveryCodes(userID uint, codeHashes []string) error
@@ -19869,7 +20388,7 @@ func (m *MockTOTPRepository) CreateRecoveryCodes(userID uint, codeHashes []strin
 
 
 <a name="MockTOTPRepository.GetRecoveryCodesByUserID"></a>
-### func \(\*MockTOTPRepository\) [GetRecoveryCodesByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L788>)
+### func \(\*MockTOTPRepository\) [GetRecoveryCodesByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L791>)
 
 ```go
 func (m *MockTOTPRepository) GetRecoveryCodesByUserID(userID uint) ([]dbModel.TwoFactorRecoveryCode, error)
@@ -19878,7 +20397,7 @@ func (m *MockTOTPRepository) GetRecoveryCodesByUserID(userID uint) ([]dbModel.Tw
 
 
 <a name="MockTOTPRepository.ReplaceRecoveryCodes"></a>
-### func \(\*MockTOTPRepository\) [ReplaceRecoveryCodes](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L780>)
+### func \(\*MockTOTPRepository\) [ReplaceRecoveryCodes](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L783>)
 
 ```go
 func (m *MockTOTPRepository) ReplaceRecoveryCodes(userID uint, codeHashes []string) error
@@ -19887,7 +20406,7 @@ func (m *MockTOTPRepository) ReplaceRecoveryCodes(userID uint, codeHashes []stri
 
 
 <a name="MockUserRepository"></a>
-## type [MockUserRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L388-L403>)
+## type [MockUserRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L391-L406>)
 
 MockUserRepository is a configurable in\-memory stub for UserRepositoryInterface.
 
@@ -19911,7 +20430,7 @@ type MockUserRepository struct {
 ```
 
 <a name="MockUserRepository.AdvanceTwoFactorStep"></a>
-### func \(\*MockUserRepository\) [AdvanceTwoFactorStep](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L490>)
+### func \(\*MockUserRepository\) [AdvanceTwoFactorStep](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L493>)
 
 ```go
 func (m *MockUserRepository) AdvanceTwoFactorStep(userID uint, step int64) (bool, error)
@@ -19920,7 +20439,7 @@ func (m *MockUserRepository) AdvanceTwoFactorStep(userID uint, step int64) (bool
 
 
 <a name="MockUserRepository.ApplyPasswordReset"></a>
-### func \(\*MockUserRepository\) [ApplyPasswordReset](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L550>)
+### func \(\*MockUserRepository\) [ApplyPasswordReset](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L553>)
 
 ```go
 func (m *MockUserRepository) ApplyPasswordReset(userID uint, tokenHash, hashedPassword string, usedAt time.Time) (bool, error)
@@ -19929,7 +20448,7 @@ func (m *MockUserRepository) ApplyPasswordReset(userID uint, tokenHash, hashedPa
 
 
 <a name="MockUserRepository.ClearTwoFactorPendingSecret"></a>
-### func \(\*MockUserRepository\) [ClearTwoFactorPendingSecret](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L482>)
+### func \(\*MockUserRepository\) [ClearTwoFactorPendingSecret](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L485>)
 
 ```go
 func (m *MockUserRepository) ClearTwoFactorPendingSecret(userID uint) error
@@ -19938,7 +20457,7 @@ func (m *MockUserRepository) ClearTwoFactorPendingSecret(userID uint) error
 
 
 <a name="MockUserRepository.ConsumePasswordReset"></a>
-### func \(\*MockUserRepository\) [ConsumePasswordReset](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L547>)
+### func \(\*MockUserRepository\) [ConsumePasswordReset](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L550>)
 
 ```go
 func (m *MockUserRepository) ConsumePasswordReset(tokenHash string, usedAt time.Time) (bool, error)
@@ -19947,7 +20466,7 @@ func (m *MockUserRepository) ConsumePasswordReset(tokenHash string, usedAt time.
 
 
 <a name="MockUserRepository.ConsumeRecoveryCodeAndDisable"></a>
-### func \(\*MockUserRepository\) [ConsumeRecoveryCodeAndDisable](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L500>)
+### func \(\*MockUserRepository\) [ConsumeRecoveryCodeAndDisable](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L503>)
 
 ```go
 func (m *MockUserRepository) ConsumeRecoveryCodeAndDisable(userID uint, codeHash string, usedAt time.Time) (bool, error)
@@ -19956,7 +20475,7 @@ func (m *MockUserRepository) ConsumeRecoveryCodeAndDisable(userID uint, codeHash
 
 
 <a name="MockUserRepository.CreateEmailVerification"></a>
-### func \(\*MockUserRepository\) [CreateEmailVerification](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L520>)
+### func \(\*MockUserRepository\) [CreateEmailVerification](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L523>)
 
 ```go
 func (m *MockUserRepository) CreateEmailVerification(userID uint, token string, expiresAt time.Time) error
@@ -19965,7 +20484,7 @@ func (m *MockUserRepository) CreateEmailVerification(userID uint, token string, 
 
 
 <a name="MockUserRepository.CreatePasswordReset"></a>
-### func \(\*MockUserRepository\) [CreatePasswordReset](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L538>)
+### func \(\*MockUserRepository\) [CreatePasswordReset](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L541>)
 
 ```go
 func (m *MockUserRepository) CreatePasswordReset(userID uint, token string, expiresAt time.Time, ipAddress string) error
@@ -19974,7 +20493,7 @@ func (m *MockUserRepository) CreatePasswordReset(userID uint, token string, expi
 
 
 <a name="MockUserRepository.CreateUser"></a>
-### func \(\*MockUserRepository\) [CreateUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L429>)
+### func \(\*MockUserRepository\) [CreateUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L432>)
 
 ```go
 func (m *MockUserRepository) CreateUser(user *authentication.User) error
@@ -19983,7 +20502,7 @@ func (m *MockUserRepository) CreateUser(user *authentication.User) error
 
 
 <a name="MockUserRepository.DeleteExpiredPasswordResets"></a>
-### func \(\*MockUserRepository\) [DeleteExpiredPasswordResets](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L553>)
+### func \(\*MockUserRepository\) [DeleteExpiredPasswordResets](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L556>)
 
 ```go
 func (m *MockUserRepository) DeleteExpiredPasswordResets(before time.Time) error
@@ -19992,7 +20511,7 @@ func (m *MockUserRepository) DeleteExpiredPasswordResets(before time.Time) error
 
 
 <a name="MockUserRepository.DeleteUser"></a>
-### func \(\*MockUserRepository\) [DeleteUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L577>)
+### func \(\*MockUserRepository\) [DeleteUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L580>)
 
 ```go
 func (m *MockUserRepository) DeleteUser(userID uint) error
@@ -20001,7 +20520,7 @@ func (m *MockUserRepository) DeleteUser(userID uint) error
 
 
 <a name="MockUserRepository.DisableTwoFactor"></a>
-### func \(\*MockUserRepository\) [DisableTwoFactor](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L463>)
+### func \(\*MockUserRepository\) [DisableTwoFactor](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L466>)
 
 ```go
 func (m *MockUserRepository) DisableTwoFactor(userID uint) error
@@ -20010,7 +20529,7 @@ func (m *MockUserRepository) DisableTwoFactor(userID uint) error
 
 
 <a name="MockUserRepository.EnableTwoFactor"></a>
-### func \(\*MockUserRepository\) [EnableTwoFactor](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L452>)
+### func \(\*MockUserRepository\) [EnableTwoFactor](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L455>)
 
 ```go
 func (m *MockUserRepository) EnableTwoFactor(userID uint, encryptedSecret string) (bool, error)
@@ -20019,7 +20538,7 @@ func (m *MockUserRepository) EnableTwoFactor(userID uint, encryptedSecret string
 
 
 <a name="MockUserRepository.EnsureOnboardingState"></a>
-### func \(\*MockUserRepository\) [EnsureOnboardingState](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L570>)
+### func \(\*MockUserRepository\) [EnsureOnboardingState](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L573>)
 
 ```go
 func (m *MockUserRepository) EnsureOnboardingState(userID uint) error
@@ -20028,7 +20547,7 @@ func (m *MockUserRepository) EnsureOnboardingState(userID uint) error
 
 
 <a name="MockUserRepository.GetEmailVerificationByToken"></a>
-### func \(\*MockUserRepository\) [GetEmailVerificationByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L523>)
+### func \(\*MockUserRepository\) [GetEmailVerificationByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L526>)
 
 ```go
 func (m *MockUserRepository) GetEmailVerificationByToken(token string) (dbModel.EmailVerification, error)
@@ -20037,7 +20556,7 @@ func (m *MockUserRepository) GetEmailVerificationByToken(token string) (dbModel.
 
 
 <a name="MockUserRepository.GetHouseholdByID"></a>
-### func \(\*MockUserRepository\) [GetHouseholdByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L571>)
+### func \(\*MockUserRepository\) [GetHouseholdByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L574>)
 
 ```go
 func (m *MockUserRepository) GetHouseholdByID(householdID uint) (dbModel.Household, error)
@@ -20046,7 +20565,7 @@ func (m *MockUserRepository) GetHouseholdByID(householdID uint) (dbModel.Househo
 
 
 <a name="MockUserRepository.GetOnboardingState"></a>
-### func \(\*MockUserRepository\) [GetOnboardingState](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L562>)
+### func \(\*MockUserRepository\) [GetOnboardingState](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L565>)
 
 ```go
 func (m *MockUserRepository) GetOnboardingState(userID uint) (dbModel.OnboardingState, error)
@@ -20055,7 +20574,7 @@ func (m *MockUserRepository) GetOnboardingState(userID uint) (dbModel.Onboarding
 
 
 <a name="MockUserRepository.GetPasswordResetByToken"></a>
-### func \(\*MockUserRepository\) [GetPasswordResetByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L541>)
+### func \(\*MockUserRepository\) [GetPasswordResetByToken](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L544>)
 
 ```go
 func (m *MockUserRepository) GetPasswordResetByToken(token string) (dbModel.PasswordReset, error)
@@ -20064,7 +20583,7 @@ func (m *MockUserRepository) GetPasswordResetByToken(token string) (dbModel.Pass
 
 
 <a name="MockUserRepository.GetUserByID"></a>
-### func \(\*MockUserRepository\) [GetUserByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L408>)
+### func \(\*MockUserRepository\) [GetUserByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L411>)
 
 ```go
 func (m *MockUserRepository) GetUserByID(userID uint) (authentication.User, error)
@@ -20073,7 +20592,7 @@ func (m *MockUserRepository) GetUserByID(userID uint) (authentication.User, erro
 
 
 <a name="MockUserRepository.GetUserByMailAddress"></a>
-### func \(\*MockUserRepository\) [GetUserByMailAddress](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L535>)
+### func \(\*MockUserRepository\) [GetUserByMailAddress](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L538>)
 
 ```go
 func (m *MockUserRepository) GetUserByMailAddress(mailAddress string) (authentication.User, error)
@@ -20082,7 +20601,7 @@ func (m *MockUserRepository) GetUserByMailAddress(mailAddress string) (authentic
 
 
 <a name="MockUserRepository.GetUserByUsername"></a>
-### func \(\*MockUserRepository\) [GetUserByUsername](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L405>)
+### func \(\*MockUserRepository\) [GetUserByUsername](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L408>)
 
 ```go
 func (m *MockUserRepository) GetUserByUsername(username string) (authentication.User, error)
@@ -20091,7 +20610,7 @@ func (m *MockUserRepository) GetUserByUsername(username string) (authentication.
 
 
 <a name="MockUserRepository.GetUserDisplayPreferencesByID"></a>
-### func \(\*MockUserRepository\) [GetUserDisplayPreferencesByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L414>)
+### func \(\*MockUserRepository\) [GetUserDisplayPreferencesByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L417>)
 
 ```go
 func (m *MockUserRepository) GetUserDisplayPreferencesByID(userID uint) (string, string, error)
@@ -20100,7 +20619,7 @@ func (m *MockUserRepository) GetUserDisplayPreferencesByID(userID uint) (string,
 
 
 <a name="MockUserRepository.GetUserHouseholdByID"></a>
-### func \(\*MockUserRepository\) [GetUserHouseholdByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L411>)
+### func \(\*MockUserRepository\) [GetUserHouseholdByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L414>)
 
 ```go
 func (m *MockUserRepository) GetUserHouseholdByID(userID uint) (uint, error)
@@ -20109,7 +20628,7 @@ func (m *MockUserRepository) GetUserHouseholdByID(userID uint) (uint, error)
 
 
 <a name="MockUserRepository.GetUserHouseholdRole"></a>
-### func \(\*MockUserRepository\) [GetUserHouseholdRole](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L417>)
+### func \(\*MockUserRepository\) [GetUserHouseholdRole](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L420>)
 
 ```go
 func (m *MockUserRepository) GetUserHouseholdRole(userID uint) (string, error)
@@ -20118,7 +20637,7 @@ func (m *MockUserRepository) GetUserHouseholdRole(userID uint) (string, error)
 
 
 <a name="MockUserRepository.GetUsersByHouseholdID"></a>
-### func \(\*MockUserRepository\) [GetUsersByHouseholdID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L574>)
+### func \(\*MockUserRepository\) [GetUsersByHouseholdID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L577>)
 
 ```go
 func (m *MockUserRepository) GetUsersByHouseholdID(householdID uint) ([]authentication.User, error)
@@ -20127,7 +20646,7 @@ func (m *MockUserRepository) GetUsersByHouseholdID(householdID uint) ([]authenti
 
 
 <a name="MockUserRepository.InvalidatePendingPasswordResetsForUser"></a>
-### func \(\*MockUserRepository\) [InvalidatePendingPasswordResetsForUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L556>)
+### func \(\*MockUserRepository\) [InvalidatePendingPasswordResetsForUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L559>)
 
 ```go
 func (m *MockUserRepository) InvalidatePendingPasswordResetsForUser(userID uint) error
@@ -20136,7 +20655,7 @@ func (m *MockUserRepository) InvalidatePendingPasswordResetsForUser(userID uint)
 
 
 <a name="MockUserRepository.IsAccountLocked"></a>
-### func \(\*MockUserRepository\) [IsAccountLocked](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L513>)
+### func \(\*MockUserRepository\) [IsAccountLocked](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L516>)
 
 ```go
 func (m *MockUserRepository) IsAccountLocked(userID uint, maxLoginAttempts int, lockoutDurationMins int) (bool, time.Duration)
@@ -20145,7 +20664,7 @@ func (m *MockUserRepository) IsAccountLocked(userID uint, maxLoginAttempts int, 
 
 
 <a name="MockUserRepository.MarkHouseholdStepDone"></a>
-### func \(\*MockUserRepository\) [MarkHouseholdStepDone](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L568>)
+### func \(\*MockUserRepository\) [MarkHouseholdStepDone](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L571>)
 
 ```go
 func (m *MockUserRepository) MarkHouseholdStepDone(userID uint) error
@@ -20154,7 +20673,7 @@ func (m *MockUserRepository) MarkHouseholdStepDone(userID uint) error
 
 
 <a name="MockUserRepository.MarkNotificationsSetup"></a>
-### func \(\*MockUserRepository\) [MarkNotificationsSetup](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L565>)
+### func \(\*MockUserRepository\) [MarkNotificationsSetup](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L568>)
 
 ```go
 func (m *MockUserRepository) MarkNotificationsSetup(userID uint) error
@@ -20163,7 +20682,7 @@ func (m *MockUserRepository) MarkNotificationsSetup(userID uint) error
 
 
 <a name="MockUserRepository.MarkOnboardingComplete"></a>
-### func \(\*MockUserRepository\) [MarkOnboardingComplete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L569>)
+### func \(\*MockUserRepository\) [MarkOnboardingComplete](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L572>)
 
 ```go
 func (m *MockUserRepository) MarkOnboardingComplete(userID uint) error
@@ -20172,7 +20691,7 @@ func (m *MockUserRepository) MarkOnboardingComplete(userID uint) error
 
 
 <a name="MockUserRepository.MarkPasswordResetUsed"></a>
-### func \(\*MockUserRepository\) [MarkPasswordResetUsed](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L544>)
+### func \(\*MockUserRepository\) [MarkPasswordResetUsed](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L547>)
 
 ```go
 func (m *MockUserRepository) MarkPasswordResetUsed(resetID uint, usedAt time.Time) error
@@ -20181,7 +20700,7 @@ func (m *MockUserRepository) MarkPasswordResetUsed(resetID uint, usedAt time.Tim
 
 
 <a name="MockUserRepository.MarkProfileStepDone"></a>
-### func \(\*MockUserRepository\) [MarkProfileStepDone](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L567>)
+### func \(\*MockUserRepository\) [MarkProfileStepDone](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L570>)
 
 ```go
 func (m *MockUserRepository) MarkProfileStepDone(userID uint) error
@@ -20190,7 +20709,7 @@ func (m *MockUserRepository) MarkProfileStepDone(userID uint) error
 
 
 <a name="MockUserRepository.RecordFailedLoginAttempt"></a>
-### func \(\*MockUserRepository\) [RecordFailedLoginAttempt](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L516>)
+### func \(\*MockUserRepository\) [RecordFailedLoginAttempt](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L519>)
 
 ```go
 func (m *MockUserRepository) RecordFailedLoginAttempt(userID uint, maxLoginAttempts int, lockoutDurationMins int) error
@@ -20199,7 +20718,7 @@ func (m *MockUserRepository) RecordFailedLoginAttempt(userID uint, maxLoginAttem
 
 
 <a name="MockUserRepository.ResetFailedLoginAttempts"></a>
-### func \(\*MockUserRepository\) [ResetFailedLoginAttempts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L519>)
+### func \(\*MockUserRepository\) [ResetFailedLoginAttempts](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L522>)
 
 ```go
 func (m *MockUserRepository) ResetFailedLoginAttempts(userID uint) error
@@ -20208,7 +20727,7 @@ func (m *MockUserRepository) ResetFailedLoginAttempts(userID uint) error
 
 
 <a name="MockUserRepository.SetTwoFactorPendingSecret"></a>
-### func \(\*MockUserRepository\) [SetTwoFactorPendingSecret](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L474>)
+### func \(\*MockUserRepository\) [SetTwoFactorPendingSecret](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L477>)
 
 ```go
 func (m *MockUserRepository) SetTwoFactorPendingSecret(userID uint, encryptedSecret string, expiry time.Time) error
@@ -20217,7 +20736,7 @@ func (m *MockUserRepository) SetTwoFactorPendingSecret(userID uint, encryptedSec
 
 
 <a name="MockUserRepository.SetUserPasswordHash"></a>
-### func \(\*MockUserRepository\) [SetUserPasswordHash](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L559>)
+### func \(\*MockUserRepository\) [SetUserPasswordHash](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L562>)
 
 ```go
 func (m *MockUserRepository) SetUserPasswordHash(userID uint, hashedPassword string) error
@@ -20226,7 +20745,7 @@ func (m *MockUserRepository) SetUserPasswordHash(userID uint, hashedPassword str
 
 
 <a name="MockUserRepository.UpdateAdminUserFields"></a>
-### func \(\*MockUserRepository\) [UpdateAdminUserFields](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L439>)
+### func \(\*MockUserRepository\) [UpdateAdminUserFields](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L442>)
 
 ```go
 func (m *MockUserRepository) UpdateAdminUserFields(userID uint, username, mailAddress string) error
@@ -20235,7 +20754,7 @@ func (m *MockUserRepository) UpdateAdminUserFields(userID uint, username, mailAd
 
 
 <a name="MockUserRepository.UpdateDisplayName"></a>
-### func \(\*MockUserRepository\) [UpdateDisplayName](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L442>)
+### func \(\*MockUserRepository\) [UpdateDisplayName](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L445>)
 
 ```go
 func (m *MockUserRepository) UpdateDisplayName(userID uint, displayName string) error
@@ -20244,7 +20763,7 @@ func (m *MockUserRepository) UpdateDisplayName(userID uint, displayName string) 
 
 
 <a name="MockUserRepository.UpdateEmailVerification"></a>
-### func \(\*MockUserRepository\) [UpdateEmailVerification](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L529>)
+### func \(\*MockUserRepository\) [UpdateEmailVerification](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L532>)
 
 ```go
 func (m *MockUserRepository) UpdateEmailVerification(userID uint, verifiedAt *time.Time) error
@@ -20253,7 +20772,7 @@ func (m *MockUserRepository) UpdateEmailVerification(userID uint, verifiedAt *ti
 
 
 <a name="MockUserRepository.UpdateEmailVerificationStatus"></a>
-### func \(\*MockUserRepository\) [UpdateEmailVerificationStatus](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L532>)
+### func \(\*MockUserRepository\) [UpdateEmailVerificationStatus](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L535>)
 
 ```go
 func (m *MockUserRepository) UpdateEmailVerificationStatus(token, status string) error
@@ -20262,7 +20781,7 @@ func (m *MockUserRepository) UpdateEmailVerificationStatus(token, status string)
 
 
 <a name="MockUserRepository.UpdateUser"></a>
-### func \(\*MockUserRepository\) [UpdateUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L430>)
+### func \(\*MockUserRepository\) [UpdateUser](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L433>)
 
 ```go
 func (m *MockUserRepository) UpdateUser(userID uint, user *authentication.User) error
@@ -20271,7 +20790,7 @@ func (m *MockUserRepository) UpdateUser(userID uint, user *authentication.User) 
 
 
 <a name="MockUserRepository.UpdateUserDashboardLayout"></a>
-### func \(\*MockUserRepository\) [UpdateUserDashboardLayout](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L436>)
+### func \(\*MockUserRepository\) [UpdateUserDashboardLayout](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L439>)
 
 ```go
 func (m *MockUserRepository) UpdateUserDashboardLayout(userID uint, layout string) error
@@ -20280,7 +20799,7 @@ func (m *MockUserRepository) UpdateUserDashboardLayout(userID uint, layout strin
 
 
 <a name="MockUserRepository.UpdateUserEmailVerified"></a>
-### func \(\*MockUserRepository\) [UpdateUserEmailVerified](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L526>)
+### func \(\*MockUserRepository\) [UpdateUserEmailVerified](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L529>)
 
 ```go
 func (m *MockUserRepository) UpdateUserEmailVerified(userID uint, verifiedAt time.Time) error
@@ -20289,7 +20808,7 @@ func (m *MockUserRepository) UpdateUserEmailVerified(userID uint, verifiedAt tim
 
 
 <a name="MockUserRepository.UpdateUserHouseholdRole"></a>
-### func \(\*MockUserRepository\) [UpdateUserHouseholdRole](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L420>)
+### func \(\*MockUserRepository\) [UpdateUserHouseholdRole](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L423>)
 
 ```go
 func (m *MockUserRepository) UpdateUserHouseholdRole(userID, householdID uint, role string) error
@@ -20298,7 +20817,7 @@ func (m *MockUserRepository) UpdateUserHouseholdRole(userID, householdID uint, r
 
 
 <a name="MockUserRepository.UpdateUserPassword"></a>
-### func \(\*MockUserRepository\) [UpdateUserPassword](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L443>)
+### func \(\*MockUserRepository\) [UpdateUserPassword](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L446>)
 
 ```go
 func (m *MockUserRepository) UpdateUserPassword(userID uint, login *authentication.Login) error
@@ -20307,7 +20826,7 @@ func (m *MockUserRepository) UpdateUserPassword(userID uint, login *authenticati
 
 
 <a name="MockUserRepository.UpdateUserReceiptScanSettings"></a>
-### func \(\*MockUserRepository\) [UpdateUserReceiptScanSettings](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L433>)
+### func \(\*MockUserRepository\) [UpdateUserReceiptScanSettings](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L436>)
 
 ```go
 func (m *MockUserRepository) UpdateUserReceiptScanSettings(userID uint, prefs authentication.ReceiptScanPreferences, apiKey *string) error
@@ -20316,7 +20835,7 @@ func (m *MockUserRepository) UpdateUserReceiptScanSettings(userID uint, prefs au
 
 
 <a name="MockUserRepository.UpdateUsername"></a>
-### func \(\*MockUserRepository\) [UpdateUsername](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L566>)
+### func \(\*MockUserRepository\) [UpdateUsername](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L569>)
 
 ```go
 func (m *MockUserRepository) UpdateUsername(userID uint, username string) error
@@ -20325,7 +20844,7 @@ func (m *MockUserRepository) UpdateUsername(userID uint, username string) error
 
 
 <a name="MockUserRepository.UserExistsByMailAddress"></a>
-### func \(\*MockUserRepository\) [UserExistsByMailAddress](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L426>)
+### func \(\*MockUserRepository\) [UserExistsByMailAddress](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L429>)
 
 ```go
 func (m *MockUserRepository) UserExistsByMailAddress(user *authentication.User) bool
@@ -20334,7 +20853,7 @@ func (m *MockUserRepository) UserExistsByMailAddress(user *authentication.User) 
 
 
 <a name="MockUserRepository.UserExistsByUsername"></a>
-### func \(\*MockUserRepository\) [UserExistsByUsername](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L423>)
+### func \(\*MockUserRepository\) [UserExistsByUsername](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L426>)
 
 ```go
 func (m *MockUserRepository) UserExistsByUsername(user *authentication.User) bool
@@ -20343,7 +20862,7 @@ func (m *MockUserRepository) UserExistsByUsername(user *authentication.User) boo
 
 
 <a name="MockUserRepository.VerifyPassword"></a>
-### func \(\*MockUserRepository\) [VerifyPassword](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L446>)
+### func \(\*MockUserRepository\) [VerifyPassword](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L449>)
 
 ```go
 func (m *MockUserRepository) VerifyPassword(userID uint, password string) (bool, error)
@@ -20352,7 +20871,7 @@ func (m *MockUserRepository) VerifyPassword(userID uint, password string) (bool,
 
 
 <a name="MockWebhookRepository"></a>
-## type [MockWebhookRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L708-L713>)
+## type [MockWebhookRepository](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L711-L716>)
 
 MockWebhookRepository is a configurable in\-memory stub for WebhookRepositoryInterface.
 
@@ -20366,7 +20885,7 @@ type MockWebhookRepository struct {
 ```
 
 <a name="MockWebhookRepository.CheckOwnership"></a>
-### func \(\*MockWebhookRepository\) [CheckOwnership](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L734>)
+### func \(\*MockWebhookRepository\) [CheckOwnership](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L737>)
 
 ```go
 func (m *MockWebhookRepository) CheckOwnership(webhookID, userID uint) error
@@ -20375,7 +20894,7 @@ func (m *MockWebhookRepository) CheckOwnership(webhookID, userID uint) error
 
 
 <a name="MockWebhookRepository.CreateDeliveryLog"></a>
-### func \(\*MockWebhookRepository\) [CreateDeliveryLog](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L727>)
+### func \(\*MockWebhookRepository\) [CreateDeliveryLog](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L730>)
 
 ```go
 func (m *MockWebhookRepository) CreateDeliveryLog(log *dbModel.WebhookDeliveryLog) error
@@ -20384,7 +20903,7 @@ func (m *MockWebhookRepository) CreateDeliveryLog(log *dbModel.WebhookDeliveryLo
 
 
 <a name="MockWebhookRepository.CreateWebhook"></a>
-### func \(\*MockWebhookRepository\) [CreateWebhook](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L715>)
+### func \(\*MockWebhookRepository\) [CreateWebhook](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L718>)
 
 ```go
 func (m *MockWebhookRepository) CreateWebhook(webhook *dbModel.Webhook) error
@@ -20393,7 +20912,7 @@ func (m *MockWebhookRepository) CreateWebhook(webhook *dbModel.Webhook) error
 
 
 <a name="MockWebhookRepository.DeleteWebhook"></a>
-### func \(\*MockWebhookRepository\) [DeleteWebhook](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L726>)
+### func \(\*MockWebhookRepository\) [DeleteWebhook](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L729>)
 
 ```go
 func (m *MockWebhookRepository) DeleteWebhook(webhookID uint) error
@@ -20402,7 +20921,7 @@ func (m *MockWebhookRepository) DeleteWebhook(webhookID uint) error
 
 
 <a name="MockWebhookRepository.GetActiveWebhooksByEvent"></a>
-### func \(\*MockWebhookRepository\) [GetActiveWebhooksByEvent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L722>)
+### func \(\*MockWebhookRepository\) [GetActiveWebhooksByEvent](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L725>)
 
 ```go
 func (m *MockWebhookRepository) GetActiveWebhooksByEvent(event string) ([]dbModel.Webhook, error)
@@ -20411,7 +20930,7 @@ func (m *MockWebhookRepository) GetActiveWebhooksByEvent(event string) ([]dbMode
 
 
 <a name="MockWebhookRepository.GetDeliveryLogs"></a>
-### func \(\*MockWebhookRepository\) [GetDeliveryLogs](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L730>)
+### func \(\*MockWebhookRepository\) [GetDeliveryLogs](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L733>)
 
 ```go
 func (m *MockWebhookRepository) GetDeliveryLogs(webhookID uint, limit int) ([]dbModel.WebhookDeliveryLog, error)
@@ -20420,7 +20939,7 @@ func (m *MockWebhookRepository) GetDeliveryLogs(webhookID uint, limit int) ([]db
 
 
 <a name="MockWebhookRepository.GetWebhookByID"></a>
-### func \(\*MockWebhookRepository\) [GetWebhookByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L719>)
+### func \(\*MockWebhookRepository\) [GetWebhookByID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L722>)
 
 ```go
 func (m *MockWebhookRepository) GetWebhookByID(webhookID uint) (dbModel.Webhook, error)
@@ -20429,7 +20948,7 @@ func (m *MockWebhookRepository) GetWebhookByID(webhookID uint) (dbModel.Webhook,
 
 
 <a name="MockWebhookRepository.GetWebhooksByUserID"></a>
-### func \(\*MockWebhookRepository\) [GetWebhooksByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L716>)
+### func \(\*MockWebhookRepository\) [GetWebhooksByUserID](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L719>)
 
 ```go
 func (m *MockWebhookRepository) GetWebhooksByUserID(userID uint) ([]dbModel.Webhook, error)
@@ -20438,7 +20957,7 @@ func (m *MockWebhookRepository) GetWebhooksByUserID(userID uint) ([]dbModel.Webh
 
 
 <a name="MockWebhookRepository.TrimDeliveryLogs"></a>
-### func \(\*MockWebhookRepository\) [TrimDeliveryLogs](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L733>)
+### func \(\*MockWebhookRepository\) [TrimDeliveryLogs](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L736>)
 
 ```go
 func (m *MockWebhookRepository) TrimDeliveryLogs(webhookID uint, keep int) error
@@ -20447,7 +20966,7 @@ func (m *MockWebhookRepository) TrimDeliveryLogs(webhookID uint, keep int) error
 
 
 <a name="MockWebhookRepository.UpdateWebhook"></a>
-### func \(\*MockWebhookRepository\) [UpdateWebhook](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L725>)
+### func \(\*MockWebhookRepository\) [UpdateWebhook](<https://github.com/Isotop7/proviant/blob/main/src/testutil/mocks/mock_repositories.go#L728>)
 
 ```go
 func (m *MockWebhookRepository) UpdateWebhook(webhook *dbModel.Webhook) error

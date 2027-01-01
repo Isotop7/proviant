@@ -460,6 +460,15 @@ func SetupRouter(logger *zerolog.Logger, proviantConfiguration *configuration.Pr
 	calendarAPI.DELETE("/token", v1.WrapHandler(v1.DeleteCalendarToken))
 	calendarAPI.GET("/token", v1.WrapHandler(v1.GetCalendarTokenStatus))
 
+	// Pantry share routes (public view uses token query param, token management uses JWT)
+	pantryShareAPI := engine.Group("/api/v1/pantry-share")
+	pantryShareAPI.GET("/view", v1.GetPantryShareView)
+	pantryShareAPI.Use(jwtAPIMiddlewareWithPAT, UserContextLoggerMiddleware(), v1.AppContextMiddleware())
+	pantryShareAPI.POST("/tokens", v1.WrapHandler(v1.CreatePantryShareToken))
+	pantryShareAPI.GET("/tokens", v1.WrapHandler(v1.ListPantryShareTokens))
+	pantryShareAPI.DELETE("/tokens/:id", v1.WrapHandler(v1.DeletePantryShareToken))
+	pantryShareAPI.POST("/tokens/:id/rotate", v1.WrapHandler(v1.RotatePantryShareToken))
+
 	// Auto shopping list routes
 	shoppingListAPI := engine.Group("/api/v1/shopping-list")
 	shoppingListAPI.Use(jwtAPIMiddlewareWithPAT, UserContextLoggerMiddleware(), v1.AppContextMiddleware())
@@ -543,6 +552,9 @@ func SetupRouter(logger *zerolog.Logger, proviantConfiguration *configuration.Pr
 
 	// Public unsubscribe page (no auth required)
 	engine.GET("/web/unsubscribe", LanguageMiddleware(), webFrontendHandler.Unsubscribe)
+
+	// Public pantry share view page (no auth required, token query param)
+	engine.GET(util.RoutePantryShareView, LanguageMiddleware(), webFrontendHandler.PantryShareView)
 
 	// Public offline fallback page (no auth required) — the service worker
 	// precaches it and serves it when a navigation cannot reach the network.

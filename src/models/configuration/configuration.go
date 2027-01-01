@@ -112,6 +112,12 @@ type CalendarConfiguration struct {
 	ExpiringSoonDays int `mapstructure:"expiringSoonDays"` // days before expiry to show warning, default 30
 }
 
+// PantryShareConfiguration contains settings for pantry share link limits and expiry.
+type PantryShareConfiguration struct {
+	MaxActiveLinks  int `mapstructure:"maxActiveLinks"`  // max active share links per household, default 10
+	TokenExpiryDays int `mapstructure:"tokenExpiryDays"` // days until share token expires, default 30
+}
+
 // LoggingConfiguration contains all properties regarding the log configuration for zerolog
 type LoggingConfiguration struct {
 	Enabled bool   `mapstructure:"enabled"`
@@ -291,6 +297,7 @@ type ProviantConfiguration struct {
 	Database         DatabaseConfiguration         `mapstructure:"database"`
 	Server           ServerConfiguration           `mapstructure:"server"`
 	Calendar         CalendarConfiguration         `mapstructure:"calendar"`
+	PantryShare      PantryShareConfiguration      `mapstructure:"pantryShare"`
 	Logging          LoggingConfiguration          `mapstructure:"logging"`
 	Notification     NotificationConfiguration     `mapstructure:"notification"`
 	OpenFoodFacts    OpenFoodFactsConfiguration    `mapstructure:"openfoodfacts"`

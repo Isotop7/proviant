@@ -277,6 +277,13 @@ are generated into the database on the first run.
 |---|---|---|---|---|---|---|
 | `offlineSync.maxBatchBytes` | `PROVIANT_OFFLINESYNC_MAXBATCHBYTES` | int | 413696 bytes (about 404 KiB, 100 items with headroom) | not set | a value of zero or less falls back to the built-in cap | The cap for one queued-sync request body. The outbox client reads the value from the page and splits its backlog at it. |
 
+## pantryShare
+
+| Key | Environment variable | Type | Default | Config template | Constraint | Effect |
+|---|---|---|---|---|---|---|
+| `pantryShare.maxActiveLinks` | `PROVIANT_PANTRYSHARE_MAXACTIVELINKS` | int | 10 | 10 | a value of zero or less falls back to 10 | Maximum number of active pantry share links per household. |
+| `pantryShare.tokenExpiryDays` | `PROVIANT_PANTRYSHARE_TOKENEXPIRYDAYS` | int | 30 | 30 | a value of zero or less falls back to 30 | How long a pantry share link stays valid, in days. |
+
 ## products
 
 | Key | Environment variable | Type | Default | Config template | Constraint | Effect |

@@ -272,6 +272,17 @@ definitions:
     - date
     - recipeId
     type: object
+  api.CreatePantryShareTokenResponse:
+    properties:
+      expiresAt:
+        type: string
+      name:
+        type: string
+      token:
+        type: string
+      url:
+        type: string
+    type: object
   api.CreateRecipeRequest:
     properties:
       description:
@@ -854,6 +865,45 @@ definitions:
       productName:
         type: string
       storageHint:
+        type: string
+    type: object
+  api.PantryShareTokenResponse:
+    properties:
+      createdAt:
+        type: string
+      expiresAt:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      storageLocation:
+        type: string
+      storageLocationId:
+        type: integer
+    type: object
+  api.PantryShareViewProduct:
+    properties:
+      expireAt:
+        type: string
+      packSize:
+        type: string
+      productName:
+        type: string
+      quantity:
+        type: integer
+      storageLocation:
+        type: string
+    type: object
+  api.PantryShareViewResponse:
+    properties:
+      householdName:
+        type: string
+      products:
+        items:
+          $ref: '#/definitions/api.PantryShareViewProduct'
+        type: array
+      scopeName:
         type: string
     type: object
   api.ProductActionDTO:
@@ -3918,6 +3968,148 @@ paths:
       summary: Get onboarding state
       tags:
       - onboarding
+  /api/v1/pantry-share/tokens:
+    get:
+      description: Returns all share links created by the calling user, without the
+        raw token.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/api.PantryShareTokenResponse'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: List pantry share tokens
+      tags:
+      - pantry-share
+    post:
+      consumes:
+      - application/json
+      description: Creates a revocable, expiring share link scoped to a storage location
+        (or all locations). Only non-private products are visible.
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.CreatePantryShareTokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Create pantry share token
+      tags:
+      - pantry-share
+  /api/v1/pantry-share/tokens/{id}:
+    delete:
+      description: Revokes a share link. Only the owner can revoke their own link.
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Delete pantry share token
+      tags:
+      - pantry-share
+  /api/v1/pantry-share/tokens/{id}/rotate:
+    post:
+      description: Invalidates the current token and creates a new one with a fresh
+        expiry for the same scope.
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/api.CreatePantryShareTokenResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Rotate pantry share token
+      tags:
+      - pantry-share
+  /api/v1/pantry-share/view:
+    get:
+      description: Returns a read-only JSON view of the shared pantry slice. Use the
+        token query parameter for authentication.
+      parameters:
+      - description: Pantry share token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api.PantryShareViewResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+      summary: Get pantry share view
+      tags:
+      - pantry-share
   /api/v1/products:
     get:
       description: 'Return a list of products of user. The list is ordered by the
@@ -7209,6 +7401,38 @@ paths:
           schema:
             type: string
       summary: Reset password page
+      tags:
+      - web
+  /web/share/pantry:
+    get:
+      description: Renders a read-only view of a shared pantry slice. No authentication
+        required; the share token is validated server-side.
+      parameters:
+      - description: Pantry share token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - text/html
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+        "410":
+          description: Gone
+          schema:
+            $ref: '#/definitions/api.APIResponse'
+      summary: Pantry share view
       tags:
       - web
   /web/shopping-list:

@@ -20,6 +20,7 @@ func AllModels() []any {
 		&authentication.RevokedToken{},
 		&authentication.PersonalAccessToken{},
 		&authentication.CalendarToken{},
+		&authentication.PantryShareToken{},
 		&dbModel.Product{},
 		&dbModel.ProductMutationClaim{},
 		&dbModel.HouseholdApplication{},

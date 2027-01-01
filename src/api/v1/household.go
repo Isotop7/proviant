@@ -44,6 +44,12 @@ func LeaveHousehold(ctx *gin.Context, appCtx *AppContext) {
 	}
 	oldHouseholdID := user.HouseholdID
 
+	if shareErr := appCtx.Repos.PantryShareTokens.DeleteByUserID(appCtx.UserID); shareErr != nil {
+		appCtx.Logger.Error().Msgf("Error deleting pantry share tokens on leave: %s", shareErr)
+		api.RespondError(ctx, http.StatusInternalServerError, shareErr)
+		return
+	}
+
 	if err := appCtx.Repos.Households.LeaveHousehold(appCtx.UserID); err != nil {
 		appCtx.Logger.Error().Msgf("Error leaving household: %s", err)
 		api.RespondError(ctx, http.StatusInternalServerError, err)

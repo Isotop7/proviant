@@ -37,4 +37,6 @@ const (
 	AuditActionTwoFactorReset       = "two_factor_reset"
 	AuditActionTwoFactorRecovered   = "two_factor_recovered"
 	AuditActionTwoFactorFailed      = "two_factor_failed"
+	AuditActionPantryShareCreated   = "pantry_share_created"
+	AuditActionPantryShareRevoked   = "pantry_share_revoked"
 )

@@ -110,6 +110,8 @@ var configFallbacks = map[string]any{
 	"server.authentication.lockout_duration_mins":  database.DefaultLockoutDurationMins,
 	"calendar.tokenExpiryDays":                     365,
 	"calendar.expiringSoonDays":                    30,
+	"pantryShare.maxActiveLinks":                   10,
+	"pantryShare.tokenExpiryDays":                  30,
 	"notification.ntfy.timeout":                    15,
 	"notification.telegram.timeout":                15,
 	"notification.telegram.pollerWorkers":          10,
@@ -294,6 +296,14 @@ var configKeyDocs = map[string]configKeyDoc{
 		Constraint: "a value of zero or less falls back to 30",
 		Effect: "How many days before the expiry date an item counts as expiring soon in the " +
 			"calendar feed.",
+	},
+	"pantryShare.maxActiveLinks": {
+		Constraint: "a value of zero or less falls back to 10",
+		Effect:     "Maximum number of active pantry share links per household.",
+	},
+	"pantryShare.tokenExpiryDays": {
+		Constraint: "a value of zero or less falls back to 30",
+		Effect:     "How long a pantry share link stays valid, in days.",
 	},
 	"database.engine": {
 		Constraint: "must be sqlite or mariadb",
