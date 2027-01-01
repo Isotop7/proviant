@@ -276,3 +276,9 @@ are generated into the database on the first run.
 | Key | Environment variable | Type | Default | Config template | Constraint | Effect |
 |---|---|---|---|---|---|---|
 | `offlineSync.maxBatchBytes` | `PROVIANT_OFFLINESYNC_MAXBATCHBYTES` | int | 413696 bytes (about 404 KiB, 100 items with headroom) | not set | a value of zero or less falls back to the built-in cap | The cap for one queued-sync request body. The outbox client reads the value from the page and splits its backlog at it. |
+
+## products
+
+| Key | Environment variable | Type | Default | Config template | Constraint | Effect |
+|---|---|---|---|---|---|---|
+| `products.retentionDays` | `PROVIANT_PRODUCTS_RETENTIONDAYS` | int | 0 | 0 | must not be negative; must be at least 90 when positive | How many days an archived (soft-deleted) product is kept before it is hard-deleted. Zero keeps every archived product. The savings ledger, waste streaks and activity logs survive the purge; the consumption-rate estimate and the monthly waste report need the window to cover their lookback, hence the minimum. |

@@ -768,6 +768,17 @@ var (
 	ErrBackupDrillTimeout = errors.New("the drill ran out of time")
 
 	/*
+	 * Archived product retention related errors
+	 */
+	// ErrProductsInvalidRetention is thrown when products.retentionDays is negative
+	ErrProductsInvalidRetention = errors.New("products.retentionDays must not be negative")
+
+	// ErrProductsRetentionTooShort is thrown when products.retentionDays is
+	// positive but below the minimum that keeps the consumption-rate window
+	// and the monthly waste report comparison intact
+	ErrProductsRetentionTooShort = errors.New("products.retentionDays must be at least 90 when enabled")
+
+	/*
 	 * CSV import related errors
 	 */
 	// ErrImportMissingFile is thrown when the import request carries no file part

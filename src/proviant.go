@@ -593,6 +593,12 @@ func main() {
 	proviantConfiguration.ValidateRestoreConfiguration()
 	proviantConfiguration.ValidateOfflineSyncConfiguration()
 
+	// Validate archived-product retention configuration
+	if err := proviantConfiguration.ValidateProductsConfiguration(); err != nil {
+		logger.Error().Msg(err.Error())
+		panic(err)
+	}
+
 	// Setup database connection handle
 	dbHandle, setupErr := setupDatabase(logger, &proviantConfiguration.Database)
 	if setupErr != nil {
@@ -699,6 +705,9 @@ func main() {
 	// Start background cleanup of expired product mutation claims
 	go startMutationClaimCleanup(logger, dbHandle)
 
+	// Start background purge of archived products past the retention window
+	go startArchivedProductPurge(logger, dbHandle, &proviantConfiguration.Products)
+
 	// Backfill storage hints and images for existing cache entries
 	if proviantConfiguration.OpenFoodFacts.CacheEnabled {
 		go backfillOpenFoodFactsCache(logger, repos, offacntrl)
@@ -779,6 +788,55 @@ func startRecipeCacheCleanup(logger *zerolog.Logger, dbHandle *gorm.DB) {
 		if err := recipeCacheRepository.CleanupExpiredCaches(); err != nil {
 			logger.Warn().Msgf("Failed to cleanup expired recipe caches: %s", err.Error())
 		}
+	}
+}
+
+// startArchivedProductPurge runs a goroutine that hard-deletes soft-deleted
+// products older than the configured retention window. A retention of zero
+// (the default) keeps every archived product and the goroutine exits
+// immediately. The savings ledger, waste streaks and activity logs are
+// denormalized or separate tables and survive the purge.
+//
+// Runs once immediately at startup so enabling the setting on an existing
+// instance catches up legacy data without waiting for the first tick, then
+// repeats on the configured interval. Like the other cleanup goroutines in
+// this file it runs until the process exits; the server has no signal-driven
+// shutdown today.
+func startArchivedProductPurge(logger *zerolog.Logger, dbHandle *gorm.DB, config *configuration.ProductsConfiguration) {
+	if config == nil {
+		logger.Warn().Msg("Archived product purge disabled: products configuration is missing")
+		return
+	}
+	if config.RetentionDays <= 0 {
+		logger.Info().Msg("Archived product purge disabled (products.retentionDays = 0)")
+		return
+	}
+
+	productRepo := dbController.NewProductRepository(dbHandle)
+
+	purge := func() {
+		cutoff := time.Now().AddDate(0, 0, -config.RetentionDays)
+		purged, err := productRepo.PurgeArchivedProducts(cutoff)
+		if err != nil {
+			logger.Warn().Msgf("Failed to purge archived products: %s", err.Error())
+			return
+		}
+		if purged > 0 {
+			logger.Info().Msgf("Purged %d archived products older than %s", purged, cutoff.Format("2006-01-02"))
+		}
+	}
+
+	// Catch up legacy data immediately instead of waiting for the first tick.
+	purge()
+
+	ticker := time.NewTicker(time.Duration(util.ProductsPurgeIntervalHours) * time.Hour)
+	defer ticker.Stop()
+
+	logger.Info().Msgf("Archived product purge enabled: keeping %d days, running every %d hours",
+		config.RetentionDays, util.ProductsPurgeIntervalHours)
+
+	for range ticker.C {
+		purge()
 	}
 }
 

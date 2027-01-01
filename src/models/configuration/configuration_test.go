@@ -1564,3 +1564,42 @@ func TestValidateOfflineSyncConfiguration(t *testing.T) {
 		}
 	})
 }
+
+func TestValidateProductsConfiguration(t *testing.T) {
+	t.Run("zero keeps everything and is valid", func(t *testing.T) {
+		config := &ProviantConfiguration{}
+		if err := config.ValidateProductsConfiguration(); err != nil {
+			t.Errorf("expected no error for retentionDays=0, got %v", err)
+		}
+	})
+
+	t.Run("negative retention is rejected", func(t *testing.T) {
+		config := &ProviantConfiguration{Products: ProductsConfiguration{RetentionDays: -1}}
+		err := config.ValidateProductsConfiguration()
+		if err != proviantErrors.ErrProductsInvalidRetention {
+			t.Errorf("expected ErrProductsInvalidRetention, got %v", err)
+		}
+	})
+
+	t.Run("positive below minimum is rejected", func(t *testing.T) {
+		config := &ProviantConfiguration{Products: ProductsConfiguration{RetentionDays: 30}}
+		err := config.ValidateProductsConfiguration()
+		if err != proviantErrors.ErrProductsRetentionTooShort {
+			t.Errorf("expected ErrProductsRetentionTooShort, got %v", err)
+		}
+	})
+
+	t.Run("exactly minimum is accepted", func(t *testing.T) {
+		config := &ProviantConfiguration{Products: ProductsConfiguration{RetentionDays: util.MinProductsRetentionDays}}
+		if err := config.ValidateProductsConfiguration(); err != nil {
+			t.Errorf("expected no error for retentionDays=%d, got %v", util.MinProductsRetentionDays, err)
+		}
+	})
+
+	t.Run("above minimum is accepted", func(t *testing.T) {
+		config := &ProviantConfiguration{Products: ProductsConfiguration{RetentionDays: 365}}
+		if err := config.ValidateProductsConfiguration(); err != nil {
+			t.Errorf("expected no error for retentionDays=365, got %v", err)
+		}
+	})
+}

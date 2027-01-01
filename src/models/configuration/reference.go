@@ -82,6 +82,7 @@ func Defaults() map[string]any {
 		"backup.retention":                                 util.DefaultBackupRetention,
 		"restore.maxUploadSizeMB":                          util.DefaultRestoreMaxUploadSizeMB,
 		"offlineSync.maxBatchBytes":                        util.ReceiptBulkMaxBodyBytes,
+		"products.retentionDays":                           util.DefaultProductsRetentionDays,
 		"openfoodfacts.dumpImportEnabled":                  false,
 		"openfoodfacts.dumpImportExpiryDays":               util.DefaultOpenFoodFactsDumpExpiryDays,
 		"openfoodfacts.dumpUrl":                            util.OpenFoodFactsDumpURL,
@@ -582,6 +583,13 @@ var configKeyDocs = map[string]configKeyDoc{
 		Effect: "The cap for one queued-sync request body. The outbox client reads the value from " +
 			"the page and splits its backlog at it.",
 		Default: "413696 bytes (about 404 KiB, 100 items with headroom)",
+	},
+	"products.retentionDays": {
+		Constraint: "must not be negative; must be at least 90 when positive",
+		Effect: "How many days an archived (soft-deleted) product is kept before it is hard-deleted. " +
+			"Zero keeps every archived product. The savings ledger, waste streaks and activity logs " +
+			"survive the purge; the consumption-rate estimate and the monthly waste report need the " +
+			"window to cover their lookback, hence the minimum.",
 	},
 }
 
