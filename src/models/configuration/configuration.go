@@ -260,6 +260,15 @@ type OfflineSyncConfiguration struct {
 	MaxBatchBytes int `mapstructure:"maxBatchBytes"`
 }
 
+// ProductsConfiguration controls the retention of archived (soft-deleted)
+// products. RetentionDays = 0 keeps every archived product, which is the
+// default. A positive value hard-deletes archived products older than that
+// many days once per day. The savings ledger, waste streaks and activity
+// logs are denormalized or separate tables and survive the purge.
+type ProductsConfiguration struct {
+	RetentionDays int `mapstructure:"retentionDays"`
+}
+
 // IsProviderEnabled reports whether the given provider is enabled at the instance level.
 func (c ShoppingListSyncConfiguration) IsProviderEnabled(provider string) bool {
 	if !c.Enabled {
@@ -292,6 +301,7 @@ type ProviantConfiguration struct {
 	Backup           BackupConfiguration           `mapstructure:"backup"`
 	Restore          RestoreConfiguration          `mapstructure:"restore"`
 	OfflineSync      OfflineSyncConfiguration      `mapstructure:"offlineSync"`
+	Products         ProductsConfiguration         `mapstructure:"products"`
 	TemplateCache    map[string]*template.Template
 
 	// RecipeAPIDisabled is set at startup when the recipe feature cannot work
@@ -557,6 +567,20 @@ func (ec *ProviantConfiguration) ValidateOfflineSyncConfiguration() {
 	if ec.OfflineSync.MaxBatchBytes <= 0 {
 		ec.OfflineSync.MaxBatchBytes = util.ReceiptBulkMaxBodyBytes
 	}
+}
+
+// ValidateProductsConfiguration validates the archived-product retention
+// window. Zero keeps every archived product and is always valid. A positive
+// value must clear the minimum that keeps the consumption-rate window and
+// the monthly waste report comparison intact.
+func (ec *ProviantConfiguration) ValidateProductsConfiguration() error {
+	if ec.Products.RetentionDays < 0 {
+		return errors.ErrProductsInvalidRetention
+	}
+	if ec.Products.RetentionDays > 0 && ec.Products.RetentionDays < util.MinProductsRetentionDays {
+		return errors.ErrProductsRetentionTooShort
+	}
+	return nil
 }
 
 // IsSelfHosted reports whether the configured provider is a self-hosted

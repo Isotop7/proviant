@@ -371,6 +371,9 @@ func (m *MockProductRepository) BulkConsumeProducts(productIDs []uint, userID ui
 func (m *MockProductRepository) BulkWasteProducts(productIDs []uint, userID uint, cause string) []database.BulkOperationError {
 	return nil
 }
+func (m *MockProductRepository) PurgeArchivedProducts(olderThan time.Time) (int64, error) {
+	return 0, m.Err
+}
 
 var _ database.ProductRepositoryInterface = (*MockProductRepository)(nil)
 var _ database.ProductListRepositoryInterface = (*MockProductRepository)(nil)

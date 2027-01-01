@@ -407,6 +407,22 @@ const (
 	// canceled reliably, so shutdown waits briefly instead of hanging forever.
 	DefaultBackupStopWaitSeconds = 5
 
+	// Archived product retention (issue #455). RetentionDays = 0 keeps every
+	// archived product, which is the default and the behaviour before this
+	// setting existed. A positive value hard-deletes soft-deleted products
+	// older than that many days once per day.
+	DefaultProductsRetentionDays = 0
+
+	// MinProductsRetentionDays is the shortest window the purge accepts. It
+	// tracks ConsumptionHistoryWindowDays: the consumption-rate estimate reads
+	// archived products over that window and the monthly waste report compares
+	// against the previous month, so a shorter retention would silently
+	// degrade both.
+	MinProductsRetentionDays = ConsumptionHistoryWindowDays
+
+	// ProductsPurgeIntervalHours is how often the archived-product purge runs.
+	ProductsPurgeIntervalHours = 24
+
 	// BackupDrillCommand is the subcommand that restores the newest backup
 	// into a throwaway database and reports whether it still matches.
 	BackupDrillCommand = "backup-drill"

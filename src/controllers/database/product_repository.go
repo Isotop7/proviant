@@ -1,6 +1,7 @@
 package database
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -35,6 +36,7 @@ type ProductRepositoryInterface interface {
 	MarkProductOpened(productID, userID uint, openedAt time.Time, force bool) (database.Product, *time.Time, bool, error)
 	ListProductsWithoutPackSize(afterID uint, limit int) ([]database.Product, error)
 	SetProductPackSize(productID uint, packSize string) error
+	PurgeArchivedProducts(olderThan time.Time) (int64, error)
 }
 
 var _ ProductRepositoryInterface = (*ProductRepository)(nil)
@@ -714,4 +716,114 @@ func (r *ProductRepository) MarkProductOpened(productID, userID uint, openedAt t
 		return database.Product{}, nil, false, getError.Error
 	}
 	return updated, updated.OpenedAt, true, nil
+}
+
+// PurgeArchivedProducts hard-deletes soft-deleted products whose deleted_at
+// is older than the given cutoff. Active products are never touched. Before
+// the delete, every foreign-key reference to a purged product is cleared so
+// the remove does not fail on a constraint and the dependent rows keep their
+// own data: the savings ledger and the activity log denormalize what they
+// need, and the nullable references simply lose their target.
+//
+// The purge runs in one transaction per batch of product IDs so a failure
+// partway through cannot leave references pointing at deleted rows. Each
+// batch runs under a timeout so a locked database cannot block the caller
+// indefinitely.
+//
+// Returns the number of products hard-deleted.
+func (r *ProductRepository) PurgeArchivedProducts(olderThan time.Time) (int64, error) {
+	const batchSize = 500
+	const selectTimeout = 15 * time.Second
+	const txTimeout = 30 * time.Second
+	var totalPurged int64
+
+	for {
+		// Collect one batch of IDs to purge. Unscoped is required: the
+		// default scope hides soft-deleted rows, which are exactly the
+		// ones this purge targets. Order by id so batch pagination is
+		// deterministic across runs. The SELECT gets its own timeout so
+		// a slow read cannot eat into the transaction's time budget.
+		selectCtx, selectCancel := context.WithTimeout(context.Background(), selectTimeout)
+		var ids []uint
+		if err := r.DB.WithContext(selectCtx).
+			Unscoped().
+			Model(&database.Product{}).
+			Where(util.WhereDeletedIsNotNull).
+			Where("deleted_at < ?", olderThan).
+			Order("id").
+			Limit(batchSize).
+			Pluck("id", &ids).Error; err != nil {
+			selectCancel()
+			return totalPurged, err
+		}
+		selectCancel()
+		if len(ids) == 0 {
+			break
+		}
+
+		txCtx, txCancel := context.WithTimeout(context.Background(), txTimeout)
+		var batchPurged int64
+		err := r.DB.WithContext(txCtx).Transaction(func(tx *gorm.DB) error {
+			// Clear references in tables that carry a nullable product_id.
+			if err := tx.Model(&database.ShoppingListItem{}).
+				Where("product_id IN (?)", ids).
+				Update("product_id", nil).Error; err != nil {
+				return err
+			}
+			if err := tx.Model(&database.ExpiryScan{}).
+				Where("product_id IN (?)", ids).
+				Update("product_id", nil).Error; err != nil {
+				return err
+			}
+			if err := tx.Model(&database.ShoppingListRecurrence{}).
+				Where("product_id IN (?)", ids).
+				Update("product_id", nil).Error; err != nil {
+				return err
+			}
+			// RecipeIngredient carries a direct nullable product_id column.
+			if err := tx.Model(&database.RecipeIngredient{}).
+				Where("product_id IN (?)", ids).
+				Update("product_id", nil).Error; err != nil {
+				return err
+			}
+			// SavingsRecord and ActivityLog carry a non-nullable product_id;
+			// 0 is the sentinel for "no product" (same as the restore path).
+			if err := tx.Model(&database.SavingsRecord{}).
+				Where("product_id IN (?)", ids).
+				Update("product_id", 0).Error; err != nil {
+				return err
+			}
+			if err := tx.Model(&database.ActivityLog{}).
+				Where("product_id IN (?)", ids).
+				Update("product_id", 0).Error; err != nil {
+				return err
+			}
+			// ProductMutationClaim carries a non-nullable product_id and no
+			// soft delete. Its own TTL sweep should have collected these
+			// already (the minimum retention exceeds the claim TTL), but
+			// removing them here too makes the purge independent of that
+			// sweep.
+			if err := tx.Where("product_id IN (?)", ids).
+				Delete(&database.ProductMutationClaim{}).Error; err != nil {
+				return err
+			}
+
+			// Hard-delete the products themselves.
+			result := tx.Unscoped().
+				Where("id IN (?)", ids).
+				Delete(&database.Product{})
+			if result.Error != nil {
+				return result.Error
+			}
+			batchPurged = result.RowsAffected
+			return nil
+		})
+		txCancel()
+		if err != nil {
+			return totalPurged, err
+		}
+		totalPurged += batchPurged
+	}
+
+	return totalPurged, nil
 }
