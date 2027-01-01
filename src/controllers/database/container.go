@@ -42,6 +42,7 @@ type RepositoryContainer struct {
 	Streaks                 StreakRepositoryInterface
 	ExpiryScan              ExpiryScanRepositoryInterface
 	CalendarTokens          CalendarTokenRepositoryInterface
+	PantryShareTokens       PantryShareTokenRepositoryInterface
 	AuditLogs               AuditLogRepositoryInterface
 	ActivityLogs            ActivityLogRepositoryInterface
 	ShoppingListItems       ShoppingListItemRepository
@@ -83,6 +84,7 @@ func NewRepositoryContainer(db *gorm.DB, logger *zerolog.Logger) *RepositoryCont
 		Streaks:                 NewStreakRepository(db),
 		ExpiryScan:              NewExpiryScanRepository(db),
 		CalendarTokens:          NewCalendarTokenRepository(db),
+		PantryShareTokens:       NewPantryShareTokenRepository(db),
 		AuditLogs:               NewAuditLogRepository(db, logger),
 		ActivityLogs:            NewActivityLogRepository(db),
 		ShoppingListItems:       NewShoppingListItemRepository(db),

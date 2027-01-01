@@ -1,0 +1,14 @@
+{
+  "pantryShare.title": "Shared Pantry",
+  "pantryShare.errorTitle": "Share Link Error",
+  "pantryShare.errorTokenMissing": "No share token provided.",
+  "pantryShare.errorInvalid": "This share link is invalid or has been revoked.",
+  "pantryShare.errorExpired": "This share link has expired.",
+  "pantryShare.errorInternal": "An internal error occurred.",
+  "pantryShare.scopeAll": "All locations",
+  "pantryShare.columnProduct": "Product",
+  "pantryShare.columnQuantity": "Quantity",
+  "pantryShare.columnExpiry": "Expires",
+  "pantryShare.columnLocation": "Location",
+  "pantryShare.empty": "No products to show."
+}

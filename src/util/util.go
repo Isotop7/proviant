@@ -42,6 +42,7 @@ const (
 	LabelMailDigestDot    = "mail_digest"
 	LabelMailDigestPascal = "MailDigest"
 	RouteUnsubscribe      = "/web/unsubscribe"
+	RoutePantryShareView  = "/web/share/pantry"
 
 	// Password reset
 	RouteAuth           = "/web/auth"

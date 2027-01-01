@@ -620,6 +620,21 @@ var (
 	// ErrTokenExpired is thrown when a calendar token has passed its expiration date
 	ErrTokenExpired = errors.New("calendar token expired")
 
+	/*
+	 * Pantry share token related errors
+	 */
+	// ErrPantryShareTokenNotFound is thrown when a pantry share token does not exist
+	ErrPantryShareTokenNotFound = errors.New("pantry share token not found")
+
+	// ErrPantryShareTokenExpired is thrown when a pantry share token has passed its expiry
+	ErrPantryShareTokenExpired = errors.New("pantry share token expired")
+
+	// ErrPantryShareLimitReached is thrown when a household has reached the maximum number of active share links
+	ErrPantryShareLimitReached = errors.New("maximum number of active share links reached")
+
+	// ErrPantryShareNotOwner is thrown when a user tries to manage a share link they did not create
+	ErrPantryShareNotOwner = errors.New("share link does not belong to user")
+
 	// ErrInternalServer is thrown when an internal server error occurs
 	ErrInternalServer = errors.New("internal server error")
 

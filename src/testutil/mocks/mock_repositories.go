@@ -305,6 +305,9 @@ func (m *MockProductRepository) GetExpiringProductsByHousehold(householdID uint,
 func (m *MockProductRepository) GetProductsByHousehold(householdID uint) ([]dbModel.Product, error) {
 	return m.Products, m.Err
 }
+func (m *MockProductRepository) GetSharedProductsByHousehold(householdID uint, storageLocationID *uint) ([]dbModel.Product, error) {
+	return m.Products, m.Err
+}
 func (m *MockProductRepository) GetSubThresholdProducts(userID uint) ([]dbModel.Product, error) {
 	return m.Products, m.Err
 }
@@ -1082,6 +1085,44 @@ func (m *MockCalendarTokenRepository) Update(ct *authentication.CalendarToken) e
 
 var _ database.CalendarTokenRepositoryInterface = (*MockCalendarTokenRepository)(nil)
 
+// MockPantryShareTokenRepository is a configurable in-memory stub for PantryShareTokenRepositoryInterface.
+type MockPantryShareTokenRepository struct {
+	PantryShareToken  authentication.PantryShareToken
+	PantryShareTokens []authentication.PantryShareToken
+	Err               error
+}
+
+func (m *MockPantryShareTokenRepository) GetByToken(token string) (authentication.PantryShareToken, error) {
+	return m.PantryShareToken, m.Err
+}
+func (m *MockPantryShareTokenRepository) GetByID(id uint, userID uint) (authentication.PantryShareToken, error) {
+	return m.PantryShareToken, m.Err
+}
+func (m *MockPantryShareTokenRepository) Create(pst *authentication.PantryShareToken) error { return m.Err }
+func (m *MockPantryShareTokenRepository) CreateWithLimitCheck(pst *authentication.PantryShareToken, maxLinks int) error {
+	return m.Err
+}
+func (m *MockPantryShareTokenRepository) Update(pst *authentication.PantryShareToken) error { return m.Err }
+func (m *MockPantryShareTokenRepository) RotateToken(id uint, userID uint, oldToken string, newToken string, newExpiry time.Time) (bool, error) {
+	return true, m.Err
+}
+func (m *MockPantryShareTokenRepository) DeleteByID(id uint, userID uint) error            { return m.Err }
+func (m *MockPantryShareTokenRepository) ListByUserID(userID uint) ([]authentication.PantryShareToken, error) {
+	return m.PantryShareTokens, m.Err
+}
+func (m *MockPantryShareTokenRepository) ListByHouseholdID(householdID uint) ([]authentication.PantryShareToken, error) {
+	return m.PantryShareTokens, m.Err
+}
+func (m *MockPantryShareTokenRepository) CountByHouseholdID(householdID uint) (int64, error) {
+	return int64(len(m.PantryShareTokens)), m.Err
+}
+func (m *MockPantryShareTokenRepository) DeleteByUserID(userID uint) error { return m.Err }
+func (m *MockPantryShareTokenRepository) DeleteByStorageLocationID(storageLocationID uint) error {
+	return m.Err
+}
+
+var _ database.PantryShareTokenRepositoryInterface = (*MockPantryShareTokenRepository)(nil)
+
 // MockHouseholdIntegrationRepository mocks HouseholdIntegrationRepository.
 type MockHouseholdIntegrationRepository struct {
 	Integrations []dbModel.HouseholdIntegration
@@ -1256,6 +1297,7 @@ type MockRepositoryContainer struct {
 	Streaks               *MockStreakRepository
 	ExpiryScan            *MockExpiryScanRepository
 	CalendarTokens        *MockCalendarTokenRepository
+	PantryShareTokens     *MockPantryShareTokenRepository
 	HouseholdIntegrations *MockHouseholdIntegrationRepository
 	ShoppingListSyncRefs  *MockShoppingListItemSyncRefRepository
 }
@@ -1294,6 +1336,7 @@ func NewMockRepositoryContainer() *MockRepositoryContainer {
 		Streaks:               &MockStreakRepository{},
 		ExpiryScan:            &MockExpiryScanRepository{},
 		CalendarTokens:        &MockCalendarTokenRepository{},
+		PantryShareTokens:     &MockPantryShareTokenRepository{},
 		HouseholdIntegrations: &MockHouseholdIntegrationRepository{},
 		ShoppingListSyncRefs:  &MockShoppingListItemSyncRefRepository{},
 	}
@@ -1327,6 +1370,7 @@ func (m *MockRepositoryContainer) ToRepositoryContainer() *database.RepositoryCo
 		Streaks:               m.Streaks,
 		ExpiryScan:            m.ExpiryScan,
 		CalendarTokens:        m.CalendarTokens,
+		PantryShareTokens:     m.PantryShareTokens,
 		HouseholdIntegrations: m.HouseholdIntegrations,
 		ShoppingListSyncRefs:  m.ShoppingListSyncRefs,
 	}
